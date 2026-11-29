@@ -307,6 +307,7 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
     <section id="tab-cal" class="hidden">
       <h2 class="sec">أجندة الاجتماعات</h2>
       <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.7">خطة السنة وسجل كل جمعة: المحاضرة الأولى والتانية، المتكلم، واللي اتاخد في دراسة الكتاب المقدس.</p>
+      <div id="cal-actions"></div>
       <div id="cal-list"></div>
     </section>
 
@@ -364,7 +365,7 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
       <button class="mclose" onclick="closeReq()">✕</button><h3 style="font-size:18px" id="req-title">طلب تعديل بيانات</h3>
     </div>
     <div class="mbody add-form">
-      <p style="font-size:12.5px;color:var(--muted);line-height:1.7;margin-bottom:6px">الطلب بيروح لأمين الخدمة وهو اللي يعتمده. الخادم يقدر يعدّل التليفون والعنوان بنفسه على طول.</p>
+      <p id="req-hint" style="font-size:12.5px;color:var(--muted);line-height:1.7;margin-bottom:6px">الطلب بيروح لأمين الخدمة وهو اللي يعتمده. الخادم يقدر يعدّل التليفون والعنوان بنفسه على طول.</p>
       <div id="req-fields"></div>
       <label>ملاحظة لأمين الخدمة</label><input id="r-note" placeholder="سبب التعديل…">
       <button class="btn gold big" style="margin-top:16px" onclick="sendReq()">إرسال الطلب</button>
@@ -412,6 +413,7 @@ let STUDENTS=[
  {id:'m10',name:'مارينا عاطف رزق',cls:3,phone:'01099887766',conf:'أبونا داود لمعي',addr:'الزاوية — شارع الجيش',serv:'s1',att:77,uni:'',major:'',photo:null,minMass:'weekly',lastMass:dAgo(10),lastConf:dAgo(40),prayer7:[1,0,0,1,0,1,1],g1:33}];
 const REQUESTS=[
  {id:'r1',type:'edit',stu:'m01',by:'s2',changes:{conf:'أبونا يوسف توفيق'},note:'اتنقل لأب اعتراف تاني من الشهر اللي فات',status:'pending',at:'امبارح ٩:٤٠ م'},
+ {id:'r3',type:'meet',date:'2026-12-11',by:'s4',changes:{status:'normal',l1:{type:'guest',topic:'الخدمة والمحبة',speaker:'أبونا بيشوي رزق'},l2:{type:'bible',topic:'لوقا ٨',speaker:''}},note:'أبونا بيشوي عايز يخدم المحاضرة الأولى الأسبوع ده',status:'pending',at:'النهاردة ٨:٢٠ م'},
  {id:'r2',type:'add',by:'s3',changes:{name:'ديفيد عماد شكري',cls:1,uni:'',major:'',phone:'01200112233',conf:'أبونا يوسف توفيق',addr:'الزيتون — شارع الترعة',serv:'s3'},note:'مخدوم جديد عايز ينضم للخدمة',status:'pending',at:'النهاردة ٧:١٥ م'}];
 [['m01',[1,1,1,0,1,1,1,1],'daily'],['m02',[1,1,1,1,1,1,1,1],'agpeya'],['m03',[1,0,0,1,0,0,1,0],'regular'],
  ['m04',[1,1,1,1,1,1,0,1],'daily'],['m05',[0,0,1,0,0,0,0,1],'none'],['m06',[1,1,0,1,1,1,1,0],'free'],
@@ -529,7 +531,7 @@ function enterApp(){
   $('home-hello').textContent='أهلاً '+servName(me)+' 👋';
   $('ameen-card').classList.toggle('hidden',!isAmeen());
   $('nav-srv').classList.toggle('hidden',!isAmeen());
-  $('nav-cal').classList.toggle('hidden',!isAmeen());
+  $('nav-cal').classList.remove('hidden');
   fillServFilter();
   renderHome();renderAtt();renderStudents();renderStudy();renderActs();renderServants();renderCal();renderToday();emoji();
 }
@@ -559,9 +561,9 @@ function renderHome(){
   const avg=list.length?Math.round(list.reduce((a,s)=>a+s.att,0)/list.length):0;
   const subjN=TERMS[1].subjects.length+TERMS[2].subjects.length;
   $('home-stats').innerHTML=
-   '<div class="stat tap" onclick="goStudents()"><span class="go">اعرض ›</span><div class="n">'+list.length+'</div><div class="l">'+(isAmeen()?'كل المخدومين':'مخدوميّا')+'</div></div>'+
+   '<div class="stat tap" onclick="goStudents()"><span class="go">اعرض ›</span><div class="n">'+list.length+'</div><div class="l">'+(isAmeen()?'كل المخدومين':'مخدومي')+'</div></div>'+
    '<div class="stat"><div class="n">'+SERVANTS.filter(s=>s.role==='servant').length+' + '+SERVANTS.filter(s=>s.role==='ameen').length+'</div><div class="l">خدام + أمناء خدمة</div></div>'+
-   '<div class="stat"><div class="n">'+avg+'٪</div><div class="l">'+(isAmeen()?'متوسط الحضور العام':'متوسط حضور مخدوميّا')+'</div></div>'+
+   '<div class="stat"><div class="n">'+avg+'٪</div><div class="l">'+(isAmeen()?'متوسط الحضور العام':'متوسط حضور مخدومي')+'</div></div>'+
    '<div class="stat"><div class="n">'+subjN+'</div><div class="l">مادة دراسية في السنة</div></div>';
   if(isAmeen()){
     $('ameen-card').innerHTML='<b style="font-size:15px">صلاحيات أمين الخدمة</b>'+
@@ -881,7 +883,33 @@ function renderCal(){
       '<div class="cc"><div class="nm">'+ST_LBL[s.status]+(s.status!=='cancelled'?' — '+TYPES_SHORT[s.l1.type]+(s.status==='single'?'':' + '+TYPES_SHORT[s.l2.type]):'')+'</div>'+
       '<div class="mt">'+sessDetail(s)+'</div></div></button>';
   });
-  $('cal-list').innerHTML=html;emoji();
+  $('cal-list').innerHTML=html;
+  const act=$('cal-actions');
+  if(act){
+    act.innerHTML=isAmeen()
+      ? '<button class="btn ghost" style="width:100%;margin-bottom:12px" onclick="addSession()">＋ إضافة اجتماع</button>'
+      : '<div class="card" style="margin-bottom:12px;padding:12px 14px"><div style="font-size:12.5px;line-height:1.7;color:var(--muted)">الأجندة للعرض بس. لو عايز تعدّل اجتماع، افتحه وابعت طلب لأمين الخدمة وهو اللي يعتمده.</div></div>';
+  }
+  emoji();
+}
+function addSession(){
+  if(!isAmeen())return;
+  const last=SESSIONS.length?SESSIONS[SESSIONS.length-1].date:null;
+  let d=last?new Date(last+'T00:00:00'):new Date();
+  if(last)d.setDate(d.getDate()+7);
+  else d.setDate(d.getDate()+((5-d.getDay()+7)%7));
+  const iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  if(SESS(iso)){toast('الاجتماع موجود بالفعل');return}
+  SESSIONS.push({date:iso,status:'normal',l1:{type:'guest',topic:'',speaker:''},l2:{type:'bible',topic:'',speaker:''}});
+  SESSIONS.sort((a,b)=>a.date<b.date?-1:1);
+  renderCal();renderToday();openSession(iso);toast('اتضاف اجتماع '+dateLbl(iso)+' ✅');
+}
+function delSession(date){
+  if(!isAmeen())return;
+  const s=SESS(date);if(!s)return;
+  if(!confirm('تحذف اجتماع '+dateLbl(date)+' من الأجندة؟'))return;
+  const i=SESSIONS.indexOf(s);if(i>-1)SESSIONS.splice(i,1);
+  closeInfo();renderCal();renderToday();toast('اتحذف الاجتماع');
 }
 function typeOpts(cur){return Object.keys(TYPES).map(k=>'<option value="'+k+'"'+(k===cur?' selected':'')+'>'+TYPES[k]+'</option>').join('')}
 function escq(t){return (t||'').replace(/"/g,'&quot;')}
@@ -891,7 +919,8 @@ function openSession(date){
   if(!isAmeen()){
     $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button><h3>اجتماع '+dateLbl(s.date)+'</h3><div class="c">'+ST_LBL[s.status]+'</div></div>'+
       '<div class="mbody"><div class="kv"><span class="k">المحاضرة الأولى</span><span class="v">'+lecLine(s.l1)+'</span></div>'+
-      '<div class="kv"><span class="k">المحاضرة التانية</span><span class="v">'+lecLine(s.l2)+'</span></div></div>';
+      '<div class="kv"><span class="k">المحاضرة التانية</span><span class="v">'+lecLine(s.l2)+'</span></div>'+
+      '<button class="btn ghost" style="width:100%;margin-top:14px" onclick="openMeetReq(\''+s.date+'\')">📨 اطلب تعديل الاجتماع من أمين الخدمة</button></div>';
     $('info-modal').classList.remove('hidden');emoji();return;
   }
   $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button><h3>اجتماع '+dateLbl(s.date)+'</h3>'+
@@ -906,7 +935,8 @@ function openSession(date){
     '<label>النوع</label><select id="c-l2t">'+typeOpts(s.l2.type)+'</select>'+
     '<label>الموضوع / الأصحاح</label><input id="c-l2top" value="'+escq(s.l2.topic)+'" placeholder="مثال: لوقا ٦">'+
     '<label>المتكلم</label><input id="c-l2sp" value="'+escq(s.l2.speaker)+'">'+
-    '<button class="btn gold big" style="margin-top:16px" onclick="saveSession(\''+s.date+'\')">حفظ الاجتماع</button></div>';
+    '<button class="btn gold big" style="margin-top:16px" onclick="saveSession(\''+s.date+'\')">حفظ الاجتماع</button>'+
+      '<button class="btn no" style="width:100%;margin-top:9px;padding:11px" onclick="delSession(\''+s.date+'\')">🗑 حذف الاجتماع</button></div>';
   $('info-modal').classList.remove('hidden');emoji();
 }
 function saveSession(date){
@@ -1293,16 +1323,48 @@ function openReq(type,id){
       '<label>الاسم المقترح</label><input id="r-name" value="'+s.name+'">'+
       '<label>الخادم المسؤول المقترح</label><select id="r-serv">'+SERVANTS.map(x=>'<option value="'+x.id+'"'+(x.id===s.serv?' selected':'')+'>'+x.name+'</option>').join('')+'</select>';
   }
+  const hint=$('req-hint');if(hint)hint.textContent='الطلب بيروح لأمين الخدمة وهو اللي يعتمده. الخادم يقدر يعدّل التليفون والعنوان بنفسه على طول.';
   $('req-fields').innerHTML=h;$('r-note').value='';
   $('req-modal').classList.remove('hidden');
 }
 function closeReq(){$('req-modal').classList.add('hidden')}
+function openMeetReq(date){
+  closeModal();closeAdd();closeInfo();
+  const s=SESS(date);if(!s)return;
+  reqCtx={type:'meet',date:date};
+  $('req-title').textContent='طلب تعديل اجتماع '+dateLbl(date);
+  const hint=$('req-hint');if(hint)hint.textContent='اكتب التعديل اللي عايزه في الاجتماع، والطلب بيروح لأمين الخدمة وهو اللي يعتمده.';
+  $('req-fields').innerHTML=
+    '<label>حالة الاجتماع</label><select id="m-status"><option value="normal"'+(s.status==='normal'?' selected':'')+'>عادي — محاضرتان</option><option value="single"'+(s.status==='single'?' selected':'')+'>محاضرة واحدة</option><option value="cancelled"'+(s.status==='cancelled'?' selected':'')+'>ملغي (أجازة)</option></select>'+
+    '<b style="display:block;margin:14px 0 2px;font-size:14px">المحاضرة الأولى</b>'+
+    '<label>النوع</label><select id="m-l1t">'+typeOpts(s.l1.type)+'</select>'+
+    '<label>الموضوع</label><input id="m-l1top" value="'+escq(s.l1.topic)+'" placeholder="مثال: الالتزام في الخدمة">'+
+    '<label>المتكلم</label><input id="m-l1sp" value="'+escq(s.l1.speaker)+'">'+
+    '<b style="display:block;margin:14px 0 2px;font-size:14px">المحاضرة التانية</b>'+
+    '<label>النوع</label><select id="m-l2t">'+typeOpts(s.l2.type)+'</select>'+
+    '<label>الموضوع / الأصحاح</label><input id="m-l2top" value="'+escq(s.l2.topic)+'">'+
+    '<label>المتكلم</label><input id="m-l2sp" value="'+escq(s.l2.speaker)+'">';
+  $('r-note').value='';
+  $('req-modal').classList.remove('hidden');emoji();
+}
 function sendReq(){
   const g=id=>{const e=$(id);return e?e.value.trim():''};
   if(reqCtx.type==='syllabus'){
     const t=g('r-topic');
     if(!t){toast('اكتب الموضوع');return}
     REQUESTS.unshift({id:'r'+Date.now().toString(36),type:'syllabus',stu:null,by:me,changes:{term:reqCtx.term,subj:reqCtx.subj,topic:t},note:$('r-note').value.trim(),status:'pending',
+      at:'النهاردة '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})});
+    closeReq();toast('الطلب اتبعت لأمين الخدمة 📨');return;
+  }
+  if(reqCtx.type==='meet'){
+    const g2=id=>{const e=$(id);return e?e.value.trim():''};
+    const c={status:g2('m-status'),
+      l1:{type:g2('m-l1t'),topic:g2('m-l1top'),speaker:g2('m-l1sp')},
+      l2:{type:g2('m-l2t'),topic:g2('m-l2top'),speaker:g2('m-l2sp')}};
+    const cur=SESS(reqCtx.date);
+    const same=cur&&c.status===cur.status&&c.l1.type===cur.l1.type&&c.l1.topic===cur.l1.topic&&c.l1.speaker===cur.l1.speaker&&c.l2.type===cur.l2.type&&c.l2.topic===cur.l2.topic&&c.l2.speaker===cur.l2.speaker;
+    if(same){toast('مفيش تعديل اتبعت');return}
+    REQUESTS.unshift({id:'r'+Date.now().toString(36),type:'meet',date:reqCtx.date,by:me,changes:c,note:$('r-note').value.trim(),status:'pending',
       at:'النهاردة '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})});
     closeReq();toast('الطلب اتبعت لأمين الخدمة 📨');return;
   }
@@ -1329,7 +1391,10 @@ function renderRequests(){
   if(!list.length){box.innerHTML='<p class="empty">مفيش طلبات معلّقة</p>';return}
   box.innerHTML=list.map(r=>{
     let t,d;
-    if(r.type==='syllabus'){t='موضوع جديد في '+r.changes.subj;d='من '+servName(r.by)+' — «'+r.changes.topic+'»'}
+    if(r.type==='meet'){t='تعديل اجتماع '+dateLbl(r.date);
+      const pr=[ST_LBL[r.changes.status]||'',r.changes.l1.topic||r.changes.l1.speaker?'المحاضرة الأولى: '+(r.changes.l1.topic||'')+(r.changes.l1.speaker?' · '+r.changes.l1.speaker:''):'',r.changes.l2.topic||r.changes.l2.speaker?'المحاضرة التانية: '+(r.changes.l2.topic||'')+(r.changes.l2.speaker?' · '+r.changes.l2.speaker:''):''].filter(Boolean).join(' — ');
+      d='من '+servName(r.by)+' — '+pr}
+    else if(r.type==='syllabus'){t='موضوع جديد في '+r.changes.subj;d='من '+servName(r.by)+' — «'+r.changes.topic+'»'}
     else if(r.type==='add'){t='إضافة مخدوم: '+(r.changes.name||'');d='من '+servName(r.by)+' — '+CLS[r.changes.cls||0]+(r.changes.uni?' — '+r.changes.uni:'')}
     else{const s=STUDENTS.find(x=>x.id===r.stu)||{name:''};t='تعديل بيانات: '+s.name;
       d='من '+servName(r.by)+' — '+Object.keys(r.changes).map(k=>k==='conf'?'أب الاعتراف':k==='name'?'الاسم':k==='serv'?'الخادم المسؤول':k).join('، ')}
@@ -1339,6 +1404,11 @@ function renderRequests(){
 }
 function applyReq(id){
   const r=REQUESTS.find(x=>x.id===id);if(!r)return;
+  if(r.type==='meet'){
+    const s=SESS(r.date);
+    if(s){s.status=r.changes.status;s.l1=Object.assign({},r.changes.l1);s.l2=Object.assign({},r.changes.l2)}
+    r.status='approved';renderHome();renderCal();renderToday();toast('اتعتمد التعديل ✅');return;
+  }
   if(r.type==='syllabus'){
     const T=TERMS[r.changes.term]||TERMS[1];
     const sj=T.subjects.find(x=>x.n===r.changes.subj);
