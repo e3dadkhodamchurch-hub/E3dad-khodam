@@ -563,6 +563,7 @@ function enterApp(){
   $('nav-srv').classList.toggle('hidden',!isAmeen());
   $('nav-cal').classList.remove('hidden');
   $('att-mine').textContent=mineLabel();
+  const ssf=$('stu-serv');if(ssf){const w=ssf.parentElement;if(w)w.style.display=isAmeen()?'':'none'}
   fillServFilter();
   renderHome();renderAtt();renderStudents();renderStudy();renderActs();renderServants();renderCal();renderToday();emoji();
 }
@@ -592,7 +593,7 @@ function renderHome(){
   const avg=list.length?Math.round(list.reduce((a,s)=>a+s.att,0)/list.length):0;
   const subjN=TERMS[1].subjects.length+TERMS[2].subjects.length;
   $('home-stats').innerHTML=
-   '<div class="stat tap" onclick="goStudents()"><span class="go">اعرض ›</span><div class="n">'+list.length+'</div><div class="l">'+(isAmeen()?'كل المخدومين':'مخدومي')+'</div></div>'+
+   '<div class="stat tap" onclick="goStudents()"><span class="go">اعرض ›</span><div class="n">'+list.length+'</div><div class="l">'+(isAmeen()?'كل المخدومين':'مخدوم')+'</div></div>'+
    (isAmeen()?'<div class="stat"><div class="n">'+SERVANTS.filter(s=>s.role==='servant').length+' + '+SERVANTS.filter(s=>s.role==='ameen').length+'</div><div class="l">خدام + أمناء خدمة</div></div>':'')+
    '<div class="stat"><div class="n">'+avg+'٪</div><div class="l">'+(isAmeen()?'متوسط الحضور العام':'متوسط حضور مخدومي')+'</div></div>'+
    '<div class="stat"><div class="n">'+subjN+'</div><div class="l">مادة دراسية في السنة</div></div>';
@@ -707,9 +708,9 @@ function saveSettings(){
 }
 function renderStudents(){
   const q=($('stu-search').value||'').trim(),sf=(($('stu-serv')||{}).value||'');
-  const all=STUDENTS.filter(s=>!sf||s.serv===sf);
+  const all=STUDENTS.filter(s=>(isAmeen()||s.serv===me)&&(!sf||s.serv===sf));
   const list=sortedStudents(all.filter(s=>!q||s.name.includes(q)));
-  $('stu-count').textContent='مخدومين — '+all.length+(isAmeen()?'':' · مخدومي الأول');
+  $('stu-count').textContent=(isAmeen()?'مخدومين — ':'مخدوم — ')+all.length;
   const b=$('btn-add-stu');
   b.textContent=isAmeen()?'＋ إضافة مخدوم':'＋ طلب إضافة مخدوم';
   b.className='btn '+(isAmeen()?'gold':'ghost');
