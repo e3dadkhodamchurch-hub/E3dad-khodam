@@ -403,6 +403,8 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
 <script src="qrcode.min.js"></script>
 <script src="jsQR.js"></script>
 <script src="twemoji.min.js"></script>
+<script src="html2canvas.min.js"></script>
+<script src="jspdf.umd.min.js"></script>
 <script>
 const SERVANTS=[
  {id:'s1',name:'ماركو عادل',role:'ameen',sex:'m',phone:'01223450001',photo:null,since:'خادم من ٢٠١٦'},
@@ -798,6 +800,7 @@ function renderEval(){
       '<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap">'+
       '<span class="pill ok">'+e.c.ok+' في الميعاد</span><span class="pill warn">'+e.c.late+' متأخر</span>'+
       '<span class="pill warn">'+e.c.toolate+' متأخر جدًا</span><span class="pill bad">'+e.c.absent+' غايب</span></div></div>'+
+    '<button class="btn ghost" style="width:100%;margin-bottom:12px" onclick="downloadEvalPDF()">⬇️ تحميل التقرير PDF</button>'+
     '<b style="font-size:14px;display:block;margin:0 0 8px">سجل الاجتماعات</b>'+rows+
     '<b style="font-size:14px;display:block;margin:18px 0 8px">ملخص التقييم في الفترة</b>'+
     line('📖 دراسة الكتاب المقدس',e.bible+' مرة','من '+e.weeks+' اجتماع')+
@@ -811,6 +814,81 @@ function renderEval(){
     '<p style="font-size:11px;color:var(--muted);line-height:1.7;margin-top:14px">الأرقام دي من بيانات تجريبية للعرض. لما يبقى فيه سيرفر، الحضور والأنشطة هتتسجل فعليًا لكل مخدوم.</p>'+
     '</div>';
   $('info-modal').classList.remove('hidden');emoji();
+}
+
+
+/* ---------- PDF report ---------- */
+function buildReportNode(s){
+  const e=evalStats(s,evalPeriod);
+  const per=(PERIODS.find(p=>p[0]===evalPeriod)||[12,'السنة'])[1];
+  const node=document.createElement('div');
+  node.setAttribute('dir','rtl');
+  node.style.cssText='position:fixed;top:0;left:-20000px;width:780px;background:#fff;color:#2b2320;padding:34px 34px 40px;font-family:Cairo,system-ui,sans-serif;direction:rtl';
+  const photo=s.photo?'<img src="'+s.photo+'" style="width:86px;height:86px;border-radius:50%;object-fit:cover;border:3px solid #c9a227">'
+    :'<div style="width:86px;height:86px;border-radius:50%;background:#7b1e2b;color:#fff;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center">'+(s.name||'؟').charAt(0)+'</div>';
+  const stRow=r=>{
+    const t={ok:['حاضر في الميعاد','#1f6b45','#e3f3ea'],late:['متأخر — محسوب','#8a6d00','#fdf3d7'],toolate:['متأخر جدًا — مش محسوب','#8a6d00','#fdf3d7'],absent:['غايب','#8d2020','#fdeaea']}[r.st];
+    return '<tr><td style="padding:7px 10px;border-bottom:1px solid #eee;font-size:13px">'+
+      new Date(r.date+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})+'</td>'+
+      '<td style="padding:7px 10px;border-bottom:1px solid #eee;text-align:left"><span style="background:'+t[2]+';color:'+t[1]+';border-radius:20px;padding:3px 11px;font-size:12px;font-weight:800">'+t[0]+'</span></td></tr>';
+  };
+  const line=(k,v)=>'<tr><td style="padding:8px 10px;border-bottom:1px solid #eee;font-size:13.5px;font-weight:800;color:#6b5f57;width:46%">'+k+'</td>'+
+    '<td style="padding:8px 10px;border-bottom:1px solid #eee;font-size:13.5px;font-weight:800">'+v+'</td></tr>';
+  node.innerHTML=
+   '<div style="display:flex;align-items:center;gap:16px;border-bottom:3px solid #7b1e2b;padding-bottom:16px">'+
+   photo+
+   '<div style="flex:1"><div style="font-size:24px;font-weight:900;color:#7b1e2b">'+s.name+'</div>'+
+   '<div style="font-size:13px;color:#6b5f57;margin-top:4px">'+CLS[s.cls]+' — الخادم المسؤول: '+servName(s.serv)+'</div>'+
+   '<div style="font-size:12px;color:#6b5f57;margin-top:2px">تقرير الحضور والتقييم — '+per+'</div></div>'+
+   '<div style="text-align:left"><div style="font-size:12px;color:#6b5f57">إعداد خدام</div>'+
+   '<div style="font-size:12px;color:#6b5f57">'+new Date().toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})+'</div></div></div>'+
+   '<div style="display:flex;gap:12px;margin:18px 0">'+
+   '<div style="flex:1;border:1px solid #e6ddd2;border-radius:12px;padding:12px;text-align:center"><div style="font-size:26px;font-weight:900;color:#7b1e2b">'+e.pct+'٪</div><div style="font-size:11.5px;color:#6b5f57">نسبة الحضور</div></div>'+
+   '<div style="flex:1;border:1px solid #e6ddd2;border-radius:12px;padding:12px;text-align:center"><div style="font-size:20px;font-weight:900">'+e.counted+' / '+e.total+'</div><div style="font-size:11.5px;color:#6b5f57">محسوب من اجتماعات</div></div>'+
+   '<div style="flex:1;border:1px solid #e6ddd2;border-radius:12px;padding:12px;text-align:center"><div style="font-size:20px;font-weight:900">'+e.c.absent+'</div><div style="font-size:11.5px;color:#6b5f57">غياب</div></div></div>'+
+   '<div style="font-size:15px;font-weight:900;color:#7b1e2b;margin:16px 0 8px">سجل الاجتماعات</div>'+
+   '<table style="width:100%;border-collapse:collapse"><tbody>'+e.rows.slice().reverse().map(stRow).join('')+'</tbody></table>'+
+   '<div style="font-size:15px;font-weight:900;color:#7b1e2b;margin:20px 0 8px">ملخص التقييم في الفترة</div>'+
+   '<table style="width:100%;border-collapse:collapse"><tbody>'+
+   line('دراسة الكتاب المقدس',e.bible+' مرة من '+e.weeks+' اجتماع')+
+   line('الخدمات',e.serv+' خدمة حضرها')+
+   line('القداس',e.mass+' قداس من '+e.weeks+' جمعة')+
+   line('قداس الخدام',e.servMass+' مرة')+
+   line('الصلاة',e.pray+' يوم من '+e.prayDays+' يوم')+
+   line('الاعتراف',e.confIn?('اتعترف — منذ '+e.confDays+' يوم'):'ما اعترفش في الفترة')+
+   line('امتحان الترم الأول',(s.g1!=null?s.g1+' / 50':'لم يُعقد بعد'))+
+   line('الخلوات والمؤتمرات',e.acts.length?e.acts.join('، '):'مفيش في الفترة')+
+   '</tbody></table>'+
+   '<div style="margin-top:18px;font-size:11px;color:#8b8078;line-height:1.7">بيانات تجريبية للعرض — الحضور والتقييم هيتسجلوا فعليًا لما يبقى فيه سيرفر.</div>';
+  return node;
+}
+async function downloadEvalPDF(){
+  const s=STUDENTS.find(x=>x.id===evalStu);if(!s)return;
+  toast('بيتجهز الـ PDF…');
+  const node=buildReportNode(s);document.body.appendChild(node);
+  try{
+    const canvas=await html2canvas(node,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
+    const jsPDF=window.jspdf.jsPDF;
+    const pdf=new jsPDF('p','pt','a4');
+    const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight();
+    const imgW=pw,scale=pw/canvas.width;
+    if(canvas.height*scale<=ph){
+      pdf.addImage(canvas.toDataURL('image/jpeg',0.92),'JPEG',0,0,imgW,canvas.height*scale);
+    }else{
+      const pageHpx=Math.floor(ph/scale);let y=0,first=true;
+      while(y<canvas.height){
+        const h=Math.min(pageHpx,canvas.height-y);
+        const c2=document.createElement('canvas');c2.width=canvas.width;c2.height=h;
+        c2.getContext('2d').drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
+        if(!first)pdf.addPage();
+        pdf.addImage(c2.toDataURL('image/jpeg',0.92),'JPEG',0,0,imgW,h*scale);
+        first=false;y+=h;
+      }
+    }
+    pdf.save('تقرير-'+s.name.replace(/\s+/g,'-')+'.pdf');
+    toast('التقرير اتحمّل ✅');
+  }catch(err){toast('حصلت مشكلة في تحميل الـ PDF')}
+  node.remove();
 }
 
 function openProfile(id){
