@@ -160,6 +160,26 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
 .lec{display:flex;gap:8px;margin-bottom:10px}
 .lec button{flex:1;padding:9px;border-radius:11px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:13px;color:var(--muted)}
 .lec button.on{background:var(--maroon);border-color:var(--maroon);color:#fff}
+@media(max-width:560px){nav.tabs button{font-size:9.5px;padding:8px 1px}nav.tabs button .ic{font-size:19px}}
+.subj{cursor:pointer}
+.subj .go{color:var(--gold);font-size:18px;font-weight:900;margin-inline-start:auto}
+.subj .del{margin-inline-start:0}
+.day-card{border-right:4px solid var(--gold)}
+.dc-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.dc-h b{font-size:15px;color:var(--maroon-d)}
+.dc-row{font-size:12.5px;color:var(--ink);line-height:1.7;margin-top:5px}
+.dc-row .tag{display:inline-block;background:#f4ece0;color:var(--maroon);border-radius:7px;padding:1px 7px;font-size:11px;font-weight:800;margin-inline-end:5px}
+.cal-month{font-size:13px;font-weight:900;color:var(--maroon);margin:16px 0 8px}
+.cal-row{display:flex;gap:11px;align-items:flex-start;width:100%;text-align:right;background:#fff;border:1px solid var(--line);border-radius:13px;padding:11px 13px;margin-bottom:8px}
+.cal-row.next{border-color:var(--gold);box-shadow:0 3px 12px rgba(201,162,39,.18)}
+.cal-row.past{opacity:.78}
+.cal-row .cd{font-size:12.5px;font-weight:900;color:var(--maroon-d);min-width:66px;flex:none;line-height:1.5}
+.cal-row .cd span{display:block;font-size:10.5px;color:var(--muted);font-weight:700}
+.cal-row .cc{flex:1}
+.cal-row .cc .nm{font-size:13px;font-weight:800}
+.cal-row .cc .mt{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.6}
+.topic{display:flex;align-items:center;gap:9px;padding:9px 2px;border-bottom:1px dashed var(--line);font-size:13.5px;font-weight:700}
+.topic .n{width:22px;height:22px;border-radius:50%;background:#f4ece0;color:var(--maroon);font-size:11.5px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
 .spirit .sp .g{margin-top:4px}
 .spirit .sp .v{font-size:12px}
 </style>
@@ -196,10 +216,12 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
     <button data-tab="study" onclick="goTab('study',this)"><span class="ic">📖</span>الدراسة</button>
     <button data-tab="act" onclick="goTab('act',this)"><span class="ic">📅</span>الأنشطة</button>
     <button data-tab="srv" id="nav-srv" class="hidden" onclick="goTab('srv',this)"><span class="ic">🙋</span>الخدام</button>
+    <button data-tab="cal" id="nav-cal" class="hidden" onclick="goTab('cal',this)"><span class="ic">🗓️</span>الأجندة</button>
   </nav>
   <main>
     <section id="tab-home">
       <h2 class="sec" id="home-hello">أهلاً بيك 👋</h2>
+      <div id="home-today"></div>
       <div class="grid stats" id="home-stats"></div>
       <div class="card" style="margin-top:14px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px">
@@ -259,6 +281,12 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
       <div id="subj-list"></div>
       <b style="font-size:14.5px;display:block;margin:16px 0 9px">📝 امتحانات الترم (امتحانان)</b>
       <div class="grid exam-grid" id="exam-list"></div>
+    </section>
+
+    <section id="tab-cal" class="hidden">
+      <h2 class="sec">أجندة الاجتماعات</h2>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.7">خطة السنة وسجل كل جمعة: المحاضرة الأولى والتانية، المتكلم، واللي اتاخد في دراسة الكتاب المقدس.</p>
+      <div id="cal-list"></div>
     </section>
 
     <section id="tab-srv" class="hidden">
@@ -370,21 +398,45 @@ const REQUESTS=[
  {id:'r2',type:'add',by:'s3',changes:{name:'ديفيد عماد شكري',cls:1,uni:'',major:'',phone:'01200112233',conf:'أبونا يوسف توفيق',addr:'الزيتون — شارع الترعة',serv:'s3'},note:'مخدوم جديد عايز ينضم للخدمة',status:'pending',at:'النهاردة ٧:١٥ م'}];
 const TERMS={
  1:{subjects:[
-   {ic:'📖',n:'الكتاب المقدس — العهد القديم',d:'سفر التكوين: الخلقة وقصص الآباء'},
-   {ic:'⛪',n:'الطقوس الكنسية',d:'أجزاء القداس وترتيب الكنيسة'},
-   {ic:'🎵',n:'التسبحة والألحان',d:'ألحان الساعات والذكصولوجيات'},
-   {ic:'✝️',n:'العقيدة',d:'أسرار الكنيسة السبعة'},
-   {ic:'🕊️',n:'سِيَر القديسين',d:'القديس بطرس خاتم الشهداء'}],
+   {ic:'📖',n:'الكتاب المقدس — العهد القديم',d:'سفر التكوين: الخلقة وقصص الآباء',topics:['التكوين ١–٢: الخلقة','التكوين ٣–١١: السقوط والطوفان','التكوين ١٢–٢٥: إبراهيم','الخروج ٣: العليقة']},
+   {ic:'⛪',n:'الطقوس الكنسية',d:'أجزاء القداس وترتيب الكنيسة',topics:['مدخل للطقس القبطي','القداس الإلهي: القراءات','القداس: التحليل والتناول']},
+   {ic:'🎵',n:'التسبحة والألحان',d:'ألحان الساعات والذكصولوجيات',topics:['مقدمة التسبحة','الهوس الأول والثاني','ذكصولوجية العذراء']},
+   {ic:'✝️',n:'العقيدة',d:'أسرار الكنيسة السبعة',topics:['سر المعمودية','سر الميرون','سر التوبة والاعتراف']},
+   {ic:'🕊️',n:'سِيَر القديسين',d:'القديس بطرس خاتم الشهداء',topics:['القديس بطرس خاتم الشهداء','الأنبا أنطونيوس','الشهداء في عصرنا']}],
   exams:[{n:'امتحان نصف الترم',d:'الأسبوع الثامن — شفوي + تحريري',avg:'متوسط الدفعة: 41 / 50'},
          {n:'امتحان نهاية الترم',d:'نهاية الترم — تحريري شامل',avg:'لم يُعقد بعد'}]},
  2:{subjects:[
-   {ic:'📖',n:'الكتاب المقدس — العهد الجديد',d:'إنجيل القديس مرقس الرسول'},
-   {ic:'⛪',n:'الطقوس الكنسية',d:'طقس الصوم الكبير وأسبوع الآلام'},
-   {ic:'🎵',n:'التسبحة والألحان',d:'ألحان القيامة'},
-   {ic:'✝️',n:'العقيدة',d:'التجسد والفداء'},
-   {ic:'🕊️',n:'سِيَر القديسين',d:'الأنبا أنطونيوس أب الرهبان'}],
+   {ic:'📖',n:'الكتاب المقدس — العهد الجديد',d:'إنجيل القديس مرقس الرسول',topics:['مرقس ١–٣: بداية الخدمة','مرقس ٤–٦: الأمثال والمعجزات','مرقس ٨: الاعتراف بالمسيح']},
+   {ic:'⛪',n:'الطقوس الكنسية',d:'طقس الصوم الكبير وأسبوع الآلام',topics:['طقس الصوم الكبير','أسبوع الآلام: النبوات','طقس القيامة']},
+   {ic:'🎵',n:'التسبحة والألحان',d:'ألحان القيامة',topics:['لحن «المسيح قام»','ألحان القيامة','تسبحة العذراء']},
+   {ic:'✝️',n:'العقيدة',d:'التجسد والفداء',topics:['التجسد','الفداء والقيامة','الروح القدس']},
+   {ic:'🕊️',n:'سِيَر القديسين',d:'الأنبا أنطونيوس أب الرهبان',topics:['الأنبا أنطونيوس','الأنبا مقار','القديسة دميانة']}],
   exams:[{n:'امتحان نصف الترم',d:'الأسبوع الثامن — شفوي + تحريري',avg:'لم يُعقد بعد'},
          {n:'امتحان نهاية الترم',d:'نهاية الترم — تحريري شامل',avg:'لم يُعقد بعد'}]}};
+const TYPES={guest:'متكلم ضيف',bible:'دراسة كتاب مقدس',discuss:'مناقشة',none:'—'};
+const SESSIONS=(()=>{
+  const out=[],d=new Date('2026-09-04T00:00:00'),end=new Date('2027-06-25T00:00:00');
+  while(d<=end){
+    const iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    out.push({date:iso,status:'normal',l1:{type:'guest',topic:'',speaker:''},l2:{type:'bible',topic:'',speaker:''}});
+    d.setDate(d.getDate()+7);
+  }
+  return out;
+})();
+function SESS(date){return SESSIONS.find(x=>x.date===date)}
+[['2026-09-04','normal','guest','افتتاح السنة الدراسية','أ. ماجد فؤاد','bible','إنجيل مرقس ١'],
+ ['2026-10-09','normal','guest','الخدمة في الكنيسة الأولى','أ. ماجد فؤاد','bible','أعمال الرسل ٢'],
+ ['2026-10-30','normal','discuss','مناقشة: كيف أخدم زمايلي؟','','bible','لوقا ٤'],
+ ['2026-11-06','normal','guest','الالتزام في الخدمة','أبونا بيشوي رزق','bible','لوقا ٥'],
+ ['2026-11-13','single','guest','الصلاة القلبية','أبونا موسى إبراهيم','none',''],
+ ['2026-11-20','cancelled','none','','','none',''],
+ ['2026-11-27','normal','discuss','مناقشة: الشهادة في المدرسة','','bible','لوقا ٥'],
+ ['2026-12-04','normal','guest','الالتزام والمسؤولية','أ. فادي سمير','bible','لوقا ٦'],
+ ['2026-12-11','normal','bible','لوقا ٧','','bible','لوقا ٨'],
+ ['2026-12-18','normal','guest','الخدمة والمحبة','أبونا موسى إبراهيم','bible','لوقا ٩']]
+ .forEach(r=>{const x=SESS(r[0]);if(!x)return;x.status=r[1];x.l1={type:r[2],topic:r[3],speaker:r[4]};x.l2={type:r[5],topic:r[6],speaker:''}});
+const ST_LBL={normal:'عادي',single:'محاضرة واحدة',cancelled:'ملغي'};
+const ST_CLS={normal:'ok',single:'warn',cancelled:'warn'};
 const ACTS={
  services:[{id:'a1',ic:'🤝',bg:'#e3f3ea',n:'خدمة إخوة الرب',d:'كل سبت بعد الاجتماع — توزيع ومساندة الأسر',date:'كل سبت',fee:0,bookings:[]},
            {id:'a2',ic:'📦',bg:'#fdf3d7',n:'خدمة الكنيسة',d:'تجهيز قاعة الاجتماع وترتيب المكتبة',date:'كل جمعة',fee:0,bookings:[]},
@@ -449,8 +501,9 @@ function enterApp(){
   $('home-hello').textContent='أهلاً '+servName(me)+' 👋';
   $('ameen-card').classList.toggle('hidden',!isAmeen());
   $('nav-srv').classList.toggle('hidden',!isAmeen());
+  $('nav-cal').classList.toggle('hidden',!isAmeen());
   fillServFilter();
-  renderHome();renderAtt();renderStudents();renderStudy();renderActs();renderServants();emoji();
+  renderHome();renderAtt();renderStudents();renderStudy();renderActs();renderServants();renderCal();renderToday();emoji();
 }
 function goTab(t,btn){
   document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
@@ -641,8 +694,9 @@ function pickTerm(t){
 function renderStudy(){
   const T=TERMS[curTerm];
   $('subj-list').innerHTML=T.subjects.map((s,i)=>
-    '<div class="subj"><div class="ic">'+s.ic+'</div><div><div class="nm">'+s.n+'</div><div class="mt">'+s.d+'</div></div>'+
-    (isAmeen()?'<button class="del" title="حذف المادة" onclick="delSubject('+i+')">✕</button>':'')+'</div>').join('')+
+    '<div class="subj" onclick="openSubject('+i+')"><div class="ic">'+s.ic+'</div><div style="flex:1"><div class="nm">'+s.n+'</div><div class="mt">'+s.d+'</div></div>'+
+    (isAmeen()?'<button class="del" title="حذف المادة" onclick="event.stopPropagation();delSubject('+i+')">✕</button>':'')+
+    '<span class="go">‹</span></div>').join('')+
     (isAmeen()?'<button class="btn ghost" style="width:100%;margin-top:2px" onclick="addSubject()">＋ إضافة مادة للترم</button>':'');
   emoji();
   $('exam-list').innerHTML=T.exams.map(e=>
@@ -667,6 +721,119 @@ function delSubject(i){
   if(!isAmeen())return;
   const T=TERMS[curTerm],n=T.subjects[i].n;
   T.subjects.splice(i,1);renderStudy();renderHome();toast('اتشالت '+n);
+}
+/* ---------- subjects: syllabus topics ---------- */
+function openSubject(i){
+  closeModal();closeAdd();
+  const sj=TERMS[curTerm].subjects[i];if(!sj)return;
+  sj.topics=sj.topics||[];
+  const rows=sj.topics.map((t,k)=>'<div class="topic"><span class="n">'+(k+1)+'</span><span style="flex:1">'+t+'</span>'+
+    (isAmeen()?'<button class="del" onclick="delTopic('+i+','+k+')">✕</button>':'')+'</div>').join('')||'<p class="empty">لسه مفيش مواضيع متحددة</p>';
+  $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button>'+
+    '<div class="avatar" style="background:var(--gold);color:#3d2b00;width:74px;height:74px;font-size:30px;margin:0 auto 10px">'+sj.ic+'</div>'+
+    '<h3>'+sj.n+'</h3><div class="c">الترم '+(curTerm===1?'الأول':'التاني')+' — '+sj.topics.length+' موضوع</div></div>'+
+    '<div class="mbody"><b style="font-size:14px;display:block;margin-bottom:4px">اللي بناخده السنة دي</b>'+rows+
+    (isAmeen()?'<div style="display:flex;gap:8px;margin-top:12px"><input class="search" id="topic-new" placeholder="موضوع جديد…" style="margin:0"><button class="btn gold" style="padding:11px 16px" onclick="addTopic('+i+')">إضافة</button></div>':
+      '<button class="btn ghost" style="width:100%;margin-top:14px" onclick="reqTopic('+i+')">📨 اطلب إضافة موضوع لأمين الخدمة</button>')+
+    '</div>';
+  $('info-modal').classList.remove('hidden');emoji();
+}
+function addTopic(i){
+  const v=($('topic-new').value||'').trim();
+  if(!v){toast('اكتب الموضوع');return}
+  const sj=TERMS[curTerm].subjects[i];sj.topics=sj.topics||[];sj.topics.push(v);
+  openSubject(i);renderStudy();toast('اتضاف الموضوع ✅');
+}
+function delTopic(i,k){
+  const sj=TERMS[curTerm].subjects[i];sj.topics.splice(k,1);
+  openSubject(i);renderStudy();toast('اتشال الموضوع');
+}
+function reqTopic(i){
+  const sj=TERMS[curTerm].subjects[i];
+  reqCtx={type:'syllabus',stu:null,term:curTerm,subj:sj.n};
+  $('req-title').textContent='طلب إضافة موضوع';
+  $('req-fields').innerHTML='<p style="font-size:13.5px;font-weight:800;margin-bottom:8px">'+sj.n+'</p><label>الموضوع المقترح</label><input id="r-topic" placeholder="مثال: لوقا ١٠ — السامري الصالح">';
+  $('r-note').value='';
+  $('req-modal').classList.remove('hidden');
+}
+/* ---------- meetings calendar ---------- */
+function nextSession(){
+  const t=new Date();t.setHours(0,0,0,0);
+  const iso=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+  return SESSIONS.find(x=>x.date>=iso)||SESSIONS[SESSIONS.length-1];
+}
+function dateLbl(iso){return new Date(iso+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long'})}
+function lecLine(l){
+  if(!l||l.type==='none')return '—';
+  return TYPES[l.type]+(l.topic?' — '+l.topic:'')+(l.speaker?' · '+l.speaker:'');
+}
+function renderToday(){
+  const s=nextSession();if(!s||!$('home-today'))return;
+  $('home-today').innerHTML='<div class="card day-card" style="margin-bottom:14px">'+
+    '<div class="dc-h"><b>اجتماع الجمعة — '+dateLbl(s.date)+'</b><span class="pill '+ST_CLS[s.status]+'">'+ST_LBL[s.status]+'</span></div>'+
+    (s.status==='cancelled'?'<div class="dc-row">الاجتماع ملغي الأسبوع ده (أجازة).</div>':
+      '<div class="dc-row"><span class="tag">المحاضرة الأولى</span>'+lecLine(s.l1)+'</div>'+
+      (s.status==='single'?'':'<div class="dc-row"><span class="tag">المحاضرة التانية</span>'+lecLine(s.l2)+'</div>'))+
+    (isAmeen()?'<button class="btn ghost" style="padding:8px 14px;font-size:12.5px;margin-top:11px" onclick="openSession(\''+s.date+'\')">تعديل الاجتماع</button>':'')+
+    '</div>';
+  emoji();
+}
+function sessDetail(s){
+  if(s.status==='cancelled')return '—';
+  const parts=[];
+  const a=((s.l1.topic||'')+(s.l1.speaker?' · '+s.l1.speaker:'')).trim();
+  const b=((s.l2.topic||'')+(s.l2.speaker?' · '+s.l2.speaker:'')).trim();
+  if(a)parts.push(a);
+  if(s.status!=='single'&&b)parts.push(b);
+  return parts.length?parts.join(' · '):'لسه ما اتحددش';
+}
+function renderCal(){
+  const nx=nextSession(),now=new Date();now.setHours(0,0,0,0);
+  let html='',cur='';
+  SESSIONS.forEach(s=>{
+    const d=new Date(s.date+'T00:00:00');
+    const mk=d.toLocaleDateString('ar-EG',{month:'long',year:'numeric'});
+    if(mk!==cur){cur=mk;html+='<div class="cal-month">'+mk+'</div>'}
+    const past=d<now;
+    html+='<button class="cal-row '+(s===nx?'next':(past?'past':''))+'" onclick="openSession(\''+s.date+'\')">'+
+      '<div class="cd">'+d.toLocaleDateString('ar-EG',{day:'numeric',month:'short'})+'<span>'+d.toLocaleDateString('ar-EG',{weekday:'long'})+'</span></div>'+
+      '<div class="cc"><div class="nm">'+ST_LBL[s.status]+(s.status!=='cancelled'?' — '+TYPES[s.l1.type]+(s.status==='single'?'':' + '+TYPES[s.l2.type]):'')+'</div>'+
+      '<div class="mt">'+sessDetail(s)+'</div></div></button>';
+  });
+  $('cal-list').innerHTML=html;emoji();
+}
+function typeOpts(cur){return Object.keys(TYPES).map(k=>'<option value="'+k+'"'+(k===cur?' selected':'')+'>'+TYPES[k]+'</option>').join('')}
+function escq(t){return (t||'').replace(/"/g,'&quot;')}
+function openSession(date){
+  closeModal();closeAdd();
+  const s=SESS(date);if(!s)return;
+  if(!isAmeen()){
+    $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button><h3>اجتماع '+dateLbl(s.date)+'</h3><div class="c">'+ST_LBL[s.status]+'</div></div>'+
+      '<div class="mbody"><div class="kv"><span class="k">المحاضرة الأولى</span><span class="v">'+lecLine(s.l1)+'</span></div>'+
+      '<div class="kv"><span class="k">المحاضرة التانية</span><span class="v">'+lecLine(s.l2)+'</span></div></div>';
+    $('info-modal').classList.remove('hidden');emoji();return;
+  }
+  $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button><h3>اجتماع '+dateLbl(s.date)+'</h3>'+
+    '<div class="c">'+new Date(s.date+'T00:00:00').toLocaleDateString('ar-EG',{weekday:'long'})+'</div></div>'+
+    '<div class="mbody add-form">'+
+    '<label>حالة الاجتماع</label><select id="c-status"><option value="normal"'+(s.status==='normal'?' selected':'')+'>عادي — محاضرتان</option><option value="single"'+(s.status==='single'?' selected':'')+'>محاضرة واحدة</option><option value="cancelled"'+(s.status==='cancelled'?' selected':'')+'>ملغي (أجازة)</option></select>'+
+    '<b style="display:block;margin:16px 0 2px;font-size:14px">المحاضرة الأولى</b>'+
+    '<label>النوع</label><select id="c-l1t">'+typeOpts(s.l1.type)+'</select>'+
+    '<label>الموضوع</label><input id="c-l1top" value="'+escq(s.l1.topic)+'" placeholder="مثال: الالتزام في الخدمة">'+
+    '<label>المتكلم</label><input id="c-l1sp" value="'+escq(s.l1.speaker)+'" placeholder="اسم المتكلم">'+
+    '<b style="display:block;margin:16px 0 2px;font-size:14px">المحاضرة التانية</b>'+
+    '<label>النوع</label><select id="c-l2t">'+typeOpts(s.l2.type)+'</select>'+
+    '<label>الموضوع / الأصحاح</label><input id="c-l2top" value="'+escq(s.l2.topic)+'" placeholder="مثال: لوقا ٦">'+
+    '<label>المتكلم</label><input id="c-l2sp" value="'+escq(s.l2.speaker)+'">'+
+    '<button class="btn gold big" style="margin-top:16px" onclick="saveSession(\''+s.date+'\')">حفظ الاجتماع</button></div>';
+  $('info-modal').classList.remove('hidden');emoji();
+}
+function saveSession(date){
+  const s=SESS(date);if(!s)return;
+  s.status=$('c-status').value;
+  s.l1={type:$('c-l1t').value,topic:$('c-l1top').value.trim(),speaker:$('c-l1sp').value.trim()};
+  s.l2={type:$('c-l2t').value,topic:$('c-l2top').value.trim(),speaker:$('c-l2sp').value.trim()};
+  closeInfo();renderCal();renderToday();toast('اتحفظ الاجتماع ✅');
 }
 function renderActs(){
   const mk=a=>'<button class="act" style="width:100%;text-align:right;background:#fff" onclick="openAct(\''+a.id+'\')">'+
@@ -901,6 +1068,13 @@ function openReq(type,id){
 function closeReq(){$('req-modal').classList.add('hidden')}
 function sendReq(){
   const g=id=>{const e=$(id);return e?e.value.trim():''};
+  if(reqCtx.type==='syllabus'){
+    const t=g('r-topic');
+    if(!t){toast('اكتب الموضوع');return}
+    REQUESTS.unshift({id:'r'+Date.now().toString(36),type:'syllabus',stu:null,by:me,changes:{term:reqCtx.term,subj:reqCtx.subj,topic:t},note:$('r-note').value.trim(),status:'pending',
+      at:'النهاردة '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})});
+    closeReq();toast('الطلب اتبعت لأمين الخدمة 📨');return;
+  }
   const c={};
   if(reqCtx.type==='add'){
     if(!g('r-name')){toast('اكتب اسم المخدوم');return}
@@ -924,7 +1098,8 @@ function renderRequests(){
   if(!list.length){box.innerHTML='<p class="empty">مفيش طلبات معلّقة</p>';return}
   box.innerHTML=list.map(r=>{
     let t,d;
-    if(r.type==='add'){t='إضافة مخدوم: '+(r.changes.name||'');d='من '+servName(r.by)+' — '+CLS[r.changes.cls||0]+(r.changes.uni?' — '+r.changes.uni:'')}
+    if(r.type==='syllabus'){t='موضوع جديد في '+r.changes.subj;d='من '+servName(r.by)+' — «'+r.changes.topic+'»'}
+    else if(r.type==='add'){t='إضافة مخدوم: '+(r.changes.name||'');d='من '+servName(r.by)+' — '+CLS[r.changes.cls||0]+(r.changes.uni?' — '+r.changes.uni:'')}
     else{const s=STUDENTS.find(x=>x.id===r.stu)||{name:''};t='تعديل بيانات: '+s.name;
       d='من '+servName(r.by)+' — '+Object.keys(r.changes).map(k=>k==='conf'?'أب الاعتراف':k==='name'?'الاسم':k==='serv'?'الخادم المسؤول':k).join('، ')}
     return '<div class="req"><div class="t">'+t+'</div><div class="d">'+d+(r.note?'<br>«'+r.note+'»':'')+'<br><span style="font-size:11px">'+r.at+'</span></div>'+
@@ -933,6 +1108,12 @@ function renderRequests(){
 }
 function applyReq(id){
   const r=REQUESTS.find(x=>x.id===id);if(!r)return;
+  if(r.type==='syllabus'){
+    const T=TERMS[r.changes.term]||TERMS[1];
+    const sj=T.subjects.find(x=>x.n===r.changes.subj);
+    if(sj){sj.topics=sj.topics||[];sj.topics.push(r.changes.topic)}
+    r.status='approved';renderHome();renderStudy();toast('اتعتمد الموضوع ✅');return;
+  }
   if(r.type==='add'){
     STUDENTS.push(Object.assign({id:'m'+Date.now().toString(36),att:0,photo:null,minMass:'weekly',lastMass:dAgo(7),lastConf:dAgo(30),prayer7:[0,0,0,0,0,0,0],g1:null},r.changes));
   }else{
