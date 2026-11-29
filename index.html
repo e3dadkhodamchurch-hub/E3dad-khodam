@@ -444,7 +444,7 @@ let STUDENTS=[
 const REQUESTS=[
  {id:'r1',type:'edit',stu:'m01',by:'s2',changes:{conf:'أبونا موسى هارون'},note:'اتنقل لأب اعتراف تاني من الشهر اللي فات',status:'pending',at:'امبارح ٩:٤٠ م'},
  {id:'r3',type:'meet',date:'2026-12-11',by:'s4',changes:{status:'normal',l1:{type:'guest',topic:'الخدمة والمحبة',speaker:'أبونا بيشوي رزق'},l2:{type:'bible',topic:'لوقا ٨',speaker:''}},note:'أبونا بيشوي عايز يخدم المحاضرة الأولى الأسبوع ده',status:'pending',at:'النهاردة ٨:٢٠ م'},
- {id:'r2',type:'add',by:'s3',changes:{name:'ديفيد عماد شكري',cls:1,uni:'',major:'',phone:'01200112233',conf:'أبونا موسى هارون',addr:'الزيتون — شارع الترعة',serv:'s3'},note:'مخدوم جديد عايز ينضم للخدمة',status:'pending',at:'النهاردة ٧:١٥ م'}];
+ {id:'r2',type:'take',stu:'m09',by:'s3',changes:{},note:'عايز أكون مسؤول عنه من الشهر الجاي',status:'pending',at:'النهاردة ٧:١٥ م'}];
 [['m01',[1,1,1,0,1,1,1,1],'daily'],['m02',[1,1,1,1,1,1,1,1],'agpeya'],['m03',[1,0,0,1,0,0,1,0],'regular'],
  ['m04',[1,1,1,1,1,1,0,1],'daily'],['m05',[0,0,1,0,0,0,0,1],'none'],['m06',[1,1,0,1,1,1,1,0],'free'],
  ['m07',[1,0,1,0,1,0,1,0],'regular'],['m08',[1,1,1,0,1,1,1,1],'agpeya'],['m09',[1,1,1,1,0,1,1,0],'free'],
@@ -712,7 +712,7 @@ function renderStudents(){
   const list=sortedStudents(all.filter(s=>!q||s.name.includes(q)));
   $('stu-count').textContent=(isAmeen()?'مخدومين — ':'مخدوم — ')+all.length;
   const b=$('btn-add-stu');
-  b.textContent=isAmeen()?'＋ إضافة مخدوم':'＋ طلب إضافة مخدوم';
+  b.textContent=isAmeen()?'＋ إضافة مخدوم':'＋ طلب مسؤولية مخدوم';
   b.className='btn '+(isAmeen()?'gold':'ghost');
   $('stu-list').innerHTML=list.map(s=>
     '<button class="stu-card" onclick="openProfile(\''+s.id+'\')">'+avatarHTML(s)+
@@ -1325,7 +1325,7 @@ function pickPhoto(inp){
   r.readAsDataURL(f);
 }
 function openAdd(){
-  if(!isAmeen()){openReq('add');return}
+  if(!isAmeen()){openTakeReq();return}
   editId=null;pendingPhoto=null;
   $('form-title').textContent='إضافة مخدوم جديد';
   $('f-name').value='';$('f-cls').selectedIndex=0;$('f-uni').value='';$('f-major').value='';
@@ -1389,10 +1389,22 @@ function openReq(type,id){
       '<label>الخادم المسؤول المقترح</label><select id="r-serv">'+SERVANTS.map(x=>'<option value="'+x.id+'"'+(x.id===s.serv?' selected':'')+'>'+x.name+'</option>').join('')+'</select>';
   }
   const hint=$('req-hint');if(hint)hint.textContent='الطلب بيروح لأمين الخدمة وهو اللي يعتمده. الخادم يقدر يعدّل التليفون والعنوان بنفسه على طول.';
-  $('req-fields').innerHTML=h;$('r-note').value='';
+  $('req-fields').innerHTML=h;$('r-note').value='';$('r-note').placeholder='سبب التعديل…';
   $('req-modal').classList.remove('hidden');
 }
 function closeReq(){$('req-modal').classList.add('hidden')}
+function openTakeReq(){
+  closeModal();closeAdd();closeInfo();
+  const free=STUDENTS.filter(x=>x.serv!==me);
+  reqCtx={type:'take',stu:null};
+  $('req-title').textContent='طلب مسؤولية مخدوم';
+  const hint=$('req-hint');if(hint)hint.textContent='اختار المخدوم اللي عايز تكون مسؤول عنه، والطلب بيروح لأمين الخدمة وهو اللي يعتمده.';
+  $('req-fields').innerHTML= free.length
+    ? '<label>المخدوم</label><select id="r-take">'+free.map(x=>'<option value="'+x.id+'">'+x.name+' — '+CLS[x.cls]+' — مسؤول دلوقتي: '+servName(x.serv)+'</option>').join('')+'</select>'
+    : '<p style="font-size:13px;color:var(--muted);line-height:1.7">كل المخدومين مسؤولين عنهم خدام تانيين، مفيش حد متاح تطلب مسؤوليته.</p>';
+  $('r-note').value='';$('r-note').placeholder='مثال: عايز أكون مسؤول عنه';
+  $('req-modal').classList.remove('hidden');emoji();
+}
 function openMeetReq(date){
   closeModal();closeAdd();closeInfo();
   const s=SESS(date);if(!s)return;
@@ -1409,7 +1421,7 @@ function openMeetReq(date){
     '<label>النوع</label><select id="m-l2t">'+typeOpts(s.l2.type)+'</select>'+
     '<label>الموضوع / الأصحاح</label><input id="m-l2top" value="'+escq(s.l2.topic)+'">'+
     '<label>المتكلم</label><input id="m-l2sp" value="'+escq(s.l2.speaker)+'">';
-  $('r-note').value='';
+  $('r-note').value='';$('r-note').placeholder='ملاحظة لأمين الخدمة…';
   $('req-modal').classList.remove('hidden');emoji();
 }
 function sendReq(){
@@ -1418,6 +1430,13 @@ function sendReq(){
     const t=g('r-topic');
     if(!t){toast('اكتب الموضوع');return}
     REQUESTS.unshift({id:'r'+Date.now().toString(36),type:'syllabus',stu:null,by:me,changes:{term:reqCtx.term,subj:reqCtx.subj,topic:t},note:$('r-note').value.trim(),status:'pending',
+      at:'النهاردة '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})});
+    closeReq();toast('الطلب اتبعت لأمين الخدمة 📨');return;
+  }
+  if(reqCtx.type==='take'){
+    const sel=$('r-take');
+    if(!sel){toast('مفيش مخدوم متاح');return}
+    REQUESTS.unshift({id:'r'+Date.now().toString(36),type:'take',stu:sel.value,by:me,changes:{},note:$('r-note').value.trim(),status:'pending',
       at:'النهاردة '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})});
     closeReq();toast('الطلب اتبعت لأمين الخدمة 📨');return;
   }
@@ -1456,7 +1475,10 @@ function renderRequests(){
   if(!list.length){box.innerHTML='<p class="empty">مفيش طلبات معلّقة</p>';return}
   box.innerHTML=list.map(r=>{
     let t,d;
-    if(r.type==='meet'){t='تعديل اجتماع '+dateLbl(r.date);
+    if(r.type==='take'){const st=STUDENTS.find(x=>x.id===r.stu)||{name:'',serv:''};
+      t='طلب مسؤولية: '+st.name;
+      d='من '+servName(r.by)+' — مسؤول دلوقتي: '+servName(st.serv)}
+    else if(r.type==='meet'){t='تعديل اجتماع '+dateLbl(r.date);
       const pr=[ST_LBL[r.changes.status]||'',r.changes.l1.topic||r.changes.l1.speaker?'المحاضرة الأولى: '+(r.changes.l1.topic||'')+(r.changes.l1.speaker?' · '+r.changes.l1.speaker:''):'',r.changes.l2.topic||r.changes.l2.speaker?'المحاضرة التانية: '+(r.changes.l2.topic||'')+(r.changes.l2.speaker?' · '+r.changes.l2.speaker:''):''].filter(Boolean).join(' — ');
       d='من '+servName(r.by)+' — '+pr}
     else if(r.type==='syllabus'){t='موضوع جديد في '+r.changes.subj;d='من '+servName(r.by)+' — «'+r.changes.topic+'»'}
@@ -1469,6 +1491,11 @@ function renderRequests(){
 }
 function applyReq(id){
   const r=REQUESTS.find(x=>x.id===id);if(!r)return;
+  if(r.type==='take'){
+    const st=STUDENTS.find(x=>x.id===r.stu);
+    if(st)st.serv=r.by;
+    r.status='approved';renderHome();renderStudents();renderAtt();toast('بقى من مخدومين '+servName(r.by)+' ✅');return;
+  }
   if(r.type==='meet'){
     const s=SESS(r.date);
     if(s){s.status=r.changes.status;s.l1=Object.assign({},r.changes.l1);s.l2=Object.assign({},r.changes.l2)}
