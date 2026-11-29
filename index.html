@@ -152,15 +152,15 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
 .seg button.on-late{background:#fdf3d7;color:#8a6d00;border-color:#f0dfa8}
 .seg button.on-abs{background:#fbe3e3;color:#a12525;border-color:#efc4c4}
 .filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-.filters select{flex:1;min-width:140px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;font-size:13.5px;background:#fff;font-weight:700;color:var(--ink)}
-.filters button{padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:12.5px;font-weight:800;color:var(--muted)}
+.filters select{flex:1;min-width:118px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;font-size:13.5px;background:#fff;font-weight:700;color:var(--ink)}
+.filters button{padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:12.5px;font-weight:800;color:var(--muted);white-space:nowrap;flex:none}
 .filters button.on{background:var(--maroon);border-color:var(--maroon);color:#fff}
 .banner{background:#fff;border:1px solid var(--line);border-right:4px solid var(--gold);border-radius:13px;padding:11px 13px;font-size:12px;color:var(--muted);line-height:1.75;margin-bottom:12px}
 .banner b{color:var(--maroon-d)}
 .lec{display:flex;gap:8px;margin-bottom:10px}
 .lec button{flex:1;padding:9px;border-radius:11px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:13px;color:var(--muted)}
 .lec button.on{background:var(--maroon);border-color:var(--maroon);color:#fff}
-@media(max-width:560px){nav.tabs button{font-size:9.5px;padding:8px 1px}nav.tabs button .ic{font-size:19px}}
+@media(max-width:560px){nav.tabs button{font-size:9.5px;padding:8px 1px}nav.tabs button .ic{font-size:19px}.filters select{flex:1 1 100%;min-width:0}.filters button{flex:1 1 100%}}
 .subj{cursor:pointer}
 .subj .go{color:var(--gold);font-size:18px;font-weight:900;margin-inline-start:auto}
 .subj .del{margin-inline-start:0}
@@ -393,10 +393,12 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
 <script src="twemoji.min.js"></script>
 <script>
 const SERVANTS=[
- {id:'s1',name:'ماركو عادل',role:'ameen',phone:'01223450001',photo:null,since:'خادم من ٢٠١٦'},
- {id:'s2',name:'بيشوي رامي',role:'servant',phone:'01110980002',photo:null,since:'خادم من ٢٠١٩'},
- {id:'s3',name:'مريم كيرلس',role:'servant',phone:'01005540003',photo:null,since:'خادمة من ٢٠١٨'},
- {id:'s4',name:'أبانوب صليب',role:'servant',phone:'01155660004',photo:null,since:'خادم من ٢٠٢١'}];
+ {id:'s1',name:'ماركو عادل',role:'ameen',sex:'m',phone:'01223450001',photo:null,since:'خادم من ٢٠١٦'},
+ {id:'s2',name:'بيشوي رامي',role:'servant',sex:'m',phone:'01110980002',photo:null,since:'خادم من ٢٠١٩'},
+ {id:'s3',name:'مريم كيرلس',role:'servant',sex:'f',phone:'01005540003',photo:null,since:'خادمة من ٢٠١٨'},
+ {id:'s4',name:'أبانوب صليب',role:'servant',sex:'m',phone:'01155660004',photo:null,since:'خادم من ٢٠٢١'}];
+function mySex(){const s=SERVANTS.find(x=>x.id===me);return (s&&s.sex)||'m'}
+function mineLabel(){return mySex()==='f'?'بناتي في الخدمة':'ولادي في الخدمة'}
 const CLS=['الصف الأول الإعدادي','الصف الثاني الإعدادي','الصف الثالث الإعدادي','الصف الأول الثانوي','جامعي'];
 const AV_C=['#7b1e2b','#9c5b13','#2e5e4e','#4a3a75','#8a4a12','#27536e'];
 const dAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -532,6 +534,7 @@ function enterApp(){
   $('ameen-card').classList.toggle('hidden',!isAmeen());
   $('nav-srv').classList.toggle('hidden',!isAmeen());
   $('nav-cal').classList.remove('hidden');
+  $('att-mine').textContent=mineLabel();
   fillServFilter();
   renderHome();renderAtt();renderStudents();renderStudy();renderActs();renderServants();renderCal();renderToday();emoji();
 }
