@@ -1400,7 +1400,7 @@ function openTakeReq(){
   $('req-title').textContent='طلب مسؤولية مخدوم';
   const hint=$('req-hint');if(hint)hint.textContent='اختار المخدوم اللي عايز تكون مسؤول عنه، والطلب بيروح لأمين الخدمة وهو اللي يعتمده.';
   $('req-fields').innerHTML= free.length
-    ? '<label>المخدوم</label><select id="r-take">'+free.map(x=>'<option value="'+x.id+'">'+x.name+' — '+CLS[x.cls]+' — مسؤول دلوقتي: '+servName(x.serv)+'</option>').join('')+'</select>'
+    ? '<label>المخدوم</label><select id="r-take">'+free.map(x=>'<option value="'+x.id+'">'+x.name+' — مسؤول دلوقتي: '+servName(x.serv)+'</option>').join('')+'</select>'
     : '<p style="font-size:13px;color:var(--muted);line-height:1.7">كل المخدومين مسؤولين عنهم خدام تانيين، مفيش حد متاح تطلب مسؤوليته.</p>';
   $('r-note').value='';$('r-note').placeholder='مثال: عايز أكون مسؤول عنه';
   $('req-modal').classList.remove('hidden');emoji();
