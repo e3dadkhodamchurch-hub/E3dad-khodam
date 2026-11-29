@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>إعداد خدام</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--maroon:#7b1e2b;--maroon-d:#5c1520;--gold:#c9a227;--gold-l:#e8d489;--cream:#faf6ef;--ink:#2b2320;--muted:#8a7f76;--card:#fff;--ok:#2e7d4f;--line:#ece2d3}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Cairo',system-ui,sans-serif;background:var(--cream);color:var(--ink);min-height:100vh}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+input,select{font-family:inherit}
+.hidden{display:none!important}
+#screen-login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,var(--maroon) 0%,var(--maroon-d) 55%,#3d0e16 100%);color:#fff;text-align:center}
+.cross{width:74px;height:74px;border-radius:22px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:40px;box-shadow:0 8px 30px rgba(0,0,0,.35);margin-bottom:18px}
+#screen-login h1{font-size:34px;font-weight:900}
+#screen-login p.sub{color:var(--gold-l);margin:6px 0 30px;font-size:15px}
+.role-pick{display:flex;gap:14px;width:100%;max-width:360px}
+.role-card{flex:1;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);border-radius:16px;padding:18px 10px;color:#fff;transition:.15s}
+.role-card .ic{font-size:30px}.role-card .t{font-weight:700;margin-top:6px;font-size:15px}.role-card .d{font-size:11.5px;color:#d8c9bb;margin-top:2px}
+.role-card.sel{border-color:var(--gold);background:rgba(201,162,39,.22)}
+#btn-enter{margin-top:26px;background:var(--gold);color:#3d2b00;font-weight:900;font-size:17px;padding:13px 54px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+#btn-enter:disabled{opacity:.4}
+.demo-note{margin-top:20px;font-size:11.5px;color:#cbb9a8}
+#app{max-width:1060px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header.top{background:linear-gradient(135deg,var(--maroon),var(--maroon-d));color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:20;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+header.top .lg{width:42px;height:42px;border-radius:12px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:23px}
+header.top h1{font-size:19px;font-weight:900}
+header.top .sub{font-size:11.5px;color:var(--gold-l)}
+.role-badge{margin-inline-start:auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:5px 12px;border-radius:20px;font-size:12px;font-weight:700}
+main{flex:1;padding:18px 16px 96px}
+@media(min-width:860px){main{padding-bottom:30px}}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:30;box-shadow:0 -3px 14px rgba(0,0,0,.06)}
+nav.tabs button{flex:1;padding:9px 2px 11px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:11px;font-weight:700}
+nav.tabs button .ic{font-size:21px}
+nav.tabs button.on{color:var(--maroon)}
+@media(min-width:860px){nav.tabs{position:static;border:1px solid var(--line);border-radius:16px;margin:14px 16px 0;box-shadow:none;overflow:hidden}nav.tabs button{flex-direction:row;gap:8px;padding:13px;font-size:14px}}
+h2.sec{font-size:20px;font-weight:900;margin:4px 0 14px;color:var(--maroon-d)}
+.grid{display:grid;gap:12px}
+.stats{grid-template-columns:repeat(2,1fr)}
+@media(min-width:860px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 14px;box-shadow:0 2px 8px rgba(90,60,30,.05)}
+.stat .n{font-size:26px;font-weight:900;color:var(--maroon)}
+.stat .l{font-size:12.5px;color:var(--muted);font-weight:700;margin-top:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 2px 8px rgba(90,60,30,.05)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--maroon);color:#fff;font-weight:800;font-size:15px;padding:12px 22px;border-radius:13px}
+.btn.gold{background:var(--gold);color:#3d2b00}
+.btn.ghost{background:#fff;color:var(--maroon);border:1.5px solid var(--maroon)}
+.btn.big{width:100%;font-size:17px;padding:15px}
+.pill{display:inline-block;padding:3px 11px;border-radius:20px;font-size:11.5px;font-weight:800}
+.pill.ok{background:#e3f3ea;color:var(--ok)}
+.pill.warn{background:#fdf3d7;color:#8a6d00}
+.progress{height:10px;border-radius:8px;background:#efe7da;overflow:hidden}
+.progress>div{height:100%;background:linear-gradient(90deg,var(--gold),var(--maroon));border-radius:8px;transition:width .4s}
+.att-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.att-date{font-weight:800;font-size:14px;color:var(--muted)}
+.stu-row{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:9px}
+.avatar{width:46px;height:46px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;color:#fff}
+.stu-row .nm{font-weight:800;font-size:14.5px}
+.stu-row .mt{font-size:11.5px;color:var(--muted)}
+.chk{margin-inline-start:auto;width:34px;height:34px;border-radius:50%;border:2px solid #d8ccba;display:flex;align-items:center;justify-content:center;font-size:16px;color:transparent;transition:.15s;flex:none}
+.chk.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.search{width:100%;padding:12px 16px;border:1.5px solid var(--line);border-radius:13px;font-size:15px;background:#fff;margin-bottom:14px}
+.search:focus{outline:none;border-color:var(--gold)}
+.stu-grid{grid-template-columns:1fr}
+@media(min-width:700px){.stu-grid{grid-template-columns:1fr 1fr}}
+.stu-card{display:flex;align-items:center;gap:13px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:13px 14px;text-align:right;transition:.12s;width:100%}
+.stu-card:hover{border-color:var(--gold);box-shadow:0 4px 14px rgba(90,60,30,.1)}
+.stu-card .nm{font-weight:800;font-size:15px}
+.stu-card .mt{font-size:12px;color:var(--muted);margin-top:1px}
+.stu-card .arr{margin-inline-start:auto;color:var(--gold);font-size:20px;font-weight:900}
+.modal-wrap{position:fixed;inset:0;background:rgba(30,12,8,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.modal-wrap{align-items:center;padding:24px}}
+.modal{background:var(--cream);width:100%;max-width:520px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding-bottom:26px}
+@media(min-width:700px){.modal{border-radius:22px}}
+.modal .mhead{background:linear-gradient(135deg,var(--maroon),var(--maroon-d));color:#fff;padding:26px 20px 22px;text-align:center;border-radius:22px 22px 0 0;position:relative}
+.modal .mhead .avatar{width:84px;height:84px;font-size:30px;margin:0 auto 10px;border:3px solid var(--gold)}
+.modal .mhead h3{font-size:20px;font-weight:900}
+.modal .mhead .c{font-size:12.5px;color:var(--gold-l)}
+.mclose{position:absolute;top:12px;inset-inline-start:12px;background:rgba(255,255,255,.16);color:#fff;width:34px;height:34px;border-radius:50%;font-size:16px}
+.mbody{padding:16px}
+.kv{display:flex;gap:10px;padding:10px 2px;border-bottom:1px dashed var(--line);font-size:14px;align-items:center}
+.kv .k{color:var(--muted);font-weight:700;font-size:12.5px;min-width:110px;flex:none}
+.kv .v{font-weight:700}
+.kv a.v{color:var(--maroon);text-decoration:none}
+.qr-box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center;margin-top:14px}
+.qr-box table{margin:0 auto}
+.qr-box .cap{font-size:11.5px;color:var(--muted);margin-top:8px}
+.spirit{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:6px}
+.spirit .sp{background:#fff;border:1px solid var(--line);border-radius:13px;padding:11px 6px;text-align:center}
+.spirit .sp .ic{font-size:21px}
+.spirit .sp .t{font-size:11px;color:var(--muted);font-weight:700;margin-top:3px}
+.spirit .sp .v{font-size:12.5px;font-weight:900;color:var(--maroon-d);margin-top:1px}
+.term-tabs{display:flex;gap:9px;margin-bottom:14px}
+.term-tabs button{flex:1;padding:11px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:14px;color:var(--muted)}
+.term-tabs button.on{background:var(--maroon);border-color:var(--maroon);color:#fff}
+.subj{display:flex;align-items:center;gap:11px;padding:12px;border:1px solid var(--line);border-radius:13px;background:#fff;margin-bottom:9px}
+.subj .ic{width:40px;height:40px;border-radius:11px;background:#f7f0e2;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.subj .nm{font-weight:800;font-size:14.5px}
+.subj .mt{font-size:11.5px;color:var(--muted)}
+.exam-grid{grid-template-columns:1fr}
+@media(min-width:700px){.exam-grid{grid-template-columns:1fr 1fr}}
+.exam{border:1px solid var(--line);border-right:4px solid var(--gold);border-radius:13px;background:#fff;padding:14px}
+.exam h4{font-size:15px;font-weight:900;color:var(--maroon-d)}
+.exam .dt{font-size:12px;color:var(--muted);margin:3px 0 8px}
+.act{border:1px solid var(--line);border-radius:13px;background:#fff;padding:14px;margin-bottom:10px;display:flex;gap:12px;align-items:center}
+.act .ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.act .nm{font-weight:800;font-size:14.5px}
+.act .mt{font-size:12px;color:var(--muted);margin-top:1px}
+#scanner{position:fixed;inset:0;background:#14080a;z-index:80;display:flex;flex-direction:column}
+#scanner video{width:100%;flex:1;object-fit:cover}
+.scan-frame{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(64vw,270px);height:min(64vw,270px);border:3px solid var(--gold);border-radius:20px;box-shadow:0 0 0 2000px rgba(10,4,5,.55)}
+.scan-lbl{position:absolute;top:calc(50% + min(32vw,135px) + 18px);left:0;right:0;text-align:center;color:#fff;font-weight:700;font-size:14px}
+.scan-bar{padding:16px;display:flex;gap:10px;background:#14080a;position:relative;z-index:2}
+.scan-bar .btn{flex:1}
+#toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:var(--ok);color:#fff;font-weight:800;padding:11px 22px;border-radius:30px;z-index:90;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.3);animation:pop .25s}
+@keyframes pop{from{transform:translateX(-50%) scale(.8);opacity:0}}
+.add-form label{display:block;font-size:12.5px;font-weight:800;color:var(--muted);margin:11px 0 4px}
+.add-form input,.add-form select{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:11px;font-size:14.5px;background:#fff}
+img.emoji{height:1.15em;width:1.15em;vertical-align:-0.18em;margin:0 .04em}
+footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6px}
+</style>
+</head>
+<body>
+<div id="screen-login">
+  <div class="cross">✝</div>
+  <h1>إعداد خدام</h1>
+  <p class="sub">مدرسة إعداد خدام الكنيسة — حضور، متابعة روحية، ودراسة</p>
+  <div class="role-pick">
+    <button class="role-card" id="rc-servant" onclick="pickRole('servant')">
+      <div class="ic">🙋‍♂️</div><div class="t">خادم</div><div class="d">تسجيل الحضور ومتابعة مخدوميك</div>
+    </button>
+    <button class="role-card" id="rc-ameen" onclick="pickRole('ameen')">
+      <div class="ic">🗂️</div><div class="t">أمين خدمة</div><div class="d">كل الصلاحيات + إضافة مخدومين وتقارير</div>
+    </button>
+  </div>
+  <button id="btn-enter" disabled onclick="enterApp()">دخول</button>
+  <div class="demo-note">نسخة تجريبية أولى — البيانات المعروضة للتجربة فقط</div>
+</div>
+
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="lg">✝</div>
+    <div><h1>إعداد خدام</h1><div class="sub" id="hdr-sub">أهلاً بيك يا خادم</div></div>
+    <div class="role-badge" id="hdr-role">خادم</div>
+  </header>
+  <nav class="tabs">
+    <button class="on" data-tab="home" onclick="goTab('home',this)"><span class="ic">🏠</span>الرئيسية</button>
+    <button data-tab="att" onclick="goTab('att',this)"><span class="ic">✅</span>الحضور</button>
+    <button data-tab="stu" onclick="goTab('stu',this)"><span class="ic">🧒</span>المخدومون</button>
+    <button data-tab="study" onclick="goTab('study',this)"><span class="ic">📖</span>الدراسة</button>
+    <button data-tab="act" onclick="goTab('act',this)"><span class="ic">📅</span>الأنشطة</button>
+  </nav>
+  <main>
+    <section id="tab-home">
+      <h2 class="sec" id="home-hello">أهلاً بيك 👋</h2>
+      <div class="grid stats" id="home-stats"></div>
+      <div class="card" style="margin-top:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px">
+          <b style="font-size:15px">حضور النهاردة</b><span class="pill warn" id="home-att-pill">لسه ما اتسجلش</span>
+        </div>
+        <div class="progress"><div id="home-att-bar" style="width:0%"></div></div>
+        <button class="btn gold big" style="margin-top:14px" onclick="goTab('att',document.querySelector('[data-tab=att]'))">✅ سجّل حضور النهاردة</button>
+      </div>
+      <div class="card hidden" style="margin-top:14px" id="ameen-card">
+        <b style="font-size:15px">صلاحيات أمين الخدمة</b>
+        <p style="font-size:13px;color:var(--muted);margin:6px 0 12px">إضافة مخدوم جديد، مراجعة نسب الحضور العامة، واعتماد نتائج الامتحانات.</p>
+        <button class="btn ghost" onclick="openAdd()">＋ إضافة مخدوم</button>
+      </div>
+    </section>
+
+    <section id="tab-att" class="hidden">
+      <h2 class="sec">تسجيل الحضور</h2>
+      <div class="att-head">
+        <span class="att-date" id="att-date"></span>
+        <span class="pill ok" id="att-pill">0 حاضر</span>
+      </div>
+      <button class="btn big" onclick="openScanner()">📷 مسح QR بتاع المخدوم</button>
+      <p style="font-size:12px;color:var(--muted);margin:9px 2px 14px">وجّه الكاميرا على الـ QR الموجود في صفحة المخدوم، أو سجّل يدوي من القايمة:</p>
+      <div class="progress" style="margin-bottom:14px"><div id="att-bar" style="width:0%"></div></div>
+      <div id="att-list"></div>
+    </section>
+
+    <section id="tab-stu" class="hidden">
+      <h2 class="sec">المخدومون</h2>
+      <input class="search" id="stu-search" placeholder="🔍 دوّر باسم المخدوم…" oninput="renderStudents()">
+      <div class="grid stu-grid" id="stu-list"></div>
+    </section>
+
+    <section id="tab-study" class="hidden">
+      <h2 class="sec">الدراسة والامتحانات</h2>
+      <div class="term-tabs">
+        <button class="on" id="tt1" onclick="pickTerm(1)">الترم الأول</button>
+        <button id="tt2" onclick="pickTerm(2)">الترم الثاني</button>
+      </div>
+      <b style="font-size:14.5px;display:block;margin-bottom:9px">📚 مواد الترم</b>
+      <div id="subj-list"></div>
+      <b style="font-size:14.5px;display:block;margin:16px 0 9px">📝 امتحانات الترم (امتحانان)</b>
+      <div class="grid exam-grid" id="exam-list"></div>
+    </section>
+
+    <section id="tab-act" class="hidden">
+      <h2 class="sec">الخدمات والخلوات والمؤتمرات</h2>
+      <b style="font-size:14.5px;display:block;margin-bottom:9px">🤝 خدمات</b>
+      <div id="act-services"></div>
+      <b style="font-size:14.5px;display:block;margin:16px 0 9px">⛺ خلوات</b>
+      <div id="act-retreats"></div>
+      <b style="font-size:14.5px;display:block;margin:16px 0 9px">🎤 مؤتمرات</b>
+      <div id="act-conf"></div>
+    </section>
+  </main>
+  <footer class="made">إعداد خدام — نسخة تجريبية</footer>
+</div>
+
+<div id="profile-modal" class="modal-wrap hidden" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="profile-content"></div>
+</div>
+
+<div id="add-modal" class="modal-wrap hidden" onclick="if(event.target===this)closeAdd()">
+  <div class="modal">
+    <div class="mhead" style="padding:20px">
+      <button class="mclose" onclick="closeAdd()">✕</button><h3 style="font-size:18px">إضافة مخدوم جديد</h3>
+    </div>
+    <div class="mbody add-form">
+      <label>الاسم بالكامل</label><input id="f-name" placeholder="مثال: مينا أشرف فؤاد">
+      <label>الصف / الفصل</label><select id="f-cls"><option>الصف الأول الإعدادي</option><option>الصف الثاني الإعدادي</option><option>الصف الثالث الإعدادي</option><option>الصف الأول الثانوي</option></select>
+      <label>رقم التليفون</label><input id="f-phone" placeholder="01xxxxxxxxx" inputmode="tel">
+      <label>أب الاعتراف</label><input id="f-conf" placeholder="أبونا …">
+      <label>العنوان</label><input id="f-addr" placeholder="المنطقة / الشارع">
+      <label>الخادم المسؤول</label><select id="f-serv"></select>
+      <button class="btn gold big" style="margin-top:16px" onclick="saveStudent()">حفظ المخدوم</button>
+    </div>
+  </div>
+</div>
+
+<div id="scanner" class="hidden">
+  <video id="scan-video" playsinline muted></video>
+  <div class="scan-frame"></div>
+  <div class="scan-lbl">وجّه الكاميرا على QR المخدوم</div>
+  <div class="scan-bar">
+    <button class="btn ghost" style="background:#fff" onclick="demoScan()">⚡ مسح تجريبي</button>
+    <button class="btn" onclick="closeScanner()">إلغاء</button>
+  </div>
+</div>
+<canvas id="scan-canvas" class="hidden"></canvas>
+
+<script src="qrcode.min.js"></script>
+<script src="jsQR.js"></script>
+<script src="twemoji.min.js"></script>
+<script>
+const SERVANTS=[
+ {id:'s1',name:'ماركو عادل',role:'ameen'},
+ {id:'s2',name:'بيشوي رامي',role:'servant'},
+ {id:'s3',name:'مريم كيرلس',role:'servant'},
+ {id:'s4',name:'أبانوب صليب',role:'servant'}];
+const CLS=['الصف الأول الإعدادي','الصف الثاني الإعدادي','الصف الثالث الإعدادي','الصف الأول الثانوي'];
+const AV_C=['#7b1e2b','#9c5b13','#2e5e4e','#4a3a75','#8a4a12','#27536e'];
+let STUDENTS=[
+ {id:'m01',name:'مينا أشرف فؤاد',cls:0,phone:'01223456781',conf:'أبونا موسى إبراهيم',addr:'شبرا — شارع ترعة عبدالصمد',serv:'s2',att:86,qodas:'أسبوعيًا',etraf:'منذ أسبوعين',prayer:12,g1:42},
+ {id:'m02',name:'كيرلس عماد ناجي',cls:1,phone:'01110982345',conf:'أبونا موسى إبراهيم',addr:'روض الفرج — شارع السلام',serv:'s2',att:92,qodas:'أسبوعيًا',etraf:'منذ أسبوع',prayer:30,g1:47},
+ {id:'m03',name:'بسملة فادي عزيز',cls:0,phone:'01005544332',conf:'أبونا يوسف توفيق',addr:'شبرا — كوبري عبود',serv:'s3',att:74,qodas:'كل أسبوعين',etraf:'منذ شهر',prayer:5,g1:35},
+ {id:'m04',name:'مارتينا صفوت رزق',cls:2,phone:'01277889900',conf:'أبونا يوسف توفيق',addr:'الزيتون — شارع طومانباي',serv:'s3',att:95,qodas:'أسبوعيًا',etraf:'منذ ٣ أيام',prayer:45,g1:49},
+ {id:'m05',name:'يوسف بيتر مجدي',cls:1,phone:'01155667788',conf:'أبونا موسى إبراهيم',addr:'عين شمس — شارع العشرين',serv:'s4',att:68,qodas:'شهريًا',etraf:'منذ شهرين',prayer:3,g1:28},
+ {id:'m06',name:'أنطونيو نبيل فارس',cls:3,phone:'01033445566',conf:'أبونا داود لمعي',addr:'حدائق الزيتون',serv:'s4',att:88,qodas:'أسبوعيًا',etraf:'منذ أسبوع',prayer:21,g1:44},
+ {id:'m07',name:'ماريو هاني لبيب',cls:0,phone:'01211223344',conf:'أبونا داود لمعي',addr:'الشرابية — شارع أحمد حلمي',serv:'s2',att:79,qodas:'كل أسبوعين',etraf:'منذ ٣ أسابيع',prayer:9,g1:38},
+ {id:'m08',name:'فيرونيا سامي فهمي',cls:2,phone:'01144556677',conf:'أبونا يوسف توفيق',addr:'شبرا — سوق الثلاثاء',serv:'s3',att:91,qodas:'أسبوعيًا',etraf:'منذ أسبوع',prayer:33,g1:46}];
+const TERMS={
+ 1:{subjects:[
+   {ic:'📖',n:'الكتاب المقدس — العهد القديم',d:'سفر التكوين: الخلقة وقصص الآباء'},
+   {ic:'⛪',n:'الطقوس الكنسية',d:'أجزاء القداس وترتيب الكنيسة'},
+   {ic:'🎵',n:'التسبحة والألحان',d:'ألحان الساعات والذكصولوجيات'},
+   {ic:'✝️',n:'العقيدة',d:'أسرار الكنيسة السبعة'},
+   {ic:'🕊️',n:'سِيَر القديسين',d:'القديس بطرس خاتم الشهداء'}],
+  exams:[{n:'امتحان نصف الترم',d:'الأسبوع الثامن — شفوي + تحريري',avg:'متوسط الدفعة: 41 / 50'},
+         {n:'امتحان نهاية الترم',d:'نهاية الترم — تحريري شامل',avg:'لم يُعقد بعد'}]},
+ 2:{subjects:[
+   {ic:'📖',n:'الكتاب المقدس — العهد الجديد',d:'إنجيل القديس مرقس الرسول'},
+   {ic:'⛪',n:'الطقوس الكنسية',d:'طقس الصوم الكبير وأسبوع الآلام'},
+   {ic:'🎵',n:'التسبحة والألحان',d:'ألحان القيامة'},
+   {ic:'✝️',n:'العقيدة',d:'التجسد والفداء'},
+   {ic:'🕊️',n:'سِيَر القديسين',d:'الأنبا أنطونيوس أب الرهبان'}],
+  exams:[{n:'امتحان نصف الترم',d:'الأسبوع الثامن — شفوي + تحريري',avg:'لم يُعقد بعد'},
+         {n:'امتحان نهاية الترم',d:'نهاية الترم — تحريري شامل',avg:'لم يُعقد بعد'}]}};
+const ACTS={
+ services:[{ic:'🤝',bg:'#e3f3ea',n:'خدمة إخوة الرب',d:'كل سبت بعد الاجتماع — توزيع ومساندة الأسر'},
+           {ic:'📦',bg:'#fdf3d7',n:'خدمة الكنيسة',d:'تجهيز قاعة الاجتماع وترتيب المكتبة'},
+           {ic:'🧒',bg:'#e8ecf7',n:'خدمة مدارس الأحد',d:'مساندة خدام الفصول الصغيرة'}],
+ retreats:[{ic:'⛺',bg:'#f7ece2',n:'خلوة الكنيسة الشتوية',d:'٣ أيام — بيت التكريس، ١٥–١٧ يناير'},
+           {ic:'🔥',bg:'#fdf3d7',n:'خلوة الصوم الكبير',d:'يوم روحي — الكنيسة، أول سبت في الصوم'}],
+ conf:[{ic:'🎤',bg:'#e8ecf7',n:'مؤتمر الخدام الإقليمي',d:'أنبا رويس — أسبوع كامل في الصيف'},
+       {ic:'🙏',bg:'#e3f3ea',n:'مؤتمر الاحتفال بالعذراء',d:'٣ أيام — أغسطس، الكنيسة الأم'}]};
+let role=null, present=new Set(), curTerm=1, scanStream=null, scanTimer=null;
+const $=id=>document.getElementById(id);
+const servName=id=>(SERVANTS.find(s=>s.id===id)||{}).name||'—';
+const avColor=s=>AV_C[(s.name.charCodeAt(0)+s.name.length)%AV_C.length];
+const initials=s=>s.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('');
+
+function pickRole(r){
+  role=r;
+  $('rc-servant').classList.toggle('sel',r==='servant');
+  $('rc-ameen').classList.toggle('sel',r==='ameen');
+  $('btn-enter').disabled=false;
+}
+function enterApp(){
+  $('screen-login').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  const isAmeen=role==='ameen';
+  $('hdr-role').textContent=isAmeen?'أمين خدمة':'خادم';
+  $('hdr-sub').textContent=isAmeen?'أهلاً بيك يا أمين الخدمة':'أهلاً بيك يا خادم';
+  $('home-hello').textContent=isAmeen?'أهلاً بيك يا أمين الخدمة 👋':'أهلاً بيك يا خادم 👋';
+  $('ameen-card').classList.toggle('hidden',!isAmeen);
+  renderHome();renderAtt();renderStudents();renderStudy();renderActs();emoji();
+}
+function goTab(t,btn){
+  document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+  $('tab-'+t).classList.remove('hidden');
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  window.scrollTo({top:0});
+}
+function renderHome(){
+  const avg=Math.round(STUDENTS.reduce((a,s)=>a+s.att,0)/STUDENTS.length);
+  $('home-stats').innerHTML=[
+    [STUDENTS.length,'عدد المخدومين'],
+    [SERVANTS.filter(s=>s.role==='servant').length+' + '+SERVANTS.filter(s=>s.role==='ameen').length,'خدام + أمناء خدمة'],
+    [avg+'٪','متوسط الحضور العام'],
+    [TERMS[1].subjects.length+TERMS[2].subjects.length,'مادة دراسية في السنة']
+  ].map(x=>'<div class="stat"><div class="n">'+x[0]+'</div><div class="l">'+x[1]+'</div></div>').join('');
+  updateAttBars();
+}
+function updateAttBars(){
+  const n=present.size,total=STUDENTS.length,pct=total?Math.round(n*100/total):0;
+  $('att-pill').textContent=n+' حاضر من '+total;
+  $('att-bar').style.width=pct+'%';
+  $('home-att-bar').style.width=pct+'%';
+  const hp=$('home-att-pill');
+  hp.textContent=n===0?'لسه ما اتسجلش':(n===total?'اكتمل الحضور 🎉':pct+'٪ حضروا');
+  hp.className='pill '+(n===0?'warn':'ok');
+}
+function renderAtt(){
+  const d=new Date();
+  $('att-date').textContent='اجتماع النهاردة — '+d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});
+  $('att-list').innerHTML=STUDENTS.map(s=>
+    '<div class="stu-row"><div class="avatar" style="background:'+avColor(s)+'">'+initials(s)+'</div>'+
+    '<div><div class="nm">'+s.name+'</div><div class="mt">'+CLS[s.cls]+' — '+servName(s.serv)+'</div></div>'+
+    '<button class="chk'+(present.has(s.id)?' on':'')+'" onclick="toggleAtt(\''+s.id+'\')">✓</button></div>'
+  ).join('');
+  updateAttBars();
+}
+function toggleAtt(id){
+  if(present.has(id))present.delete(id);else present.add(id);
+  renderAtt();emoji();
+}
+function renderStudents(){
+  const q=($('stu-search').value||'').trim();
+  const list=STUDENTS.filter(s=>!q||s.name.includes(q));
+  $('stu-list').innerHTML=list.map(s=>
+    '<button class="stu-card" onclick="openProfile(\''+s.id+'\')"><div class="avatar" style="background:'+avColor(s)+'">'+initials(s)+'</div>'+
+    '<div style="text-align:right"><div class="nm">'+s.name+'</div><div class="mt">'+CLS[s.cls]+'</div></div>'+
+    '<span class="arr">‹</span></button>'
+  ).join('')||'<p style="color:var(--muted);font-size:13px">لا يوجد مخدوم بهذا الاسم</p>';
+}
+function openProfile(id){
+  const s=STUDENTS.find(x=>x.id===id);
+  const qr=qrcode(0,'M');qr.addData('EDAD-KHODAM:'+s.id);qr.make();
+  $('profile-content').innerHTML=
+   '<div class="mhead"><button class="mclose" onclick="closeModal()">✕</button>'+
+   '<div class="avatar" style="background:'+avColor(s)+'">'+initials(s)+'</div>'+
+   '<h3>'+s.name+'</h3><div class="c">'+CLS[s.cls]+'</div></div>'+
+   '<div class="mbody">'+
+   '<div class="kv"><span class="k">📞 التليفون</span><a class="v" href="tel:'+s.phone+'" style="direction:ltr">'+s.phone+'</a></div>'+
+   '<div class="kv"><span class="k">✝️ أب الاعتراف</span><span class="v">'+s.conf+'</span></div>'+
+   '<div class="kv"><span class="k">📍 العنوان</span><span class="v">'+s.addr+'</span></div>'+
+   '<div class="kv"><span class="k">🙋 الخادم المسؤول</span><span class="v">'+servName(s.serv)+'</span></div>'+
+   '<div class="kv"><span class="k">✅ نسبة الحضور</span><span class="v">'+s.att+'٪</span></div>'+
+   '<b style="font-size:14px;display:block;margin:14px 0 4px">المتابعة الروحية</b>'+
+   '<div class="spirit">'+
+   '<div class="sp"><div class="ic">⛪</div><div class="t">القداس</div><div class="v">'+s.qodas+'</div></div>'+
+   '<div class="sp"><div class="ic">🕊️</div><div class="t">آخر اعتراف</div><div class="v">'+s.etraf+'</div></div>'+
+   '<div class="sp"><div class="ic">🙏</div><div class="t">الصلاة اليومية</div><div class="v">'+s.prayer+' يوم متواصل</div></div>'+
+   '</div>'+
+   '<b style="font-size:14px;display:block;margin:14px 0 4px">درجات الترم الأول</b>'+
+   '<div class="kv"><span class="k">امتحان نصف الترم</span><span class="v">'+(s.g1!=null?s.g1+' / 50':'لم يُعقد')+'</span></div>'+
+   '<div class="kv"><span class="k">امتحان نهاية الترم</span><span class="v">لم يُعقد بعد</span></div>'+
+   '<div class="qr-box">'+qr.createImgTag(4,8)+'<div class="cap">كود حضور المخدوم — الخادم يمسحه لتسجيل الحضور</div>'+
+   '<button class="btn gold" style="margin-top:12px" onclick="present.add(\''+s.id+'\');renderAtt();toast(\'اتسجل حضور '+s.name.split(' ')[0]+' ✅\')">تسجيل حضوره النهاردة</button></div>'+
+   '</div>';
+  $('profile-modal').classList.remove('hidden');emoji();
+}
+function closeModal(){$('profile-modal').classList.add('hidden')}
+function pickTerm(t){
+  curTerm=t;
+  $('tt1').classList.toggle('on',t===1);
+  $('tt2').classList.toggle('on',t===2);
+  renderStudy();
+}
+function renderStudy(){
+  const T=TERMS[curTerm];
+  $('subj-list').innerHTML=T.subjects.map(s=>
+    '<div class="subj"><div class="ic">'+s.ic+'</div><div><div class="nm">'+s.n+'</div><div class="mt">'+s.d+'</div></div></div>').join('');
+  emoji();$('exam-list').innerHTML=T.exams.map(e=>
+    '<div class="exam"><h4>'+e.n+'</h4><div class="dt">'+e.d+'</div><span class="pill '+(e.avg.includes('لم')?'warn':'ok')+'">'+e.avg+'</span></div>').join('');
+}
+function renderActs(){
+  const mk=a=>'<div class="act"><div class="ic" style="background:'+a.bg+'">'+a.ic+'</div><div><div class="nm">'+a.n+'</div><div class="mt">'+a.d+'</div></div></div>';
+  $('act-services').innerHTML=ACTS.services.map(mk).join('');
+  $('act-retreats').innerHTML=ACTS.retreats.map(mk).join('');
+  $('act-conf').innerHTML=ACTS.conf.map(mk).join('');
+}
+function emoji(){if(window.twemoji)twemoji.parse(document.body,{base:'https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/',folder:'svg',ext:'.svg'})}
+function toast(msg){
+  const t=document.createElement('div');t.id='toast';t.textContent=msg;
+  document.body.appendChild(t);setTimeout(()=>t.remove(),2200);
+}
+/* ---------- scanner ---------- */
+async function openScanner(){
+  $('scanner').classList.remove('hidden');
+  try{
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    $('scan-video').srcObject=scanStream;
+    await $('scan-video').play();
+    scanTimer=setInterval(scanFrame,400);
+  }catch(e){
+    toast('الكاميرا مش متاحة هنا — جرّب المسح التجريبي أو التسجيل اليدوي');
+  }
+}
+function scanFrame(){
+  const v=$('scan-video'),c=$('scan-canvas');
+  if(!v.videoWidth)return;
+  c.width=v.videoWidth;c.height=v.videoHeight;
+  const ctx=c.getContext('2d');ctx.drawImage(v,0,0);
+  const img=ctx.getImageData(0,0,c.width,c.height);
+  const code=jsQR(img.data,c.width,c.height);
+  if(code&&code.data.startsWith('EDAD-KHODAM:')){
+    const id=code.data.split(':')[1];
+    const s=STUDENTS.find(x=>x.id===id);
+    if(s&&!present.has(id)){
+      present.add(id);renderAtt();
+      toast('اتسجل حضور '+s.name.split(' ')[0]+' ✅');
+      closeScanner();goTab('att',document.querySelector('[data-tab=att]'));
+    }
+  }
+}
+function demoScan(){
+  const rest=STUDENTS.filter(s=>!present.has(s.id));
+  const s=rest[Math.floor(Math.random()*rest.length)]||STUDENTS[0];
+  present.add(s.id);renderAtt();
+  toast('اتسجل حضور '+s.name.split(' ')[0]+' ✅');
+  closeScanner();goTab('att',document.querySelector('[data-tab=att]'));
+}
+function closeScanner(){
+  if(scanTimer)clearInterval(scanTimer);
+  if(scanStream)scanStream.getTracks().forEach(t=>t.stop());
+  scanStream=null;
+  $('scanner').classList.add('hidden');
+}
+/* ---------- add student ---------- */
+function openAdd(){
+  $('f-serv').innerHTML=SERVANTS.map(s=>'<option value="'+s.id+'">'+s.name+(s.role==='ameen'?' (أمين خدمة)':'')+'</option>').join('');
+  $('add-modal').classList.remove('hidden');
+}
+function closeAdd(){$('add-modal').classList.add('hidden')}
+function saveStudent(){
+  const name=$('f-name').value.trim();
+  if(!name){toast('اكتب اسم المخدوم الأول');return}
+  const id='m'+Date.now().toString(36);
+  STUDENTS.push({id:id,name:name,cls:$('f-cls').selectedIndex,phone:$('f-phone').value.trim()||'—',
+    conf:$('f-conf').value.trim()||'—',addr:$('f-addr').value.trim()||'—',serv:$('f-serv').value,
+    att:0,qodas:'—',etraf:'—',prayer:0,g1:null});
+  closeAdd();renderHome();renderAtt();renderStudents();
+  toast('اتضاف '+name.split(' ')[0]+' ✅');
+}
+emoji();
+</script>
+</body>
+</html>
