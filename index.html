@@ -187,9 +187,24 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
 .topic .n{width:22px;height:22px;border-radius:50%;background:#f4ece0;color:var(--maroon);font-size:11.5px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
 .spirit .sp .g{margin-top:4px}
 .spirit .sp .v{font-size:12px}
+#public{min-height:100vh;background:var(--cream);padding-bottom:30px}
+#public .ph{background:linear-gradient(135deg,var(--maroon),var(--maroon-d));color:#fff;padding:22px 18px;text-align:center}
+#public .ph .lg{width:52px;height:52px;border-radius:15px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:27px;margin:0 auto 10px}
+#public .ph h1{font-size:19px;font-weight:900}
+#public .ph .s{font-size:12px;color:var(--gold-l);margin-top:3px}
+#public .pb{max-width:520px;margin:0 auto;padding:16px}
 </style>
 </head>
 <body>
+<div id="public" class="hidden"></div>
+
+<div id="ask-modal" class="modal-wrap hidden">
+  <div class="modal" style="max-width:400px">
+    <div class="mhead" style="padding:20px"><h3 style="font-size:17px">محاضرة ١ ولا ٢؟</h3></div>
+    <div class="mbody" id="ask-content"></div>
+  </div>
+</div>
+
 <div id="screen-login">
   <div class="cross">✝</div>
   <h1>إعداد خدام</h1>
@@ -460,7 +475,7 @@ allActs().forEach(a=>{if(a.form===undefined)a.form=null});
 [['a1',20,false],['a4',20,true],['a6',50,true]].forEach(r=>{const a=findAct(r[0]);if(a)a.form={open:true,capacity:r[1],paid:r[2],gender:'m'}});
 const GSCORE={'أ':100,'ب':80,'ج':60,'د':30};
 let role=null, me=null, curTerm=1, scanStream=null, scanTimer=null, editId=null, reqCtx=null, pendingPhoto=null;
-const SETTINGS={day:'الجمعة',demoOpen:true,lec:{
+const SETTINGS={day:'الجمعة',demoOpen:true,lec2From:'15:00',lec:{
   1:{start:'14:15',A:'14:20',B:'14:45',started:true},
   2:{start:'',A:'',B:'',started:false}}};
 let ATT={1:{},2:{}}, curLec=1, onlyMine=false;
@@ -524,7 +539,20 @@ function goTab(t,btn){
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('on'));
   btn.classList.add('on');
   window.scrollTo({top:0});
+  if(t==='att')attMaybeAsk();
 }
+let askedLec2=false;
+function attMaybeAsk(){
+  if(askedLec2||lc(2).started)return;
+  if(nowMin()<toMin(SETTINGS.lec2From))return;
+  askedLec2=true;
+  $('ask-content').innerHTML='<p style="font-size:13.5px;line-height:1.8;margin-bottom:14px">دلوقتي الساعة '+arMin(nowMin())+' — المحاضرة التانية بتبدأ من حوالي '+arTime(SETTINGS.lec2From)+'. تحب تسجّل حضور المحاضرة التانية؟</p>'+
+    '<div style="display:flex;gap:9px"><button class="btn gold" style="flex:1" onclick="askYes()">أيوه، محاضرة ٢</button>'+
+    '<button class="btn ghost" style="flex:1" onclick="askNo()">لأ، محاضرة ١</button></div>';
+  $('ask-modal').classList.remove('hidden');
+}
+function askYes(){$('ask-modal').classList.add('hidden');pickLec(2)}
+function askNo(){$('ask-modal').classList.add('hidden');toast('ماشي — سجلنا محاضرة ١')}
 function goStudents(){goTab('stu',document.querySelector('[data-tab=stu]'))}
 function renderHome(){
   const list=myStudents();
@@ -604,7 +632,6 @@ function setStatus(id,v){
 }
 function pickLec(n){
   if(n===2&&!lc(2).started){
-    if(!isAmeen()){toast('المحاضرة التانية لسه ما بدأتش — أمين الخدمة هو اللي يبدأها');return}
     const d=new Date(),n=d.getHours()*60+d.getMinutes();
     const hhmm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
     lc(2).start=hhmm(n);lc(2).A=hhmm(n+5);lc(2).B=hhmm(n+20);
@@ -629,6 +656,7 @@ function openSettings(){
     '<div class="mbody add-form">'+
     '<label>الحضور في الميعاد لحد (A)</label><input type="time" id="s-a" value="'+(c.A||'14:20')+'">'+
     '<label>المتأخر لحد (B) — بعد كده ميتحسبش</label><input type="time" id="s-b" value="'+(c.B||'14:45')+'">'+
+    '<label>من الساعة دي بيسأل: تحب تسجل المحاضرة التانية؟</label><input type="time" id="s-lec2" value="'+SETTINGS.lec2From+'">'+
     '<label style="display:flex;align-items:center;gap:8px;margin-top:14px"><input type="checkbox" id="s-demo" '+(SETTINGS.demoOpen?'checked':'')+' style="width:auto"> فتح التسجيل برّه الميعاد (وضع التجربة)</label>'+
     '<p style="font-size:12px;color:var(--muted);line-height:1.8;margin-top:10px">قبل A = حاضر · بين A و B = متأخر · بعد B = ميتحسبش (غايب). الأرقام دي بتتظبط كل اجتماع.</p>'+
     '<button class="btn gold big" style="margin-top:14px" onclick="saveSettings()">حفظ المواعيد</button></div>';
@@ -640,6 +668,7 @@ function saveSettings(){
   if(A&&B&&toMin(B)<=toMin(A)){toast('B لازم تكون بعد A');return}
   c.A=A||c.A;c.B=B||c.B;
   c.started=true;
+  if($('s-lec2').value)SETTINGS.lec2From=$('s-lec2').value;
   SETTINGS.demoOpen=$('s-demo').checked;
   closeInfo();renderAtt();toast('اتحفظت مواعيد المحاضرة ✅');
 }
@@ -899,6 +928,79 @@ function renderActs(){
   emoji();
 }
 /* ---------- activity booking + payment ---------- */
+function publicLink(id){return location.origin+location.pathname+'#/form/'+id}
+function route(){
+  const m=(location.hash||'').match(/^#\/form\/([A-Za-z0-9]+)/);
+  if(!m)return false;
+  renderPublic(m[1]);return true;
+}
+function renderPublic(id){
+  const a=findAct(id);
+  $('screen-login').classList.add('hidden');$('app').classList.add('hidden');
+  const p=$('public');p.classList.remove('hidden');
+  if(!a){p.innerHTML='<div class="pb" style="padding-top:60px;text-align:center"><b>الاستمارة مش موجودة</b></div>';return}
+  const fs=formState(a);
+  const closed=!a.form||!a.form.open||(fs&&fs.full);
+  let body='';
+  if(!a.form){
+    body='<div class="card"><b>الاستمارة لسه ما اتفتحتش</b><p style="font-size:12.5px;color:var(--muted);margin-top:6px">أمين الخدمة هيفتحها قريب.</p></div>';
+  }else if(closed){
+    body='<div class="card" style="text-align:center"><div style="font-size:34px">🔒</div><b style="display:block;margin-top:8px">الاستمارة اتقفلت</b>'+
+      '<p style="font-size:12.5px;color:var(--muted);margin-top:6px">'+(fs.full?'العدد اكتمل':'التسجيل مقفول حاليًا')+'</p></div>';
+  }else{
+    const left=fs?fs.left:0;
+    body='<div class="card"><div style="font-size:12.5px;color:var(--muted);line-height:1.8;margin-bottom:10px">'+a.d+'</div>'+
+      '<div style="display:flex;gap:10px;margin-bottom:12px">'+
+      '<div style="flex:1"><div style="font-size:19px;font-weight:900;color:var(--maroon)">'+left+'</div><div style="font-size:11px;color:var(--muted)">أماكن فاضلة</div></div>'+
+      '<div style="flex:1"><div style="font-size:19px;font-weight:900;color:var(--maroon)">'+(a.fee?a.fee+' ج':'مجانًا')+'</div><div style="font-size:11px;color:var(--muted)">الرسوم</div></div></div>'+
+      '<div class="add-form">'+
+      '<label>الاسم بالكامل</label><input id="pf-name" placeholder="اسمك">'+
+      '<label>رقم التليفون</label><input id="pf-phone" inputmode="tel" placeholder="01xxxxxxxxx">'+
+      '<label>الصف / الجامعة (اختياري)</label><input id="pf-cls" placeholder="مثال: الصف الثاني الثانوي">'+
+      '<button class="btn gold big" style="margin-top:14px" onclick="submitPublic(\''+a.id+'\')">تسجيل في الاستمارة</button>'+
+      (a.fee?'<p style="font-size:11.5px;color:var(--muted);margin-top:9px;line-height:1.7">المكان بيتأكد بعد دفع الرسوم في الكنيسة.</p>':'')+
+      '</div></div>';
+  }
+  p.innerHTML='<div class="ph"><div class="lg">✝</div><h1>'+a.n+'</h1><div class="s">إعداد خدام — استمارة تسجيل</div></div>'+
+    '<div class="pb">'+body+'</div>';
+  emoji();
+}
+function submitPublic(id){
+  const a=findAct(id);if(!a||!a.form)return;
+  const name=($('pf-name').value||'').trim(),phone=($('pf-phone').value||'').trim(),cls=($('pf-cls').value||'').trim();
+  if(!name){toast('اكتب اسمك');return}
+  if(!phone){toast('اكتب رقم التليفون');return}
+  const fs=formState(a);
+  if(fs&&fs.full){renderPublic(id);return}
+  a.bookings.push({id:'e'+Date.now().toString(36),ext:true,name:name,phone:phone,cls:cls,paid:false});
+  const f2=formState(a);
+  $('public').innerHTML='<div class="ph"><div class="lg">✓</div><h1>اتسجلت</h1><div class="s">'+a.n+'</div></div>'+
+    '<div class="pb"><div class="card" style="text-align:center"><div style="font-size:34px">✅</div>'+
+    '<b style="display:block;margin-top:8px">شكرًا يا '+name.split(' ')[0]+'</b>'+
+    '<p style="font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.8">اسمك اتسجل في استمارة '+a.n+'.'+(a.fee?' المكان بيتأكد بعد دفع الرسوم.':'')+'</p>'+
+    '<p style="font-size:11.5px;color:var(--muted);margin-top:10px">'+(f2&&!f2.full?'فاضل '+f2.left+' مكان':'العدد اكتمل')+'</p></div></div>';
+  emoji();
+}
+function showLink(id){
+  const a=findAct(id);if(!a)return;
+  const url=publicLink(id);
+  $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button><h3>لينك استمارة '+a.n+'</h3><div class="c">ابعت اللينك للمخدومين — من غير تسجيل دخول</div></div>'+
+    '<div class="mbody"><input class="search" readonly value="'+url+'" onclick="this.select()" style="direction:ltr;text-align:left;font-size:12.5px">'+
+    '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn gold" style="flex:1" onclick="copyLink(\''+url+'\')">انسخ اللينك</button>'+
+    '<button class="btn ghost" style="flex:1" onclick="openAct(\''+id+'\')">رجوع للاستمارة</button></div>'+
+    '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-top:12px">اللينك بيقفل لوحده أول ما العدد يكتمل'+(a.form&&a.form.paid?' (عدد اللي دفعوا)':'')+'.</p></div>';
+  $('info-modal').classList.remove('hidden');
+}
+function copyLink(u){
+  try{navigator.clipboard.writeText(u);toast('اتنسخ اللينك ✅')}catch(e){toast('اختار اللينك وانسخه')}
+}
+function togglePaidExt(aid,bid){
+  if(!isAmeen()){toast('تسجيل الدفع لأمين الخدمة بس');return}
+  const a=findAct(aid),b=a.bookings.find(x=>x.id===bid);if(!b)return;
+  const fs=formState(a);
+  if(!b.paid&&fs&&fs.full){toast('العدد اكتمل — مفيش أماكن');return}
+  b.paid=!b.paid;openAct(aid);renderActs();
+}
 function formState(a){
   if(!a.form)return null;
   const booked=a.bookings.length,paid=a.bookings.filter(b=>b.paid).length;
@@ -920,6 +1022,7 @@ function openAct(id){
       '<div style="flex:1"><div style="font-size:19px;font-weight:900;color:var(--maroon)">'+fs.used+' / '+a.form.capacity+'</div><div style="font-size:11px;color:var(--muted)">'+(a.form.paid?'أماكن مدفوعة':'مسجلين')+'</div></div>'+
       '<div style="flex:1"><div style="font-size:19px;font-weight:900;color:var(--maroon)">'+booked+'</div><div style="font-size:11px;color:var(--muted)">'+(a.form.paid?'سجلوا · '+paid+' دفعوا':'سجلوا')+'</div></div></div>'+
       (isAmeen()?'<div style="display:flex;gap:8px;margin-top:9px"><button class="btn ghost" style="flex:1;padding:9px;font-size:12.5px" onclick="editForm(\''+a.id+'\')">تعديل الاستمارة</button><button class="btn ghost" style="flex:1;padding:9px;font-size:12.5px" onclick="toggleFormOpen(\''+a.id+'\')">'+(a.form.open?'إغلاق':'فتح')+'</button></div>':'')+
+      '<button class="btn ghost" style="width:100%;margin-top:8px;padding:9px;font-size:12.5px" onclick="showLink(\''+a.id+'\')">🔗 لينك الاستمارة</button>'+
       '</div>';
   }else if(isAmeen()){
     fcard='<button class="btn ghost" style="width:100%;margin-bottom:12px" onclick="editForm(\''+a.id+'\')">＋ إنشاء استمارة تسجيل</button>';
@@ -933,6 +1036,11 @@ function openAct(id){
       '<button class="chk'+(b&&b.paid?' on':'')+'" title="دفع" onclick="togglePaid(\''+a.id+'\',\''+s.id+'\')">💵</button>'+
       '</div></div>';
   }).join('')||'<p class="empty">مفيش مخدومين في القايمة</p>';
+  const ext=a.bookings.filter(b=>b.ext);
+  const extRows=ext.length?'<b style="font-size:14px;display:block;margin:16px 0 8px">تسجيلات من اللينك ('+ext.length+')</b>'+
+    ext.map(b=>'<div class="stu-row"><div class="avatar" style="background:#4a3a75">'+(b.name||'؟').charAt(0)+'</div>'+
+      '<div><div class="nm">'+b.name+'</div><div class="mt">'+(b.phone||'')+(b.cls?' · '+b.cls:'')+'</div></div>'+
+      '<button class="chk'+(b.paid?' on':'')+'" style="margin-inline-start:auto" onclick="togglePaidExt(\''+a.id+'\',\''+b.id+'\')">💵</button></div>').join(''):'';
   $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button>'+
     '<div class="avatar" style="background:var(--gold);color:#3d2b00;width:84px;height:84px;font-size:34px;margin:0 auto 10px">'+a.ic+'</div>'+
     '<h3>'+a.n+'</h3><div class="c">'+a.date+(a.fee?' — رسوم '+a.fee+' ج':' — بدون رسوم')+'</div></div>'+
@@ -942,7 +1050,7 @@ function openAct(id){
     '<div class="stat" style="flex:1;padding:10px 6px"><div class="n" style="font-size:18px">'+paid+'</div><div class="l">دفعوا</div></div>'+
     '<div class="stat" style="flex:1;padding:10px 6px"><div class="n" style="font-size:18px">'+(booked-paid)+'</div><div class="l">لسه ما دفعوش</div></div></div>'+
     '<p style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px">✓ = محجوز، 💵 = دفع. الخادم يسجل مخدوميه، وتأكيد الدفع لأمين الخدمة.</p>'+
-    '<b style="font-size:14px;display:block;margin:0 0 8px">التسجيل — '+list.length+' مخدوم</b>'+rows+'</div>';
+    '<b style="font-size:14px;display:block;margin:0 0 8px">التسجيل — '+list.length+' مخدوم</b>'+rows+extRows+'</div>';
   $('info-modal').classList.remove('hidden');emoji();
 }
 function toggleBook(aid,sid){
@@ -1250,7 +1358,7 @@ function rejectReq(id){
   const r=REQUESTS.find(x=>x.id===id);if(r)r.status='rejected';
   renderHome();toast('اترفض الطلب');
 }
-emoji();
+if(!route()){emoji()}
 </script>
 </body>
 </html>
