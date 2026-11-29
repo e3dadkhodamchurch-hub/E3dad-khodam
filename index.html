@@ -123,6 +123,9 @@ h2.sec{font-size:20px;font-weight:900;margin:4px 0 14px;color:var(--maroon-d)}
 .ferr{display:none;margin-top:9px;background:#fdeaea;border:1px solid #f3c9c9;color:#8d2020;border-radius:11px;padding:9px 11px;font-size:12px;font-weight:800;line-height:1.6}
 .ferr.show{display:block}
 .add-form input,.add-form select{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:11px;font-size:14.5px;background:#fff}
+.phone-row{display:flex;gap:8px;align-items:stretch}
+.phone-row #pf-cc{width:132px;flex:0 0 132px;font-size:13px;padding:11px 8px;font-weight:800}
+.phone-row #pf-phone{flex:1 1 auto;width:auto;min-width:0}
 img.emoji{height:1.15em;width:1.15em;vertical-align:-0.18em;margin:0 .04em}
 footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6px}
 .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
@@ -350,12 +353,12 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
         <label for="f-photo">📷 صورة المخدوم</label>
         <input type="file" id="f-photo" accept="image/*" onchange="pickPhoto(this)">
       </div>
-      <label>الاسم بالكامل <span class="lock hidden" id="lk-name">أمين الخدمة فقط</span></label><input id="f-name" placeholder="مثال: مينا أشرف فؤاد">
+      <label>الاسم بالكامل <span class="lock hidden" id="lk-name">أمين الخدمة فقط</span></label><input id="f-name" placeholder="مثال: مينا أشرف فؤاد" oninput="onlyArabic(this)">
       <label>الصف / الفصل <span class="lock hidden" id="lk-cls">أمين الخدمة فقط</span></label><select id="f-cls"><option>الصف الأول الإعدادي</option><option>الصف الثاني الإعدادي</option><option>الصف الثالث الإعدادي</option><option>الصف الأول الثانوي</option><option>جامعي</option></select>
       <label>الجامعة <span class="lock hidden" id="lk-uni">أمين الخدمة فقط</span></label><input id="f-uni" placeholder="مثال: جامعة عين شمس">
       <label>الكلية / التخصص <span class="lock hidden" id="lk-major">أمين الخدمة فقط</span></label><input id="f-major" placeholder="مثال: هندسة — اتصالات">
       <label>رقم التليفون</label><input id="f-phone" placeholder="01xxxxxxxxx" inputmode="tel">
-      <label>أب الاعتراف <span class="lock hidden" id="lk-conf">أمين الخدمة فقط</span></label><input id="f-conf" placeholder="أبونا …">
+      <label>أب الاعتراف <span class="lock hidden" id="lk-conf">أمين الخدمة فقط</span></label><div id="f-conf-wrap"></div>
       <label>العنوان</label><input id="f-addr" placeholder="المنطقة / الشارع">
       <label>الخادم المسؤول <span class="lock hidden" id="lk-serv">أمين الخدمة فقط</span></label><select id="f-serv"></select>
       <p style="font-size:11.5px;color:var(--muted);margin-top:12px">المتابعة الروحية (قداس، اعتراف، صلاة) بتتسجل من صفحة المخدوم.</p>
@@ -404,24 +407,44 @@ const SERVANTS=[
  {id:'s4',name:'أبانوب صليب',role:'servant',sex:'m',phone:'01155660004',photo:null,since:'خادم من ٢٠٢١'}];
 function mySex(){const s=SERVANTS.find(x=>x.id===me);return (s&&s.sex)||'m'}
 function mineLabel(){return mySex()==='f'?'بناتي في الخدمة':'ولادي في الخدمة'}
+const PRIESTS=['أبونا موسى هارون','أبونا روفائيل','أبونا مكسيموس عادل','أبونا دوماديوس','أبونا أنجيلوس','أبونا يسطس','أبونا دانيال','أبونا كيرلس','أبونا فيلوبتير','أبونا بشوي'];
+function confSelectHTML(id,val){
+  const v=(val||'').trim(),other=v&&v!=='—'&&PRIESTS.indexOf(v)<0;
+  return '<select id="'+id+'" onchange="confSync(\''+id+'\')">'+
+    '<option value=""'+(v?'':' selected')+'>اختر أب الاعتراف</option>'+
+    PRIESTS.map(x=>'<option value="'+x+'"'+(x===v?' selected':'')+'>'+x+'</option>').join('')+
+    '<option value="__other"'+(other?' selected':'')+'>أب كاهن أو راهب آخر</option></select>'+
+    '<input id="'+id+'-other" class="'+(other?'':'hidden')+'" style="margin-top:8px" placeholder="اكتب اسم أب الاعتراف" value="'+(other?escq(v):'')+'">';
+}
+function confSync(id){
+  const sel=$(id),other=$(id+'-other');
+  if(!sel||!other)return;
+  if(sel.value==='__other'){other.classList.remove('hidden');other.focus()}
+  else{other.classList.add('hidden');other.value=''}
+}
+function confRead(id){
+  const sel=$(id);if(!sel)return '—';
+  if(sel.value==='__other'){const o=$(id+'-other');return (o&&o.value.trim())||'—'}
+  return sel.value||'—';
+}
 const CLS=['الصف الأول الإعدادي','الصف الثاني الإعدادي','الصف الثالث الإعدادي','الصف الأول الثانوي','جامعي'];
 const AV_C=['#7b1e2b','#9c5b13','#2e5e4e','#4a3a75','#8a4a12','#27536e'];
 const dAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 let STUDENTS=[
- {id:'m01',name:'مينا أشرف فؤاد',cls:4,phone:'01223456781',conf:'أبونا موسى إبراهيم',addr:'شبرا — شارع ترعة عبدالصمد',serv:'s2',att:86,uni:'جامعة عين شمس',major:'هندسة — اتصالات',photo:null,minMass:'weekly',lastMass:dAgo(4),lastConf:dAgo(52),prayer7:[1,0,1,1,1,0,1],g1:42},
- {id:'m02',name:'كيرلس عماد ناجي',cls:3,phone:'01110982345',conf:'أبونا موسى إبراهيم',addr:'روض الفرج — شارع السلام',serv:'s2',att:92,uni:'',major:'',photo:null,minMass:'weekly',lastMass:dAgo(2),lastConf:dAgo(6),prayer7:[1,1,1,1,1,0,1],g1:47},
- {id:'m03',name:'بسملة فادي عزيز',cls:2,phone:'01005544332',conf:'أبونا يوسف توفيق',addr:'شبرا — كوبري عبود',serv:'s3',att:74,uni:'',major:'',photo:null,minMass:'weekly',lastMass:dAgo(9),lastConf:dAgo(38),prayer7:[1,0,0,1,0,1,0],g1:35},
- {id:'m04',name:'مارتينا صفوت رزق',cls:4,phone:'01277889900',conf:'أبونا يوسف توفيق',addr:'الزيتون — شارع طومانباي',serv:'s3',att:95,uni:'جامعة عين شمس',major:'صيدلة',photo:null,minMass:'weekly',lastMass:dAgo(3),lastConf:dAgo(9),prayer7:[1,1,1,1,1,1,0],g1:49},
- {id:'m05',name:'يوسف بيتر مجدي',cls:3,phone:'01155667788',conf:'أبونا موسى إبراهيم',addr:'عين شمس — شارع العشرين',serv:'s4',att:68,uni:'',major:'',photo:null,minMass:'biweekly',lastMass:dAgo(26),lastConf:dAgo(71),prayer7:[0,0,1,0,0,1,0],g1:28},
- {id:'m06',name:'أنطونيو نبيل فارس',cls:4,phone:'01033445566',conf:'أبونا داود لمعي',addr:'حدائق الزيتون',serv:'s4',att:88,uni:'جامعة حلوان',major:'حاسبات ومعلومات',photo:null,minMass:'weekly',lastMass:dAgo(6),lastConf:dAgo(20),prayer7:[1,1,0,1,1,1,1],g1:44},
- {id:'m07',name:'ماريو هاني لبيب',cls:1,phone:'01211223344',conf:'أبونا داود لمعي',addr:'الشرابية — شارع أحمد حلمي',serv:'s2',att:79,uni:'',major:'',photo:null,minMass:'weekly',lastMass:dAgo(13),lastConf:dAgo(33),prayer7:[1,0,1,0,1,1,0],g1:38},
- {id:'m08',name:'فيرونيا سامي فهمي',cls:4,phone:'01144556677',conf:'أبونا يوسف توفيق',addr:'شبرا — سوق الثلاثاء',serv:'s3',att:91,uni:'جامعة عين شمس',major:'ألسن — إنجليزي',photo:null,minMass:'weekly',lastMass:dAgo(5),lastConf:dAgo(14),prayer7:[1,1,1,0,1,1,1],g1:46},
- {id:'m09',name:'بيتر رافت سمير',cls:2,phone:'01233445577',conf:'أبونا موسى إبراهيم',addr:'شبرا الخيمة — شارع المطار',serv:'s1',att:82,uni:'',major:'',photo:null,minMass:'weekly',lastMass:dAgo(6),lastConf:dAgo(21),prayer7:[1,1,0,1,1,1,0],g1:40},
- {id:'m10',name:'مارينا عاطف رزق',cls:3,phone:'01099887766',conf:'أبونا داود لمعي',addr:'الزاوية — شارع الجيش',serv:'s1',att:77,uni:'',major:'',photo:null,minMass:'weekly',lastMass:dAgo(10),lastConf:dAgo(40),prayer7:[1,0,0,1,0,1,1],g1:33}];
+ {id:'m01',name:'مينا أشرف فؤاد',cls:4,phone:'01223456781',conf:'أبونا روفائيل',addr:'شبرا — شارع ترعة عبدالصمد',serv:'s2',att:86,uni:'جامعة عين شمس',major:'هندسة — اتصالات',photo:null,minMass:'weekly',lastMass:dAgo(4),lastConf:dAgo(52),prayer7:[1,0,1,1,1,0,1],g1:42},
+ {id:'m02',name:'كيرلس عماد ناجي',cls:3,phone:'01110982345',conf:'أبونا روفائيل',addr:'روض الفرج — شارع السلام',serv:'s2',att:92,uni:'',major:'',photo:null,minMass:'weekly',lastMass:dAgo(2),lastConf:dAgo(6),prayer7:[1,1,1,1,1,0,1],g1:47},
+ {id:'m03',name:'بسملة فادي عزيز',cls:2,phone:'01005544332',conf:'أبونا موسى هارون',addr:'شبرا — كوبري عبود',serv:'s3',att:74,uni:'',major:'',photo:null,minMass:'weekly',lastMass:dAgo(9),lastConf:dAgo(38),prayer7:[1,0,0,1,0,1,0],g1:35},
+ {id:'m04',name:'مارتينا صفوت رزق',cls:4,phone:'01277889900',conf:'أبونا موسى هارون',addr:'الزيتون — شارع طومانباي',serv:'s3',att:95,uni:'جامعة عين شمس',major:'صيدلة',photo:null,minMass:'weekly',lastMass:dAgo(3),lastConf:dAgo(9),prayer7:[1,1,1,1,1,1,0],g1:49},
+ {id:'m05',name:'يوسف بيتر مجدي',cls:3,phone:'01155667788',conf:'أبونا روفائيل',addr:'عين شمس — شارع العشرين',serv:'s4',att:68,uni:'',major:'',photo:null,minMass:'biweekly',lastMass:dAgo(26),lastConf:dAgo(71),prayer7:[0,0,1,0,0,1,0],g1:28},
+ {id:'m06',name:'أنطونيو نبيل فارس',cls:4,phone:'01033445566',conf:'أبونا مكسيموس عادل',addr:'حدائق الزيتون',serv:'s4',att:88,uni:'جامعة حلوان',major:'حاسبات ومعلومات',photo:null,minMass:'weekly',lastMass:dAgo(6),lastConf:dAgo(20),prayer7:[1,1,0,1,1,1,1],g1:44},
+ {id:'m07',name:'ماريو هاني لبيب',cls:1,phone:'01211223344',conf:'أبونا مكسيموس عادل',addr:'الشرابية — شارع أحمد حلمي',serv:'s2',att:79,uni:'',major:'',photo:null,minMass:'weekly',lastMass:dAgo(13),lastConf:dAgo(33),prayer7:[1,0,1,0,1,1,0],g1:38},
+ {id:'m08',name:'فيرونيا سامي فهمي',cls:4,phone:'01144556677',conf:'أبونا موسى هارون',addr:'شبرا — سوق الثلاثاء',serv:'s3',att:91,uni:'جامعة عين شمس',major:'ألسن — إنجليزي',photo:null,minMass:'weekly',lastMass:dAgo(5),lastConf:dAgo(14),prayer7:[1,1,1,0,1,1,1],g1:46},
+ {id:'m09',name:'بيتر رافت سمير',cls:2,phone:'01233445577',conf:'أبونا روفائيل',addr:'شبرا الخيمة — شارع المطار',serv:'s1',att:82,uni:'',major:'',photo:null,minMass:'weekly',lastMass:dAgo(6),lastConf:dAgo(21),prayer7:[1,1,0,1,1,1,0],g1:40},
+ {id:'m10',name:'مارينا عاطف رزق',cls:3,phone:'01099887766',conf:'أبونا مكسيموس عادل',addr:'الزاوية — شارع الجيش',serv:'s1',att:77,uni:'',major:'',photo:null,minMass:'weekly',lastMass:dAgo(10),lastConf:dAgo(40),prayer7:[1,0,0,1,0,1,1],g1:33}];
 const REQUESTS=[
- {id:'r1',type:'edit',stu:'m01',by:'s2',changes:{conf:'أبونا يوسف توفيق'},note:'اتنقل لأب اعتراف تاني من الشهر اللي فات',status:'pending',at:'امبارح ٩:٤٠ م'},
+ {id:'r1',type:'edit',stu:'m01',by:'s2',changes:{conf:'أبونا موسى هارون'},note:'اتنقل لأب اعتراف تاني من الشهر اللي فات',status:'pending',at:'امبارح ٩:٤٠ م'},
  {id:'r3',type:'meet',date:'2026-12-11',by:'s4',changes:{status:'normal',l1:{type:'guest',topic:'الخدمة والمحبة',speaker:'أبونا بيشوي رزق'},l2:{type:'bible',topic:'لوقا ٨',speaker:''}},note:'أبونا بيشوي عايز يخدم المحاضرة الأولى الأسبوع ده',status:'pending',at:'النهاردة ٨:٢٠ م'},
- {id:'r2',type:'add',by:'s3',changes:{name:'ديفيد عماد شكري',cls:1,uni:'',major:'',phone:'01200112233',conf:'أبونا يوسف توفيق',addr:'الزيتون — شارع الترعة',serv:'s3'},note:'مخدوم جديد عايز ينضم للخدمة',status:'pending',at:'النهاردة ٧:١٥ م'}];
+ {id:'r2',type:'add',by:'s3',changes:{name:'ديفيد عماد شكري',cls:1,uni:'',major:'',phone:'01200112233',conf:'أبونا موسى هارون',addr:'الزيتون — شارع الترعة',serv:'s3'},note:'مخدوم جديد عايز ينضم للخدمة',status:'pending',at:'النهاردة ٧:١٥ م'}];
 [['m01',[1,1,1,0,1,1,1,1],'daily'],['m02',[1,1,1,1,1,1,1,1],'agpeya'],['m03',[1,0,0,1,0,0,1,0],'regular'],
  ['m04',[1,1,1,1,1,1,0,1],'daily'],['m05',[0,0,1,0,0,0,0,1],'none'],['m06',[1,1,0,1,1,1,1,0],'free'],
  ['m07',[1,0,1,0,1,0,1,0],'regular'],['m08',[1,1,1,0,1,1,1,1],'agpeya'],['m09',[1,1,1,1,0,1,1,0],'free'],
@@ -460,12 +483,12 @@ function SESS(date){return SESSIONS.find(x=>x.date===date)}
  ['2026-10-09','normal','guest','الخدمة في الكنيسة الأولى','أ. ماجد فؤاد','bible','أعمال الرسل ٢'],
  ['2026-10-30','normal','discuss','مناقشة: كيف أخدم زمايلي؟','','bible','لوقا ٤'],
  ['2026-11-06','normal','guest','الالتزام في الخدمة','أبونا بيشوي رزق','bible','لوقا ٥'],
- ['2026-11-13','single','guest','الصلاة القلبية','أبونا موسى إبراهيم','none',''],
+ ['2026-11-13','single','guest','الصلاة القلبية','أبونا روفائيل','none',''],
  ['2026-11-20','cancelled','none','','','none',''],
  ['2026-11-27','normal','discuss','مناقشة: الشهادة في المدرسة','','bible','لوقا ٥'],
  ['2026-12-04','normal','guest','الالتزام والمسؤولية','أ. فادي سمير','bible','لوقا ٦'],
  ['2026-12-11','normal','bible','لوقا ٧','','bible','لوقا ٨'],
- ['2026-12-18','normal','guest','الخدمة والمحبة','أبونا موسى إبراهيم','bible','لوقا ٩']]
+ ['2026-12-18','normal','guest','الخدمة والمحبة','أبونا روفائيل','bible','لوقا ٩']]
  .forEach(r=>{const x=SESS(r[0]);if(!x)return;x.status=r[1];x.l1={type:r[2],topic:r[3],speaker:r[4]};x.l2={type:r[5],topic:r[6],speaker:''}});
 const ST_LBL={normal:'عادي',single:'محاضرة واحدة',cancelled:'ملغي'};
 const TYPES_SHORT={guest:'ضيف',bible:'كتاب',discuss:'مناقشة',none:'—'};
@@ -1291,6 +1314,7 @@ function lockFields(lock){
     const el=$('f-'+k);if(el)el.disabled=lock;
     const lk=$('lk-'+k);if(lk)lk.classList.toggle('hidden',!lock);
   });
+  ['f-conf','f-conf-other'].forEach(id=>{const el=$(id);if(el)el.disabled=lock});
 }
 function setPhotoPreview(){$('f-pv').innerHTML=pendingPhoto?'<img src="'+pendingPhoto+'" alt="">':'📷'}
 function pickPhoto(inp){
@@ -1304,7 +1328,7 @@ function openAdd(){
   editId=null;pendingPhoto=null;
   $('form-title').textContent='إضافة مخدوم جديد';
   $('f-name').value='';$('f-cls').selectedIndex=0;$('f-uni').value='';$('f-major').value='';
-  $('f-phone').value='';$('f-conf').value='';$('f-addr').value='';
+  $('f-phone').value='';$('f-conf-wrap').innerHTML=confSelectHTML('f-conf','');$('f-addr').value='';
   fillServSelect(me);
   setPhotoPreview();lockFields(false);
   $('f-save').textContent='حفظ المخدوم';
@@ -1317,7 +1341,7 @@ function openEdit(id){
   $('form-title').textContent='تعديل بيانات '+s.name.split(' ')[0];
   $('f-name').value=s.name;$('f-cls').selectedIndex=s.cls;
   $('f-uni').value=s.uni||'';$('f-major').value=s.major||'';
-  $('f-phone').value=s.phone;$('f-conf').value=s.conf;$('f-addr').value=s.addr;
+  $('f-phone').value=s.phone;$('f-conf-wrap').innerHTML=confSelectHTML('f-conf',s.conf);$('f-addr').value=s.addr;
   fillServSelect(s.serv);
   setPhotoPreview();lockFields(!isAmeen());
   $('f-save').textContent='حفظ التعديلات';
@@ -1328,7 +1352,7 @@ function saveStudent(){
   const name=$('f-name').value.trim();
   if(!name){toast('اكتب اسم المخدوم الأول');return}
   const data={name:name,cls:$('f-cls').selectedIndex,uni:$('f-uni').value.trim(),major:$('f-major').value.trim(),
-    phone:$('f-phone').value.trim()||'—',conf:$('f-conf').value.trim()||'—',addr:$('f-addr').value.trim()||'—',
+    phone:$('f-phone').value.trim()||'—',conf:confRead('f-conf'),addr:$('f-addr').value.trim()||'—',
     serv:$('f-serv').value};
   if(editId){
     const s=STUDENTS.find(x=>x.id===editId);
@@ -1350,16 +1374,16 @@ function openReq(type,id){
   $('req-title').textContent=type==='add'?'طلب إضافة مخدوم':'طلب تعديل بيانات';
   let h='';
   if(type==='add'){
-    h='<label>الاسم بالكامل</label><input id="r-name" placeholder="اسم المخدوم الجديد">'+
+    h='<label>الاسم بالكامل</label><input id="r-name" placeholder="اسم المخدوم الجديد" oninput="onlyArabic(this)">'+
       '<label>الصف / الفصل</label><select id="r-cls">'+CLS.map(c=>'<option>'+c+'</option>').join('')+'</select>'+
       '<label>الجامعة</label><input id="r-uni" placeholder="لو جامعي">'+
       '<label>الكلية / التخصص</label><input id="r-major" placeholder="مثال: هندسة — مدني">'+
       '<label>رقم التليفون</label><input id="r-phone" placeholder="01xxxxxxxxx" inputmode="tel">'+
-      '<label>أب الاعتراف</label><input id="r-conf" placeholder="أبونا …">'+
+      '<label>أب الاعتراف</label><div id="r-conf-wrap">'+confSelectHTML('r-conf','')+'</div>'+
       '<label>العنوان</label><input id="r-addr" placeholder="المنطقة / الشارع">';
   }else{
     h='<p style="font-size:14px;font-weight:800;margin-bottom:2px">'+s.name+'</p>'+
-      '<label>أب الاعتراف المقترح</label><input id="r-conf" value="'+s.conf+'">'+
+      '<label>أب الاعتراف المقترح</label><div id="r-conf-wrap">'+confSelectHTML('r-conf',s.conf)+'</div>'+
       '<label>الاسم المقترح</label><input id="r-name" value="'+s.name+'">'+
       '<label>الخادم المسؤول المقترح</label><select id="r-serv">'+SERVANTS.map(x=>'<option value="'+x.id+'"'+(x.id===s.serv?' selected':'')+'>'+x.name+'</option>').join('')+'</select>';
   }
@@ -1412,10 +1436,10 @@ function sendReq(){
   if(reqCtx.type==='add'){
     if(!g('r-name')){toast('اكتب اسم المخدوم');return}
     c.name=g('r-name');c.cls=CLS.indexOf(g('r-cls'));c.uni=g('r-uni');c.major=g('r-major');
-    c.phone=g('r-phone')||'—';c.conf=g('r-conf')||'—';c.addr=g('r-addr')||'—';c.serv=me;
+    c.phone=g('r-phone')||'—';c.conf=confRead('r-conf');c.addr=g('r-addr')||'—';c.serv=me;
   }else{
     const s=STUDENTS.find(x=>x.id===reqCtx.stu);
-    if(g('r-conf')&&g('r-conf')!==s.conf)c.conf=g('r-conf');
+    const rc=confRead('r-conf');if(rc&&rc!=='—'&&rc!==s.conf)c.conf=rc;
     if(g('r-name')&&g('r-name')!==s.name)c.name=g('r-name');
     const sv=g('r-serv');if(sv&&sv!==s.serv)c.serv=sv;
     if(!Object.keys(c).length){toast('مفيش تعديل اتبعت');return}
