@@ -28,7 +28,16 @@ header.top{background:linear-gradient(135deg,var(--maroon),var(--maroon-d));colo
 header.top .lg{width:42px;height:42px;border-radius:12px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:23px}
 header.top h1{font-size:19px;font-weight:900}
 header.top .sub{font-size:11.5px;color:var(--gold-l)}
-.role-badge{margin-inline-start:auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:5px 12px;border-radius:20px;font-size:12px;font-weight:700}
+.role-badge{margin-inline-start:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:5px 12px;border-radius:20px;font-size:12px;font-weight:700}
+.bell{position:relative;margin-inline-start:auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;width:36px;height:36px;border-radius:50%;font-size:16px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
+.bell .cnt{position:absolute;top:-4px;inset-inline-end:-4px;background:var(--gold);color:#3a1a12;font-size:10px;font-weight:900;border-radius:10px;padding:1px 5px;line-height:1.5}
+.notif{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:9px;text-align:right;width:100%;font-family:inherit;cursor:pointer}
+.notif .ic2{font-size:19px;flex:none}
+.notif .tt{display:block;font-size:13.5px;font-weight:900;color:#2b2320}
+.notif .dd{display:block;font-size:11.5px;color:var(--muted);line-height:1.7;margin-top:3px}
+.notif.unread{border-color:#e2c9a8;box-shadow:0 2px 8px rgba(123,30,43,.08)}
+.reason-opt{display:block;width:100%;text-align:right;background:#fff;border:1.5px solid var(--line);border-radius:13px;padding:13px 14px;font-size:14px;font-weight:800;margin-bottom:9px;font-family:inherit;color:#2b2320;cursor:pointer}
+.reason-opt.on{border-color:var(--maroon);background:#fdf4f5;color:var(--maroon)}
 main{flex:1;padding:18px 16px 96px}
 @media(min-width:860px){main{padding-bottom:30px}}
 nav.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:30;box-shadow:0 -3px 14px rgba(0,0,0,.06)}
@@ -239,6 +248,7 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
   <header class="top">
     <div class="lg">✝</div>
     <div><h1>إعداد خدام</h1><div class="sub" id="hdr-sub">أهلاً بيك يا خادم</div></div>
+    <button class="bell" id="hdr-bell" onclick="openNotices()">🔔<span class="cnt hidden" id="bell-cnt">0</span></button>
     <div class="role-badge" id="hdr-role">خادم</div>
   </header>
   <nav class="tabs">
@@ -387,6 +397,18 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
 
 <div id="info-modal" class="modal-wrap hidden" onclick="if(event.target===this)closeInfo()">
   <div class="modal" id="info-content"></div>
+</div>
+
+<div id="notices-modal" class="modal-wrap hidden" onclick="if(event.target===this)closeNotices()">
+  <div class="modal" id="notices-content"></div>
+</div>
+
+<div id="reason-modal" class="modal-wrap hidden" onclick="if(event.target===this)closeReason()">
+  <div class="modal" id="reason-content"></div>
+</div>
+
+<div id="eval-modal" class="modal-wrap hidden" onclick="if(event.target===this)closeEvalEdit()">
+  <div class="modal" id="eval-content"></div>
 </div>
 
 <div id="scanner" class="hidden">
@@ -571,6 +593,7 @@ function enterApp(){
   $('att-mine').textContent=mineLabel();
   const ssf=$('stu-serv');if(ssf){const w=ssf.parentElement;if(w)w.style.display=isAmeen()?'':'none'}
   fillServFilter();
+  buildForced();seedAbsDemo();seedEval();buildNotices();renderBell();
   renderHome();renderAtt();renderStudents();renderStudy();renderActs();renderServants();renderCal();renderToday();emoji();
 }
 function goTab(t,btn){
@@ -668,6 +691,15 @@ function renderAtt(){
 function setStatus(id,v){
   const st=ATT[curLec];
   if(st[id]===v)delete st[id];else st[id]=v;
+  if(st[id]==='absent'){
+    const s=STUDENTS.find(x=>x.id===id);
+    const date=todayISO();
+    const streak=absStreak(s).n;
+    addAbsenceNotice(s,date,streak+1);
+    renderAtt();renderBell();
+    if(!ABS[ABS_KEY(id,date)])openReason(id,date);
+    return;
+  }
   renderAtt();
 }
 function pickLec(n){
@@ -730,16 +762,30 @@ function renderStudents(){
 /* ---------- attendance detail + student evaluation ---------- */
 const ACT_DATE={a4:'2026-10-10',a5:'2026-08-15',a6:'2026-07-20'};
 const PERIODS=[[1,'شهر'],[2,'شهرين'],[6,'٦ شهور'],[12,'السنة']];
-let evalStu=null,evalPeriod=12;
+let evalStu=null,evalPeriod=12,evalRangeOpen=false;
 function seedRand(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return ((h>>>0)%100000)/100000}
 function isoOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function todayISO(){const t=new Date();t.setHours(0,0,0,0);return isoOf(t)}
 function monthsAgoISO(m){const d=new Date();d.setHours(0,0,0,0);d.setMonth(d.getMonth()-m);return isoOf(d)}
+function selRange(sel){
+  if(typeof sel==='number')return {from:monthsAgoISO(sel),to:todayISO()};
+  return {from:sel.from,to:sel.to};
+}
 function pastSessions(m){
   const to=todayISO(),from=monthsAgoISO(m);
   return SESSIONS.filter(x=>x.date>=from&&x.date<to&&x.status!=='cancelled');
 }
+function pastSessionsSel(sel){
+  const r=selRange(sel);
+  return SESSIONS.filter(x=>x.date>=r.from&&x.date<=r.to&&x.status!=='cancelled');
+}
+let FORCED={};
+function buildForced(){
+  const last=pastSessions(12).slice(-3).map(x=>x.date);
+  FORCED={'m07':last};
+}
 function stuStatus(s,date){
+  if(FORCED[s.id]&&FORCED[s.id].indexOf(date)>-1)return 'absent';
   const base=Math.max(0.35,Math.min(0.98,(s.att||70)/100));
   const r=seedRand(s.id+date);
   if(r<base*0.82)return 'ok';
@@ -748,12 +794,14 @@ function stuStatus(s,date){
   return 'absent';
 }
 const ST_ATT={ok:['حاضر في الميعاد','ok'],late:['متأخر — محسوب','warn'],toolate:['متأخر جدًا — مش محسوب','warn'],absent:['غايب','bad']};
-function evalStats(s,m){
-  const rows=pastSessions(m).map(d=>({date:d.date,st:stuStatus(s,d.date)}));
+function evalStats(s,sel){
+  const rng=selRange(sel);
+  const spanDays=Math.max(1,Math.round((new Date(rng.to+'T00:00:00')-new Date(rng.from+'T00:00:00'))/86400000));
+  const rows=pastSessionsSel(sel).map(d=>({date:d.date,st:stuStatus(s,d.date)}));
   const c={ok:0,late:0,toolate:0,absent:0};
   rows.forEach(r=>c[r.st]++);
   const counted=c.ok+c.late,total=rows.length;
-  const weeks=pastSessions(m).length;
+  const weeks=pastSessionsSel(sel).length;
   let mass=0,servMass=0,pray=0,bible=0,serv=0;
   rows.forEach(r=>{
     if(seedRand(s.id+r.date+'m')<(Math.max(1,(s.massLog||[]).filter(Boolean).length)/8))mass++;
@@ -761,40 +809,236 @@ function evalStats(s,m){
     if(seedRand(s.id+r.date+'b')<0.6)bible++;
     if(seedRand(s.id+r.date+'sv')<0.5)serv++;
   });
-  for(let i=0;i<Math.round(m*30.4);i++){
+  for(let i=0;i<spanDays;i++){
     const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);
     const rate=(s.prayer7||[]).filter(Boolean).length/7;
     if(seedRand(s.id+isoOf(d)+'p')<rate)pray++;
   }
   const confDays=daysSince(s.lastConf);
-  const confIn=confDays<=m*30.4;
+  const confIn=confDays<=spanDays;
   const acts=[];
   Object.keys(ACT_DATE).forEach(id=>{
     const a=findAct(id);if(!a)return;
     const booked=a.bookings.some(b=>b.stu===s.id);
-    if(booked&&ACT_DATE[id]>=monthsAgoISO(m))acts.push(a.n);
+    if(booked&&ACT_DATE[id]>=rng.from&&ACT_DATE[id]<=rng.to)acts.push(a.n);
   });
   return {rows:rows,c:c,counted:counted,total:total,pct:total?Math.round(counted*100/total):0,
-    mass:mass,weeks:weeks,servMass:servMass,pray:pray,prayDays:Math.round(m*30.4),bible:bible,serv:serv,acts:acts,confIn:confIn,confDays:confDays};
+    mass:mass,weeks:weeks,servMass:servMass,pray:pray,prayDays:spanDays,bible:bible,serv:serv,acts:acts,confIn:confIn,confDays:confDays};
+}
+/* ---------- absence follow-up (notices + reasons) ---------- */
+const ABS_REASONS=[['sick','مريض'],['exams','امتحانات'],['travel','سفر'],['unknown','مش عارف لسه'],['follow','بيتابع معايا'],['other','سبب تاني']];
+const ABS_KEY=(stu,date)=>stu+'|'+date;
+let ABS={},NOTICES=[],notifSeq=0;
+function fmtDate(iso){return new Date(iso+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long'})}
+function reasonLabel(r){const x=ABS_REASONS.find(o=>o[0]===r);return x?x[1]:'سبب تاني'}
+function absStreak(s){
+  const rows=evalStats(s,12).rows.slice().reverse();
+  let n=0,dates=[];
+  for(const r of rows){if(r.st==='absent'){n++;dates.push(r.date)}else break}
+  return {n:n,dates:dates};
+}
+function seedAbsDemo(){
+  ABS={};
+  STUDENTS.forEach(s=>{
+    evalStats(s,12).rows.filter(r=>r.st==='absent').forEach(r=>{
+      if(seedRand(s.id+r.date+'rs')<0.55){
+        const opts=['sick','exams','travel','unknown','follow'];
+        ABS[ABS_KEY(s.id,r.date)]={r:opts[Math.floor(seedRand(s.id+r.date+'rz')*opts.length)%opts.length],by:s.serv};
+      }
+    });
+  });
+  const m7=STUDENTS.find(x=>x.id==='m07');
+  if(m7&&FORCED.m07){
+    ABS[ABS_KEY('m07',FORCED.m07[1])]={r:'exams',by:m7.serv};
+    ABS[ABS_KEY('m07',FORCED.m07[2])]={r:'sick',by:m7.serv};
+    delete ABS[ABS_KEY('m07',FORCED.m07[0])];
+  }
+}
+function pushNotice(to,kind,stu,date,t,d){
+  NOTICES.push({id:'n'+(++notifSeq),to:to,kind:kind,stu:stu,date:date,title:t,desc:d,read:false});
+}
+function streakReasons(s,st){
+  return st.dates.slice(0,st.n).map(d=>{const a=ABS[ABS_KEY(s.id,d)];return fmtDate(d)+': '+(a?reasonLabel(a.r):'من غير سبب')}).join(' · ');
+}
+function buildNotices(){
+  NOTICES=[];notifSeq=0;
+  STUDENTS.forEach(s=>{
+    const st=absStreak(s);if(!st.n)return;
+    pushNotice(s.serv,'abs1',s.id,st.dates[0],'غاب — '+s.name,'ما جاش اجتماع '+fmtDate(st.dates[0])+'. كلّمه واعرف سبب الغياب.');
+    if(st.n>=2)pushNotice(s.serv,'abs2',s.id,st.dates[1],'غاب تاني — '+s.name,'دي المرة التانية على التوالي. اتأكد إنه بخير واكتب السبب.');
+    if(st.n>=3)pushNotice('ameen','abs3',s.id,st.dates[0],'غياب متكرر — '+s.name,'غاب '+st.n+' مرات على التوالي. الخادم المسؤول: '+servName(s.serv)+'.');
+  });
+  NOTICES.sort((a,b)=>a.date<b.date?1:-1);
+}
+function noticesFor(){const who=isAmeen()?'ameen':me;return NOTICES.filter(n=>n.to===who)}
+function renderBell(){
+  const b=$('hdr-bell'),c=$('bell-cnt');if(!b||!c)return;
+  const un=noticesFor().filter(n=>!n.read).length;
+  c.textContent=un;c.classList.toggle('hidden',un===0);
+}
+function openNotices(){
+  const list=noticesFor();
+  $('notices-content').innerHTML=
+    '<div class="mhead" style="padding:22px"><button class="mclose" onclick="closeNotices()">✕</button><h3 style="font-size:18px">الإشعارات</h3>'+
+    '<div class="c">'+(isAmeen()?'متابعة غياب المخدومين':'متابعة مخدوميك')+'</div></div>'+
+    '<div class="mbody">'+
+    (list.length?list.map(n=>{
+      const s=STUDENTS.find(x=>x.id===n.stu)||{name:''};
+      const ic=n.kind==='abs3'?'🚨':(n.kind==='abs2'?'⚠️':'📩');
+      let desc=n.desc;
+      if(n.kind==='abs3'&&s.id){const st=absStreak(s);desc='غاب '+st.n+' مرات على التوالي. الخادم المسؤول: '+servName(s.serv)+'. الأسباب: '+streakReasons(s,st)}
+      return '<button class="notif '+(n.read?'':'unread')+'" onclick="openNotif(\''+n.id+'\')">'+
+        '<span class="ic2">'+ic+'</span><span style="flex:1"><span class="tt">'+n.title+'</span>'+
+        '<span class="dd">'+desc+'</span>'+
+        '<span class="dd" style="color:var(--maroon);font-weight:800">'+fmtDate(n.date)+' · اعرض الحضور ›</span></span></button>';
+    }).join(''):'<p class="empty">مفيش إشعارات</p>')+
+    '</div>';
+  $('notices-modal').classList.remove('hidden');emoji();
+}
+function closeNotices(){$('notices-modal').classList.add('hidden')}
+function openNotif(id){
+  const n=NOTICES.find(x=>x.id===id);if(!n)return;
+  n.read=true;closeNotices();renderBell();openAttend(n.stu);
+}
+function addAbsenceNotice(s,date,streakN){
+  pushNotice(s.serv,'abs1',s.id,date,'غاب — '+s.name,'ما جاش اجتماع '+fmtDate(date)+'. كلّمه واعرف سبب الغياب.');
+  if(streakN>=2)pushNotice(s.serv,'abs2',s.id,date,'غاب تاني — '+s.name,'دي المرة التانية على التوالي. اتأكد إنه بخير.');
+  if(streakN>=3)pushNotice('ameen','abs3',s.id,date,'غياب متكرر — '+s.name,'غاب '+streakN+' مرات على التوالي. الخادم المسؤول: '+servName(s.serv)+'.');
+}
+let reasonCtx=null;
+function openReason(stu,date){
+  const s=STUDENTS.find(x=>x.id===stu);if(!s)return;
+  reasonCtx={stu:stu,date:date};
+  const cur=ABS[ABS_KEY(stu,date)];
+  $('reason-content').innerHTML=
+    '<div class="mhead" style="padding:22px"><button class="mclose" onclick="closeReason()">✕</button><h3 style="font-size:18px">سبب الغياب</h3>'+
+    '<div class="c">'+s.name+' — '+fmtDate(date)+'</div></div>'+
+    '<div class="mbody">'+
+    ABS_REASONS.map(o=>'<button class="reason-opt '+(cur&&cur.r===o[0]?'on':'')+'" onclick="saveReason(\''+o[0]+'\')">'+o[1]+'</button>').join('')+
+    '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-top:10px">السبب بيتسجل عند الخادم المسؤول، وأمين الخدمة بيشوفه لو الغياب اتكرر ٣ مرات.</p>'+
+    '</div>';
+  $('reason-modal').classList.remove('hidden');emoji();
+}
+function closeReason(){$('reason-modal').classList.add('hidden');reasonCtx=null}
+function saveReason(r){
+  if(!reasonCtx)return;
+  const stu=reasonCtx.stu,date=reasonCtx.date;
+  ABS[ABS_KEY(stu,date)]={r:r,by:me,at:todayISO()};
+  $('reason-modal').classList.add('hidden');reasonCtx=null;
+  toast('اتسجل سبب الغياب ✅');
+  if(!$('info-modal').classList.contains('hidden'))renderAttendView();
+  renderBell();
+}
+/* ---------- descriptive evaluation (words, not numbers) ---------- */
+const EVAL_OPTS={
+ mass:[['weekly','كل أسبوع'],['biweekly','كل أسبوعين'],['triweekly','كل ٣ أسابيع'],['monthly','كل شهر'],['rare','نادرًا'],['random','مش منتظم']],
+ bible:[['regular','منتظم'],['sometimes','أحيانًا'],['random','مش منتظم']],
+ read:[['daily','كل يوم'],['every2','كل يومين'],['weekly','كل أسبوع'],['rare','نادرًا'],['random','مش منتظم']],
+ understand:[['yes','فاهم'],['partly','فاهم بعضه'],['no','مش فاهم']],
+ readings:[['church','قراءات الكنيسة'],['own','قراءة خاصة'],['both','الاتنين'],['none','مفيش']],
+ services:[['regular','منتظم'],['sometimes','أحيانًا'],['rare','نادرًا'],['none','مش بيخدم']],
+ servMass:[['weekly','كل أسبوع'],['biweekly','كل أسبوعين'],['monthly','كل شهر'],['rare','نادرًا'],['none','مش بيحضر']],
+ prayerType:[['agpeya','بالأجبية'],['free','صلاة حرة'],['both','الاتنين'],['none','مش بيصلي']],
+ prayerFreq:[['daily','كل يوم'],['twice','مرتين في اليوم على الأقل (صباح ومساء)'],['some','بعض الأيام'],['seasonal','موسمي — في أوقات معينة'],['none','مش بيصلي خالص']],
+ confFreq:[['m1','كل شهر'],['m2','كل شهرين'],['m3','كل ٣ شهور'],['m6','كل ٦ شهور'],['year','مرة في السنة'],['random','مش منتظم']],
+ retreats:[['regular','بيحضر دايمًا'],['sometimes','أحيانًا'],['none','مش بيحضر'],['notyet','لسه محضرش']]};
+const EVAL_LBL=(k,v)=>{const o=(EVAL_OPTS[k]||[]).find(x=>x[0]===v);return o?o[1]:'—'};
+let EVAL={};
+function seedEval(){
+  EVAL={};
+  const pick=(k,r)=>{const a=EVAL_OPTS[k];return a[Math.floor(r*a.length)%a.length][0]};
+  STUDENTS.forEach(s=>{
+    EVAL[s.id]={mass:pick('mass',seedRand(s.id+'e1')),bible:pick('bible',seedRand(s.id+'e2')),read:pick('read',seedRand(s.id+'e3')),
+      understand:pick('understand',seedRand(s.id+'e4')),readings:pick('readings',seedRand(s.id+'e5')),services:pick('services',seedRand(s.id+'e6')),
+      servMass:pick('servMass',seedRand(s.id+'e7')),prayerType:pick('prayerType',seedRand(s.id+'e8')),prayerFreq:pick('prayerFreq',seedRand(s.id+'e8b')),
+      confFreq:pick('confFreq',seedRand(s.id+'e9')),confLast:s.lastConf||'',
+      retreats:pick('retreats',seedRand(s.id+'e10')),readingNow:''};
+  });
+  const rn={'m01':'إنجيل مرقس','m02':'سفر الأمثال','m04':'أعمال الرسل','m06':'إنجيل لوقا','m08':'سفر المزامير'};
+  Object.keys(rn).forEach(id=>{if(EVAL[id])EVAL[id].readingNow=rn[id]});
+  if(EVAL.m07){EVAL.m07.mass='monthly';EVAL.m07.bible='random';EVAL.m07.read='rare';EVAL.m07.understand='partly';EVAL.m07.services='sometimes';EVAL.m07.prayerType='agpeya';EVAL.m07.prayerFreq='some';EVAL.m07.confFreq='m3';EVAL.m07.retreats='sometimes'}
+}
+function evalOf(s){return EVAL[s.id]||(EVAL[s.id]={mass:'weekly',bible:'regular',read:'weekly',understand:'yes',readings:'church',services:'sometimes',servMass:'weekly',prayerType:'agpeya',prayerFreq:'some',confFreq:'m1',confLast:'',retreats:'sometimes',readingNow:''})}
+function openEvalEdit(){
+  const s=STUDENTS.find(x=>x.id===evalStu);if(!s)return;
+  const ev=evalOf(s);
+  const sel=(k,label)=>'<label>'+label+'</label><select id="ev-'+k+'">'+EVAL_OPTS[k].map(o=>'<option value="'+o[0]+'"'+(ev[k]===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
+  $('eval-content').innerHTML=
+    '<div class="mhead" style="padding:22px"><button class="mclose" onclick="closeEvalEdit()">✕</button><h3 style="font-size:18px">تعديل التقييم</h3>'+
+    '<div class="c">'+s.name+'</div></div>'+
+    '<div class="mbody add-form">'+
+    sel('mass','⛪ القداس')+sel('servMass','🕯️ قداس الخدام')+
+    sel('bible','📖 درس الكتاب')+sel('read','📕 القراءة الشخصية')+
+    sel('understand','هل فاهم اللي بيقراه؟')+sel('readings','بيقرا إيه؟')+
+    '<label>بيقرا دلوقتي (لمتابعته)</label><input id="ev-readingNow" value="'+(ev.readingNow||'')+'" placeholder="مثال: إنجيل مرقس">'+
+    sel('prayerType','🙏 نوع الصلاة')+sel('prayerFreq','🙏 بيصلي قد إيه؟')+
+    '<label>🕊️ آخر اعتراف</label><input type="date" id="ev-confLast" value="'+(ev.confLast||'')+'">'+
+    sel('confFreq','🕊️ بيعترف كل قد إيه؟')+
+    sel('services','🤝 الخدمات')+sel('retreats','✈️ الخلوات والمؤتمرات')+
+    '<button class="btn gold big" style="margin-top:16px" onclick="saveEvalEdit()">حفظ التقييم</button>'+
+    '</div>';
+  $('eval-modal').classList.remove('hidden');emoji();
+}
+function closeEvalEdit(){$('eval-modal').classList.add('hidden')}
+function saveEvalEdit(){
+  const s=STUDENTS.find(x=>x.id===evalStu);if(!s)return;
+  const ev=evalOf(s);
+  ['mass','servMass','bible','read','understand','readings','services','prayerType','prayerFreq','confFreq','retreats'].forEach(k=>{
+    const el=$('ev-'+k);if(el)ev[k]=el.value;
+  });
+  ev.readingNow=($('ev-readingNow').value||'').trim();
+  ev.confLast=($('ev-confLast').value||'').trim();
+  closeEvalEdit();toast('اتحفظ التقييم ✅');
+  if(!$('info-modal').classList.contains('hidden'))renderEval();
 }
 function attPct(s){const e=evalStats(s,12);return e.pct}
-let attPeriod=12,backToProfile=null;
-function periodChips(cur,fn){return PERIODS.map(p=>'<button class="'+(cur===p[0]?'on':'')+'" onclick="'+fn+'('+p[0]+')">'+p[1]+'</button>').join('')}
-function attLogRows(e){
+let attPeriod=12,attRangeOpen=false,backToProfile=null;
+function periodChips(sel,fn,openFn){
+  const isRange=(typeof sel!=='number');
+  let h=PERIODS.map(p=>'<button class="'+(sel===p[0]?'on':'')+'" onclick="'+fn+'('+p[0]+')">'+p[1]+'</button>').join('');
+  h+='<button class="'+(isRange?'on':'')+'" onclick="'+openFn+'()">'+(isRange?(fmtDate(sel.from)+' — '+fmtDate(sel.to)):'فترة مخصصة')+'</button>';
+  return h;
+}
+function rangePanel(sel,prefix,applyFn){
+  const cur=selRange(sel);
+  return '<div class="card" style="padding:12px;margin-bottom:12px">'+
+    '<div style="display:flex;gap:8px">'+
+    '<div style="flex:1"><div style="font-size:11px;color:var(--muted);font-weight:800;margin-bottom:5px">من تاريخ</div><input type="date" id="'+prefix+'-from" value="'+cur.from+'" style="width:100%;padding:9px;border:1.5px solid var(--line);border-radius:11px;font-family:inherit;font-size:13px"></div>'+
+    '<div style="flex:1"><div style="font-size:11px;color:var(--muted);font-weight:800;margin-bottom:5px">لـ تاريخ</div><input type="date" id="'+prefix+'-to" value="'+cur.to+'" style="width:100%;padding:9px;border:1.5px solid var(--line);border-radius:11px;font-family:inherit;font-size:13px"></div>'+
+    '</div>'+
+    '<button class="btn gold" style="width:100%;margin-top:10px" onclick="'+applyFn+'()">تطبيق الفترة</button></div>';
+}
+function attLogRows(e,s){
   return e.rows.slice().reverse().map(r=>{
     const st=ST_ATT[r.st];
-    return '<div class="kv"><span class="k">'+new Date(r.date+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long'})+'</span><span class="pill '+st[1]+'">'+st[0]+'</span></div>';
+    let extra='';
+    if(r.st==='absent'&&s){
+      const a=ABS[ABS_KEY(s.id,r.date)];
+      extra=a?(' <span class="pill warn">'+reasonLabel(a.r)+'</span>')
+        :(' <button class="pill bad" style="border:1px dashed #c0392b" onclick="openReason(\''+s.id+'\',\''+r.date+'\')">＋ سبب الغياب</button>');
+    }
+    return '<div class="kv"><span class="k">'+new Date(r.date+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long'})+'</span>'+
+      '<span class="v" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-start">'+
+      '<span class="pill '+st[1]+'">'+st[0]+'</span>'+extra+'</span></div>';
   }).join('')||'<p class="empty">مفيش اجتماعات في الفترة دي</p>';
 }
 function openAttend(id){evalStu=id;attPeriod=12;backToProfile=id;$('profile-modal').classList.add('hidden');renderAttendView()}
-function setAttPeriod(m){attPeriod=m;renderAttendView()}
+function setAttPeriod(m){attPeriod=m;attRangeOpen=false;renderAttendView()}
+function toggleAttRange(){attRangeOpen=!attRangeOpen;renderAttendView()}
+function applyAttRange(){
+  const f=$('att-from').value,t=$('att-to').value;
+  if(!f||!t){toast('اختار التاريخين');return}
+  if(f>t){toast('تاريخ البداية لازم يكون قبل النهاية');return}
+  attPeriod={from:f,to:t};attRangeOpen=false;renderAttendView();toast('اتظبطت الفترة ✅');
+}
 function renderAttendView(){
   const s=STUDENTS.find(x=>x.id===evalStu);if(!s)return;
   const e=evalStats(s,attPeriod);
   $('info-content').innerHTML=
     '<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button><h3>'+s.name+'</h3><div class="c">الحضور — '+CLS[s.cls]+'</div></div>'+
     '<div class="mbody">'+
-    '<div class="pchips" style="margin-bottom:12px">'+periodChips(attPeriod,'setAttPeriod')+'</div>'+
+    '<div class="pchips" style="margin-bottom:12px">'+periodChips(attPeriod,'setAttPeriod','toggleAttRange')+'</div>'+
+    (attRangeOpen?rangePanel(attPeriod,'att','applyAttRange'):'')+
     '<div class="card" style="padding:14px;margin-bottom:14px">'+
       '<div style="display:flex;gap:10px">'+
       '<div style="flex:1"><div style="font-size:24px;font-weight:900;color:var(--maroon)">'+e.pct+'٪</div><div style="font-size:11px;color:var(--muted)">نسبة الحضور</div></div>'+
@@ -802,33 +1046,50 @@ function renderAttendView(){
       '<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap">'+
       '<span class="pill ok">'+e.c.ok+' في الميعاد</span><span class="pill warn">'+e.c.late+' متأخر</span>'+
       '<span class="pill warn">'+e.c.toolate+' متأخر جدًا</span><span class="pill bad">'+e.c.absent+' غايب</span></div></div>'+
-    '<b style="font-size:14px;display:block;margin:0 0 8px">سجل الاجتماعات</b>'+attLogRows(e)+
+    '<b style="font-size:14px;display:block;margin:0 0 8px">سجل الاجتماعات</b>'+attLogRows(e,s)+
     '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-top:14px">حاضر في الميعاد والمتأخر بيتحسبوا في النسبة. متأخر جدًا بيتحسب غايب.</p>'+
     '</div>';
+  $('info-content').scrollTop=0;
   $('info-modal').classList.remove('hidden');emoji();
 }
 function openEval(id){evalStu=id;evalPeriod=12;backToProfile=id;$('profile-modal').classList.add('hidden');renderEval()}
-function setEvalPeriod(m){evalPeriod=m;renderEval()}
+function setEvalPeriod(m){evalPeriod=m;evalRangeOpen=false;renderEval()}
+function toggleEvalRange(){evalRangeOpen=!evalRangeOpen;renderEval()}
+function applyEvalRange(){
+  const f=$('eval-from').value,t=$('eval-to').value;
+  if(!f||!t){toast('اختار التاريخين');return}
+  if(f>t){toast('تاريخ البداية لازم يكون قبل النهاية');return}
+  evalPeriod={from:f,to:t};evalRangeOpen=false;renderEval();toast('اتظبطت الفترة ✅');
+}
 function renderEval(){
   const s=STUDENTS.find(x=>x.id===evalStu);if(!s)return;
   const e=evalStats(s,evalPeriod);
-  const line=(k,v,extra)=>'<div class="kv"><span class="k">'+k+'</span><span class="v">'+v+(extra?' <span style="font-size:11px;color:var(--muted)">'+extra+'</span>':'')+'</span></div>';
+  const ev=evalOf(s);
+  const row=(ic,label,val,sub)=>'<div class="kv"><span class="k">'+ic+' '+label+'</span>'+
+    '<span class="v" style="flex:1;text-align:left">'+val+(sub?'<div style="font-size:11px;color:var(--muted);font-weight:700;margin-top:2px;line-height:1.6">'+sub+'</div>':'')+'</span></div>';
   $('info-content').innerHTML=
     '<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button><h3>'+s.name+'</h3><div class="c">التقييم — '+CLS[s.cls]+'</div></div>'+
     '<div class="mbody">'+
-    '<div class="pchips" style="margin-bottom:14px">'+periodChips(evalPeriod,'setEvalPeriod')+'</div>'+
-    '<b style="font-size:14px;display:block;margin:0 0 8px">ملخص التقييم في الفترة</b>'+
-    line('📖 دراسة الكتاب المقدس',e.bible+' مرة','من '+e.weeks+' اجتماع')+
-    line('🤝 الخدمات',e.serv+' خدمة','حضرها في الفترة')+
-    line('⛪ القداس',e.mass+' قداس','من '+e.weeks+' جمعة')+
-    line('🕯️ قداس الخدام',e.servMass+' مرة','من '+e.weeks+' جمعة')+
-    line('🙏 الصلاة',e.pray+' يوم','من '+e.prayDays+' يوم')+
-    line('🕊️ الاعتراف',e.confIn?('اتعترف — منذ '+e.confDays+' يوم'):'ما اعترفش في الفترة','المتوقع كل شهر')+
-    line('🎓 امتحان الترم الأول',(s.g1!=null?s.g1+' / 50':'لم يُعقد بعد'),'مش بيتأثر بالفترة')+
-    line('✈️ الخلوات والمؤتمرات',e.acts.length?e.acts.join('، '):'مفيش في الفترة','')+
-    '<button class="btn ghost" style="width:100%;margin-top:18px" onclick="downloadEvalPDF()">⬇️ تحميل التقرير PDF</button>'+
+    '<div class="pchips" style="margin-bottom:6px">'+periodChips(evalPeriod,'setEvalPeriod','toggleEvalRange')+'</div>'+
+    (evalRangeOpen?rangePanel(evalPeriod,'eval','applyEvalRange'):'')+
+    '<p style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:14px">الفترة بتحدد سجل الحضور اللي في الـ PDF والأنشطة اللي حضرها.</p>'+
+    '<b style="font-size:14px;display:block;margin:0 0 8px">ملخص التقييم</b>'+
+    row('⛪','القداس',EVAL_LBL('mass',ev.mass))+
+    row('🕯️','قداس الخدام',EVAL_LBL('servMass',ev.servMass))+
+    row('📖','درس الكتاب',EVAL_LBL('bible',ev.bible))+
+    row('📕','القراءة الشخصية',EVAL_LBL('read',ev.read),
+      'بيفهم اللي بيقراه: '+EVAL_LBL('understand',ev.understand)+(ev.readingNow?'<br>بيقرا دلوقتي: '+ev.readingNow:''))+
+    row('📚','القراءات اللي بيتبعها',EVAL_LBL('readings',ev.readings))+
+    row('🤝','الخدمات',EVAL_LBL('services',ev.services))+
+    row('🙏','الصلاة',EVAL_LBL('prayerFreq',ev.prayerFreq),'النوع: '+EVAL_LBL('prayerType',ev.prayerType))+
+    row('🕊️','الاعتراف',EVAL_LBL('confFreq',ev.confFreq),ev.confLast?('آخر اعتراف: '+fmtDate(ev.confLast)):'آخر اعتراف: مش متسجل')+
+    row('✈️','الخلوات والمؤتمرات',EVAL_LBL('retreats',ev.retreats),e.acts.length?('حضر في الفترة: '+e.acts.join('، ')):'')+
+    row('🎓','امتحان الترم الأول',(s.g1!=null?s.g1+' / 50':'لم يُعقد بعد'))+
+    '<button class="btn" style="width:100%;margin-top:16px" onclick="openEvalEdit()">✏️ تعديل التقييم</button>'+
+    '<button class="btn ghost" style="width:100%;margin-top:9px" onclick="downloadEvalPDF()">⬇️ تحميل التقرير PDF</button>'+
     '<p style="font-size:11px;color:var(--muted);line-height:1.7;margin-top:14px">التقرير بيضم سجل الحضور وملخص التقييم مع صورة المخدوم في أول صفحة.</p>'+
     '</div>';
+  $('info-content').scrollTop=0;
   $('info-modal').classList.remove('hidden');emoji();
 }
 
@@ -836,46 +1097,55 @@ function renderEval(){
 /* ---------- PDF report ---------- */
 function buildReportNode(s){
   const e=evalStats(s,evalPeriod);
-  const per=(PERIODS.find(p=>p[0]===evalPeriod)||[12,'السنة'])[1];
+  const ev=evalOf(s);
+  const per=(typeof evalPeriod==='number')?((PERIODS.find(p=>p[0]===evalPeriod)||[12,'السنة'])[1]):(fmtDate(evalPeriod.from)+' — '+fmtDate(evalPeriod.to));
   const node=document.createElement('div');
   node.setAttribute('dir','rtl');
-  node.style.cssText='position:fixed;top:0;left:-20000px;width:780px;background:#fff;color:#2b2320;padding:34px 34px 40px;font-family:Cairo,system-ui,sans-serif;direction:rtl';
-  const photo=s.photo?'<img src="'+s.photo+'" style="width:86px;height:86px;border-radius:50%;object-fit:cover;border:3px solid #c9a227">'
-    :'<div style="width:86px;height:86px;border-radius:50%;background:#7b1e2b;color:#fff;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center">'+(s.name||'؟').charAt(0)+'</div>';
+  node.style.cssText='position:fixed;top:0;left:-20000px;width:780px;background:#fff;color:#2b2320;padding:24px 30px 26px;font-family:Cairo,system-ui,sans-serif;direction:rtl';
+  const photo=s.photo?'<img src="'+s.photo+'" style="width:70px;height:70px;border-radius:50%;object-fit:cover;border:3px solid #c9a227">'
+    :'<div style="width:70px;height:70px;border-radius:50%;background:#7b1e2b;color:#fff;font-size:28px;font-weight:900;display:flex;align-items:center;justify-content:center">'+(s.name||'؟').charAt(0)+'</div>';
   const stRow=r=>{
     const t={ok:['حاضر في الميعاد','#1f6b45','#e3f3ea'],late:['متأخر — محسوب','#8a6d00','#fdf3d7'],toolate:['متأخر جدًا — مش محسوب','#8a6d00','#fdf3d7'],absent:['غايب','#8d2020','#fdeaea']}[r.st];
-    return '<tr><td style="padding:7px 10px;border-bottom:1px solid #eee;font-size:13px">'+
-      new Date(r.date+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})+'</td>'+
-      '<td style="padding:7px 10px;border-bottom:1px solid #eee;text-align:left"><span style="background:'+t[2]+';color:'+t[1]+';border-radius:20px;padding:3px 11px;font-size:12px;font-weight:800">'+t[0]+'</span></td></tr>';
+    let sub='';
+    if(r.st==='absent'){
+      const a=ABS[ABS_KEY(s.id,r.date)];
+      sub='<div style="font-size:10px;color:#8b8078;margin-top:1px">سبب الغياب: '+(a?reasonLabel(a.r):'مش متسجل')+'</div>';
+    }
+    return '<tr><td style="padding:4px 9px;border-bottom:1px solid #eee;font-size:12.5px">'+
+      new Date(r.date+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})+sub+'</td>'+
+      '<td style="padding:4px 9px;border-bottom:1px solid #eee;text-align:left"><span style="background:'+t[2]+';color:'+t[1]+';border-radius:20px;padding:2px 10px;font-size:11px;font-weight:800">'+t[0]+'</span></td></tr>';
   };
-  const line=(k,v)=>'<tr><td style="padding:8px 10px;border-bottom:1px solid #eee;font-size:13.5px;font-weight:800;color:#6b5f57;width:46%">'+k+'</td>'+
-    '<td style="padding:8px 10px;border-bottom:1px solid #eee;font-size:13.5px;font-weight:800">'+v+'</td></tr>';
+  const line=(k,v)=>'<tr><td style="padding:5px 9px;border-bottom:1px solid #eee;font-size:12.5px;font-weight:800;color:#6b5f57;width:46%">'+k+'</td>'+
+    '<td style="padding:5px 9px;border-bottom:1px solid #eee;font-size:12.5px;font-weight:800">'+v+'</td></tr>';
   node.innerHTML=
-   '<div style="display:flex;align-items:center;gap:16px;border-bottom:3px solid #7b1e2b;padding-bottom:16px">'+
+   '<div style="display:flex;align-items:center;gap:14px;border-bottom:3px solid #7b1e2b;padding-bottom:12px">'+
    photo+
-   '<div style="flex:1"><div style="font-size:24px;font-weight:900;color:#7b1e2b">'+s.name+'</div>'+
+   '<div style="flex:1"><div style="font-size:21px;font-weight:900;color:#7b1e2b">'+s.name+'</div>'+
    '<div style="font-size:13px;color:#6b5f57;margin-top:4px">'+CLS[s.cls]+' — الخادم المسؤول: '+servName(s.serv)+'</div>'+
    '<div style="font-size:12px;color:#6b5f57;margin-top:2px">تقرير الحضور والتقييم — '+per+'</div></div>'+
    '<div style="text-align:left"><div style="font-size:12px;color:#6b5f57">إعداد خدام</div>'+
    '<div style="font-size:12px;color:#6b5f57">'+new Date().toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})+'</div></div></div>'+
-   '<div style="display:flex;gap:12px;margin:18px 0">'+
-   '<div style="flex:1;border:1px solid #e6ddd2;border-radius:12px;padding:12px;text-align:center"><div style="font-size:26px;font-weight:900;color:#7b1e2b">'+e.pct+'٪</div><div style="font-size:11.5px;color:#6b5f57">نسبة الحضور</div></div>'+
-   '<div style="flex:1;border:1px solid #e6ddd2;border-radius:12px;padding:12px;text-align:center"><div style="font-size:20px;font-weight:900">'+e.counted+' / '+e.total+'</div><div style="font-size:11.5px;color:#6b5f57">محسوب من اجتماعات</div></div>'+
-   '<div style="flex:1;border:1px solid #e6ddd2;border-radius:12px;padding:12px;text-align:center"><div style="font-size:20px;font-weight:900">'+e.c.absent+'</div><div style="font-size:11.5px;color:#6b5f57">غياب</div></div></div>'+
-   '<div class="pdf-atomic" style="font-size:15px;font-weight:900;color:#7b1e2b;margin:16px 0 8px">سجل الاجتماعات</div>'+
+   '<div style="display:flex;gap:10px;margin:12px 0">'+
+   '<div style="flex:1;border:1px solid #e6ddd2;border-radius:10px;padding:8px;text-align:center"><div style="font-size:22px;font-weight:900;color:#7b1e2b">'+e.pct+'٪</div><div style="font-size:10.5px;color:#6b5f57">نسبة الحضور</div></div>'+
+   '<div style="flex:1;border:1px solid #e6ddd2;border-radius:10px;padding:8px;text-align:center"><div style="font-size:17px;font-weight:900">'+e.counted+' / '+e.total+'</div><div style="font-size:10.5px;color:#6b5f57">محسوب من اجتماعات</div></div>'+
+   '<div style="flex:1;border:1px solid #e6ddd2;border-radius:10px;padding:8px;text-align:center"><div style="font-size:17px;font-weight:900">'+e.c.absent+'</div><div style="font-size:10.5px;color:#6b5f57">غياب</div></div></div>'+
+   '<div class="pdf-atomic" style="font-size:13.5px;font-weight:900;color:#7b1e2b;margin:10px 0 6px">سجل الاجتماعات</div>'+
    '<table style="width:100%;border-collapse:collapse"><tbody>'+e.rows.slice().reverse().map(stRow).join('')+'</tbody></table>'+
-   '<div class="pdf-atomic" style="font-size:15px;font-weight:900;color:#7b1e2b;margin:20px 0 8px">ملخص التقييم في الفترة</div>'+
+   '<div class="pdf-atomic" style="font-size:13.5px;font-weight:900;color:#7b1e2b;margin:12px 0 6px">ملخص التقييم في الفترة</div>'+
    '<table style="width:100%;border-collapse:collapse"><tbody>'+
-   line('دراسة الكتاب المقدس',e.bible+' مرة من '+e.weeks+' اجتماع')+
-   line('الخدمات',e.serv+' خدمة حضرها')+
-   line('القداس',e.mass+' قداس من '+e.weeks+' جمعة')+
-   line('قداس الخدام',e.servMass+' مرة')+
-   line('الصلاة',e.pray+' يوم من '+e.prayDays+' يوم')+
-   line('الاعتراف',e.confIn?('اتعترف — منذ '+e.confDays+' يوم'):'ما اعترفش في الفترة')+
+   line('القداس',EVAL_LBL('mass',ev.mass))+
+   line('قداس الخدام',EVAL_LBL('servMass',ev.servMass))+
+   line('درس الكتاب',EVAL_LBL('bible',ev.bible))+
+   line('القراءة الشخصية',EVAL_LBL('read',ev.read)+(ev.readingNow?' — بيقرا دلوقتي: '+ev.readingNow:''))+
+   line('فاهم اللي بيقراه؟',EVAL_LBL('understand',ev.understand))+
+   line('القراءات اللي بيتبعها',EVAL_LBL('readings',ev.readings))+
+   line('الخدمات',EVAL_LBL('services',ev.services))+
+   line('الصلاة',EVAL_LBL('prayerFreq',ev.prayerFreq)+' — '+EVAL_LBL('prayerType',ev.prayerType))+
+   line('الاعتراف',EVAL_LBL('confFreq',ev.confFreq)+(ev.confLast?(' — آخر اعتراف '+fmtDate(ev.confLast)):''))+
    line('امتحان الترم الأول',(s.g1!=null?s.g1+' / 50':'لم يُعقد بعد'))+
-   line('الخلوات والمؤتمرات',e.acts.length?e.acts.join('، '):'مفيش في الفترة')+
+   line('الخلوات والمؤتمرات',EVAL_LBL('retreats',ev.retreats)+(e.acts.length?' — حضر: '+e.acts.join('، '):''))+
    '</tbody></table>'+
-   '<div style="margin-top:18px;font-size:11px;color:#8b8078;line-height:1.7">بيانات تجريبية للعرض — الحضور والتقييم هيتسجلوا فعليًا لما يبقى فيه سيرفر.</div>';
+   '<div style="margin-top:12px;font-size:10px;color:#8b8078;line-height:1.7">بيانات تجريبية للعرض — الحضور والتقييم هيتسجلوا فعليًا لما يبقى فيه سيرفر.</div>';
   return node;
 }
 async function downloadEvalPDF(){
@@ -898,6 +1168,9 @@ async function downloadEvalPDF(){
     const imgW=pw,scale=pw/canvas.width;
     if(canvas.height*scale<=ph){
       pdf.addImage(canvas.toDataURL('image/jpeg',0.92),'JPEG',0,0,imgW,canvas.height*scale);
+    }else if(canvas.height*scale<=ph/0.86){
+      const k=ph/(canvas.height*scale);
+      pdf.addImage(canvas.toDataURL('image/jpeg',0.92),'JPEG',(pw-imgW*k)/2,0,imgW*k,ph);
     }else{
       const pageHpx=Math.floor(ph/scale);
       const minPage=Math.floor(pageHpx*0.3);
@@ -923,7 +1196,7 @@ async function downloadEvalPDF(){
     }
     pdf.save('تقرير-'+s.name.replace(/\s+/g,'-')+'.pdf');
     toast('التقرير اتحمّل ✅');
-  }catch(err){toast('حصلت مشكلة في تحميل الـ PDF')}
+  }catch(err){window.__lastPdfErr=(err&&err.message)||String(err);toast('حصلت مشكلة في تحميل الـ PDF')}
   node.remove();
 }
 
