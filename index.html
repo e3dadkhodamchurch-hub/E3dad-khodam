@@ -1927,7 +1927,7 @@ function openAct(id){
   }
   const rows=list.map(s=>{
     const b=a.bookings.find(x=>x.stu===s.id);
-    return '<div class="stu-row">'+avatarHTML(s)+
+    return '<div class="stu-row act-row" data-nm="'+s.name+'">'+avatarHTML(s)+
       '<div><div class="nm">'+s.name+'</div><div class="mt">'+(b?(b.paid?'محجوز ودفع ✓':'محجوز — لسه ما دفعش'):'مش محجوز')+'</div></div>'+
       '<div style="margin-inline-start:auto;display:flex;gap:6px">'+
       '<button class="chk'+(b?' on':'')+'" title="حجز" onclick="toggleBook(\''+a.id+'\',\''+s.id+'\')">✓</button>'+
@@ -1935,8 +1935,8 @@ function openAct(id){
       '</div></div>';
   }).join('')||'<p class="empty">مفيش مخدومين في القايمة</p>';
   const ext=a.bookings.filter(b=>b.ext);
-  const extRows=ext.length?'<b style="font-size:14px;display:block;margin:16px 0 8px">تسجيلات من اللينك ('+ext.length+')</b>'+
-    ext.map(b=>'<div class="stu-row"><div class="avatar" style="background:#4a3a75">'+(b.name||'؟').charAt(0)+'</div>'+
+  const extRows=ext.length?'<b class="act-sec" style="font-size:14px;display:block;margin:16px 0 8px">تسجيلات من اللينك ('+ext.length+')</b>'+
+    ext.map(b=>'<div class="stu-row act-row" data-nm="'+(b.name||'')+'"><div class="avatar" style="background:#4a3a75">'+(b.name||'؟').charAt(0)+'</div>'+
       '<div><div class="nm">'+b.name+'</div><div class="mt">'+(b.phone||'')+(b.cls?' · '+b.cls:'')+'</div></div>'+
       '<button class="chk'+(b.paid?' on':'')+'" style="margin-inline-start:auto" onclick="togglePaidExt(\''+a.id+'\',\''+b.id+'\')">💵</button></div>').join(''):'';
   $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button>'+
@@ -1948,8 +1948,29 @@ function openAct(id){
     '<div class="stat" style="flex:1;padding:10px 6px"><div class="n" style="font-size:18px">'+paid+'</div><div class="l">دفعوا</div></div>'+
     '<div class="stat" style="flex:1;padding:10px 6px"><div class="n" style="font-size:18px">'+(booked-paid)+'</div><div class="l">لسه ما دفعوش</div></div></div>'+
     '<p style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px">✓ = محجوز، 💵 = دفع. الخادم يسجل مخدوميه، وتأكيد الدفع لأمين الخدمة.</p>'+
-    '<b style="font-size:14px;display:block;margin:0 0 8px">التسجيل — '+list.length+' مخدوم</b>'+rows+extRows+'</div>';
+    '<b style="font-size:14px;display:block;margin:0 0 8px">التسجيل — '+list.length+' مخدوم</b>'+
+    '<div style="position:relative;margin-bottom:10px"><input id="act-q" oninput="filterActRows(this.value)" placeholder="دور باسم المخدوم…" style="width:100%;padding:11px 40px 11px 14px;border:1px solid var(--line);border-radius:14px;font-family:inherit;font-size:13.5px;background:#fff">'+
+    '<span style="position:absolute;inset-inline-end:14px;top:11px;color:var(--muted);font-size:15px">🔍</span></div>'+
+    '<div id="act-list">'+rows+'</div>'+
+    '<div id="act-empty" class="empty" style="display:none">مفيش مخدوم بالاسم ده</div>'+extRows+'</div>';
   $('info-modal').classList.remove('hidden');emoji();
+}
+function filterActRows(q){
+  q=(q||'').trim();
+  const rows=document.querySelectorAll('#info-content .act-row');
+  let shown=0;
+  rows.forEach(r=>{
+    const hit=!q||(r.getAttribute('data-nm')||'').indexOf(q)>-1;
+    r.style.display=hit?'':'none';
+    if(hit)shown++;
+  });
+  const em=$('act-empty'); if(em)em.style.display=(q&&!shown)?'block':'none';
+  const secs=document.querySelectorAll('#info-content .act-sec');
+  secs.forEach(b=>{
+    let n=0,x=b.nextElementSibling;
+    while(x&&x.classList.contains('act-row')){ if(x.style.display!=='none')n++; x=x.nextElementSibling; }
+    b.style.display=(q&&!n)?'none':'';
+  });
 }
 function toggleBook(aid,sid){
   const a=findAct(aid),b=a.bookings.find(x=>x.stu===sid);
