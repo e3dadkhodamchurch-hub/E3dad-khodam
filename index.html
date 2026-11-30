@@ -354,6 +354,7 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
 
     <section id="tab-srv" class="hidden">
       <h2 class="sec">الخدام</h2>
+      <button class="btn gold" id="zip-btn" style="width:100%;margin:0 0 10px" onclick="downloadAllQR()">⬇️ تحميل كل أكواد المخدومين (ZIP)</button>
       <input class="search" id="srv-search" placeholder="🔍 دوّر باسم الخادم…" oninput="renderServants()">
       <div class="grid stu-grid" id="srv-list"></div>
     </section>
@@ -570,6 +571,23 @@ const stuActItems=(sid,kinds)=>kinds.reduce((acc,k)=>acc.concat(ACTS[k]),[]).fil
 const stuSvcList=sid=>stuActItems(sid,['services']);
 const stuRetList=sid=>stuActItems(sid,['retreats','conf']);
 const actTxt=items=>items.map(i=>i.n+(i.d?' — '+i.d:'')+(i.att?' ✓ حضر':'')).join('، ');
+const actSummary=sid=>{const a=stuSvcList(sid).length,b=stuRetList(sid).length,o=[];
+  if(a)o.push(a===1?'خدمة واحدة':(a===2?'خدمتان':a+' خدمات'));
+  if(b)o.push(b===1?'خلوة واحدة':(b===2?'خلوتين':b+' خلوات ومؤتمرات'));
+  return o.length?o.join(' · '):'مفيش تسجيل في خدمات أو خلوات'};
+function openStuActs(sid){
+  const s=STUDENTS.find(x=>x.id===sid);if(!s)return;
+  const sec=(t,items)=>items.length?('<b style="font-size:13.5px;display:block;margin:16px 0 6px">'+t+'</b>'+
+    items.map(i=>'<div class="kv"><span class="k">'+i.n+'</span><span class="v" style="text-align:left">'+
+      '<span style="font-size:11.5px;color:var(--muted);font-weight:800">'+(i.d||'—')+'</span>'+
+      (i.att?' <span style="color:#1d7a3d;font-weight:900;font-size:11.5px">✓ حضر</span>':' <span style="color:#8a6d00;font-weight:800;font-size:11.5px">مسجل</span>')+
+      '</span></div>').join('')):'';
+  $('info-content').innerHTML='<div class="mhead" style="padding:22px"><button class="mclose" onclick="closeInfo();openProfile(\''+sid+'\')">✕</button>'+
+    '<h3 style="font-size:18px">الخدمات والخلوات</h3><div class="c">'+s.name+'</div></div>'+
+    '<div class="mbody">'+sec('🤝 الخدمات',stuSvcList(sid))+sec('✈️ الخلوات والمؤتمرات',stuRetList(sid))+
+    '<p style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:16px">بتتجاب من تسجيلات الأنشطة. «✓ حضر» معناها الخادم سجل حضوره بعد النشاط.</p></div>';
+  $('info-modal').classList.remove('hidden');emoji();
+}
 const PRIV={m09:'حالة خاصة — بيمر بظروف في البيت، محتاج متابعة هادية من غير ضغط.',
             m01:'بيتأخر عن الاجتماع بسبب الشغل يوم الجمعة — اتكلمت معاه.'};
 const canSeePriv=s=>isAmeen()||s.serv===me;
@@ -605,6 +623,85 @@ function arTime(t){const a=(t||'0:0').split(':').map(Number);const d=new Date();
 function arMin(m){const h=Math.floor(m/60)%24,mi=m%60;return arTime(h+':'+String(mi).padStart(2,'0'))}
 function lc(n){return SETTINGS.lec[n]}
 function win(n){const c=lc(n);return {onTimeEnd:toMin(c.A||'0:0'),lateEnd:toMin(c.B||'0:0')}}
+/* ===== ZIP (store only, no external libs) ===== */
+const CRCT=(function(){const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRCT[(c^b[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+const u8s=str=>new TextEncoder().encode(str);
+function zipStore(files){
+  const parts=[],cd=[];let off=0;
+  const dt=new Date();
+  const dTime=((dt.getHours()<<11)|(dt.getMinutes()<<5)|(Math.floor(dt.getSeconds()/2)))&0xFFFF;
+  const dDate=(((dt.getFullYear()-1980)<<9)|((dt.getMonth()+1)<<5)|dt.getDate())&0xFFFF;
+  files.forEach(f=>{
+    const nb=u8s(f.name),d=f.data,crc=crc32(d);
+    const lh=new Uint8Array(30+nb.length),dv=new DataView(lh.buffer);
+    dv.setUint32(0,0x04034b50,true);dv.setUint16(4,20,true);dv.setUint16(6,0x0800,true);dv.setUint16(8,0,true);
+    dv.setUint16(10,dTime,true);dv.setUint16(12,dDate,true);dv.setUint32(14,crc,true);
+    dv.setUint32(18,d.length,true);dv.setUint32(22,d.length,true);dv.setUint16(26,nb.length,true);dv.setUint16(28,0,true);
+    lh.set(nb,30);
+    parts.push(lh,d);
+    const ce=new Uint8Array(46+nb.length),cv=new DataView(ce.buffer);
+    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(10,0,true);
+    cv.setUint16(12,dTime,true);cv.setUint16(14,dDate,true);cv.setUint32(16,crc,true);
+    cv.setUint32(20,d.length,true);cv.setUint32(24,d.length,true);cv.setUint16(28,nb.length,true);
+    cv.setUint16(30,0,true);cv.setUint16(32,0,true);cv.setUint16(34,0,true);cv.setUint16(36,0,true);
+    cv.setUint32(38,0,true);cv.setUint32(42,off,true);
+    ce.set(nb,46);
+    cd.push(ce);
+    off+=lh.length+d.length;
+  });
+  const cdSize=cd.reduce((a,b)=>a+b.length,0);
+  const eocd=new Uint8Array(22),ev=new DataView(eocd.buffer);
+  ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);
+  ev.setUint32(12,cdSize,true);ev.setUint32(16,off,true);
+  const all=parts.concat(cd,[eocd]);
+  const total=all.reduce((a,b)=>a+b.length,0);
+  const out=new Uint8Array(total);let p=0;
+  all.forEach(b=>{out.set(b,p);p+=b.length});
+  return out;
+}
+function qrCanvasFor(s){
+  const qr=qrcode(0,'M');qr.addData(qrPayload(s));qr.make();
+  const n=qr.getModuleCount(),cell=8,pad=4*cell,qw=n*cell+pad*2;
+  const cv=document.createElement('canvas');
+  const g=cv.getContext('2d');
+  const label='هذا الكود خاص بالمخدوم: '+s.name;
+  g.font='bold 17px Cairo, Tahoma, sans-serif';
+  const tw=g.measureText(label).width;
+  const W=Math.max(qw,Math.ceil(tw)+24), H=qw+56;
+  cv.width=W;cv.height=H;
+  const g2=cv.getContext('2d');
+  g2.fillStyle='#ffffff';g2.fillRect(0,0,W,H);
+  g2.fillStyle='#000000';
+  const qx=Math.round((W-qw)/2)+pad;
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))g2.fillRect(qx+c*cell,pad+r*cell,cell,cell);
+  g2.fillStyle='#333333';g2.font='bold 17px Cairo, Tahoma, sans-serif';g2.textAlign='center';g2.direction='rtl';
+  g2.fillText(label, W/2, qw+38);
+  return cv;
+}
+function canvasBytes(cv){
+  return new Promise(res=>cv.toBlob(b=>{const fr=new FileReader();fr.onload=()=>res(new Uint8Array(fr.result));fr.readAsArrayBuffer(b)},'image/png'));
+}
+async function downloadAllQR(){
+  if(!isAmeen()){toast('تحميل الأكواد لأمين الخدمة بس');return}
+  toast('بيتجهز الـ ZIP…');
+  try{
+    const files=[];
+    for(let i=0;i<SERVANTS.length;i++){
+      const sv=SERVANTS[i];
+      const kids=STUDENTS.filter(s=>s.serv===sv.id);
+      for(let j=0;j<kids.length;j++){
+        files.push({name:sv.name+'/'+kids[j].name+'.png',data:await canvasBytes(qrCanvasFor(kids[j]))});
+      }
+    }
+    const blob=new Blob([zipStore(files)],{type:'application/zip'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='أكواد المخدومين — '+QR_YEAR.replace('/','-')+'.zip';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>toast('اتحمل الـ ZIP — '+files.length+' كود في '+SERVANTS.length+' فولدر'),700);
+  }catch(e){toast('مش قدرنا نجهز الـ ZIP')}
+}
 function scanStatus(){
   const c=lc(curLec);
   if(!c.started)return {st:null,note:'المحاضرة لسه ما بدأتش'};
@@ -645,6 +742,7 @@ function enterApp(){
   $('screen-login').classList.add('hidden');
   $('app').classList.remove('hidden');
   const hr=$('hdr-role');if(hr)hr.textContent=isAmeen()?'أمين خدمة':'خادم';
+  const zb=$('zip-btn');if(zb)zb.classList.toggle('hidden',!isAmeen());
   $('hdr-sub').textContent='أهلاً '+servName(me);
   $('home-hello').textContent='أهلاً '+servName(me)+' 👋';
   $('ameen-card').classList.toggle('hidden',!isAmeen());
@@ -1177,9 +1275,9 @@ function openEvalEdit(){
     sel('confFreq','🕊️ بيعترف كل قد إيه؟')+
     '<div class="card" style="padding:12px;margin:6px 0 12px;background:#fffdf5;border-color:#e4d3a8">'+
     '<div style="font-size:12px;font-weight:900;color:var(--maroon);margin-bottom:6px">بيتجاب لوحده من بيانات الخدمة</div>'+
-    '<div style="font-size:12px;line-height:1.9;color:#5c5147">🤝 <b>الخدمات:</b> '+(actTxt(stuSvcList(s.id))||'مش مسجل في خدمة')+
-    '<br>✈️ <b>الخلوات والمؤتمرات:</b> '+(actTxt(stuRetList(s.id))||'مش مسجل في خلوة أو مؤتمر')+'</div>'+
-    '<div style="font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.7">الخدمات من تسجيل الخدمات في الأنشطة، والخلوات والمؤتمرات من تسجيل الأنشطة.</div></div>'+
+    '<button class="kv" style="width:100%;background:none;border:0;font-family:inherit;text-align:right;padding:0" onclick="closeEvalEdit();openStuActs(\''+s.id+'\')">'+
+    '<span class="k" style="font-size:12.5px">🤝 الخدمات والخلوات</span><span class="v">'+actSummary(s.id)+' <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span></span></button>'+
+    '<div style="font-size:10.5px;color:var(--muted);margin-top:8px;line-height:1.7">بتتجاب من تسجيلات الأنشطة، مش اختيار يدوي.</div></div>'+
 
     '<label>ملاحظة المتابعة</label><input id="ev-note" placeholder="مثال: اتكلمنا في التليفون…">'+
     '<button class="btn gold big" style="margin-top:16px" onclick="saveEvalEdit()">حفظ التقييم</button>'+
@@ -1310,10 +1408,9 @@ function renderEval(){
     row('📕','القراءة الشخصية',EVAL_LBL('read',ev.read),
       'بيفهم اللي بيقراه: '+EVAL_LBL('understand',ev.understand)+(ev.readingNow?'<br>بيقرا دلوقتي: '+ev.readingNow:''))+
     row('📚','القراءات اللي بنبعتهاله',EVAL_LBL('readings',ev.readings),'بيقراها: '+EVAL_LBL('readFreq',ev.readFreq))+
-    row('🤝','الخدمات',(actTxt(stuSvcList(s.id))||'مش مسجل في خدمة'),'من تسجيل الخدمات في الأنشطة')+
+    row('🤝','الخدمات والخلوات',actSummary(s.id)+' <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>','',"openStuActs('"+s.id+"')")+
     row('🙏','الصلاة',EVAL_LBL('prayerFreq',ev.prayerFreq)+' <span style="color:var(--maroon);font-size:11.5px">· سجّل ›</span>','النوع: '+EVAL_LBL('prayerType',ev.prayerType)+' — اضغط للتسجيل',"openSpiritFromEval('"+s.id+"','pray')")+
     row('🕊️','الاعتراف',EVAL_LBL('confFreq',ev.confFreq)+' <span style="color:var(--maroon);font-size:11.5px">· سجّل ›</span>',(ev.confLast?('آخر اعتراف: '+fmtDate(ev.confLast)):'آخر اعتراف: مش متسجل')+' — اضغط للتسجيل',"openSpiritFromEval('"+s.id+"','conf')")+
-    row('✈️','الخلوات والمؤتمرات',(actTxt(stuRetList(s.id))||'مش مسجل في خلوة أو مؤتمر'),e.acts.length?('حضر في الفترة: '+e.acts.join('، ')):'من تسجيل الأنشطة')+
     row('🎓','امتحان الترم الأول',(s.g1!=null?'<span dir="ltr">'+examTotal(s,1)+' / 100</span>':'لم يُعقد بعد')+' <span style="color:var(--maroon);font-size:12px">· تفصيل المواد ›</span>','',"openExamSheet('"+s.id+"',1)")+
     '<div class="pchips" style="margin:18px 0 6px">'+periodChips(evalPeriod,'setEvalPeriod','toggleEvalRange')+'</div>'+
     (evalRangeOpen?rangePanel(evalPeriod,'eval','applyEvalRange'):'')+
