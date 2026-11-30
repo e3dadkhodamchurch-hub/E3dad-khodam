@@ -223,6 +223,10 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
 .topic{display:flex;align-items:center;gap:9px;padding:9px 2px;border-bottom:1px dashed var(--line);font-size:13.5px;font-weight:700}
 .segbtn{padding:9px 14px;border-radius:11px;border:1.5px solid var(--line);background:#fff;font-size:12.5px;font-weight:800;color:var(--muted)}
 .segbtn.on{background:var(--maroon);border-color:var(--maroon);color:#fff}
+.cc-fixed{display:inline-flex;align-items:center;gap:5px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:#f4ece0;font-size:13.5px;font-weight:900;color:var(--ink);white-space:nowrap;flex:0 0 auto;direction:ltr}
+.add-form .cc-fixed{border-radius:11px;font-size:14px}
+.seg2{display:flex;gap:8px;margin-bottom:8px}
+.seg2 .segbtn{flex:1;padding:11px 8px;font-size:13.5px}
 .formcard{background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px 13px;margin-bottom:10px}
 .formcard .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .formcard .h b{font-size:14px;color:var(--maroon-d)}
@@ -394,7 +398,7 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
       <label>الصف / الفصل <span class="reqtag" id="rt-cls">بموافقة الأمين</span></label><select id="f-cls"><option>الصف الأول الإعدادي</option><option>الصف الثاني الإعدادي</option><option>الصف الثالث الإعدادي</option><option>الصف الأول الثانوي</option><option>جامعي</option></select>
       <label>الجامعة <span class="reqtag" id="rt-uni">بموافقة الأمين</span></label><input id="f-uni" placeholder="مثال: جامعة عين شمس">
       <label>الكلية / التخصص <span class="reqtag" id="rt-major">بموافقة الأمين</span></label><input id="f-major" placeholder="مثال: هندسة — اتصالات">
-      <label>رقم التليفون <span class="reqtag now" id="rt-phone">يتعدل فورًا</span></label><input id="f-phone" placeholder="01xxxxxxxxx" inputmode="tel">
+      <label>رقم التليفون <span class="reqtag now" id="rt-phone">يتعدل فورًا</span></label><div class="phone-row"><span class="cc-fixed">🇪🇬 +20</span><input id="f-phone" placeholder="10xxxxxxxx" inputmode="numeric" maxlength="10" oninput="onlyDigits(this)"></div>
       <label>أب الاعتراف <span class="reqtag" id="rt-conf">بموافقة الأمين</span></label><div id="f-conf-wrap"></div>
       <label>العنوان <span class="reqtag" id="rt-addr">بموافقة الأمين</span></label><input id="f-addr" placeholder="المنطقة / الشارع">
       <label>الخادم المسؤول <span class="lock hidden" id="lk-serv">مقفول — بيتغير بطلب مسؤولية</span></label><select id="f-serv"></select>
@@ -1338,7 +1342,7 @@ function saveEvalEdit(){
 }
 function attPct(s){const e=evalStats(s,12);return e.pct}
 let attPeriod=12,attRangeOpen=false,backToProfile=null,profId=null,infoBack=null;
-let sheetReturn=null,evalScrollTop=0,srvId=null;
+let sheetReturn=null,evalScrollTop=0,srvId=null,srvNewSex='m',srvNewRole='servant';
 function periodChips(sel,fn,openFn){
   const isRange=(typeof sel!=='number');
   let h=PERIODS.map(p=>'<button class="'+(sel===p[0]?'on':'')+'" onclick="'+fn+'('+p[0]+')">'+p[1]+'</button>').join('');
@@ -2063,6 +2067,9 @@ function renderPublic(id){
 }
 function onlyArabic(el){el.value=el.value.replace(/[A-Za-z0-9]/g,'')}
 function onlyDigits(el){el.value=el.value.replace(/[^0-9]/g,'')}
+function phLocal(v){let d=(v||'').replace(/\D/g,'');if(d.indexOf('20')===0&&d.length>10)d=d.slice(2);if(d.charAt(0)==='0')d=d.slice(1);return d.slice(0,10)}
+function phStore(v){let d=(v||'').replace(/\D/g,'');if(d.indexOf('20')===0&&d.length>10)d=d.slice(2);if(d.charAt(0)==='0')d=d.slice(1);return d?('0'+d):''}
+function phOk(v){return /^01\d{9}$/.test(phStore(v))}
 function ccChanged(){
   const cc=$('pf-cc'),ph=$('pf-phone');
   if(!cc||!ph)return;
@@ -2291,28 +2298,39 @@ function servantStats(id){
 }
 function openAddServant(){
   if(!isAmeen()){toast('إضافة الخدام لأمين الخدمة بس');return}
+  srvNewSex='m';srvNewRole='servant';
   $('srv-list').insertAdjacentHTML('afterbegin',
-    '<div class="card" id="srv-add" style="margin-bottom:10px">'+
-    '<label style="display:block;font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:5px">اسم الخادم (ثلاثي بالعربي)</label>'+
-    '<input class="search" id="srv-new-name" placeholder="مثال: بيشوي رامي فؤاد" style="margin-bottom:8px">'+
-    '<label style="display:block;font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:5px">التليفون</label>'+
-    '<input class="search" id="srv-new-phone" placeholder="01xxxxxxxxx" dir="ltr" style="margin-bottom:8px">'+
-    '<label style="display:block;font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:5px">النوع</label>'+
-    '<select id="srv-new-sex" style="margin-bottom:8px"><option value="m">خادم (ولد)</option><option value="f">خادمة (بنت)</option></select>'+
-    '<label style="display:block;font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:5px">الدور</label>'+
-    '<select id="srv-new-role" style="margin-bottom:10px"><option value="servant">خادم</option><option value="ameen">أمين خدمة</option></select>'+
+    '<div class="card add-form" id="srv-add" style="margin-bottom:10px">'+
+    '<label>اسم الخادم (ثلاثي بالعربي)</label>'+
+    '<input id="srv-new-name" placeholder="مثال: بيشوي رامي فؤاد" oninput="onlyArabic(this)">'+
+    '<label>التليفون</label>'+
+    '<div class="phone-row"><span class="cc-fixed">🇪🇬 +20</span><input id="srv-new-phone" placeholder="10xxxxxxxx" inputmode="numeric" maxlength="10" oninput="onlyDigits(this)"></div>'+
+    '<label>النوع</label>'+
+    '<div class="seg2">'+
+      '<button type="button" class="segbtn on" id="svx-m" onclick="svPick(\'sex\',\'m\')">خادم (ولد)</button>'+
+      '<button type="button" class="segbtn" id="svx-f" onclick="svPick(\'sex\',\'f\')">خادمة (بنت)</button></div>'+
+    '<label>الدور</label>'+
+    '<div class="seg2" style="margin-bottom:12px">'+
+      '<button type="button" class="segbtn on" id="svr-servant" onclick="svPick(\'role\',\'servant\')">خادم</button>'+
+      '<button type="button" class="segbtn" id="svr-ameen" onclick="svPick(\'role\',\'ameen\')">أمين خدمة</button></div>'+
     '<div style="display:flex;gap:8px"><button class="btn gold" style="flex:1" onclick="saveServant()">حفظ الخادم</button>'+
     '<button class="btn ghost" onclick="renderServants()">إلغاء</button></div></div>');
+  emoji();
   const n=$('srv-new-name');if(n)n.focus();
+}
+function svPick(k,v){
+  if(k==='sex'){srvNewSex=v;const a=$('svx-m'),b=$('svx-f');if(a)a.classList.toggle('on',v==='m');if(b)b.classList.toggle('on',v==='f');}
+  else{srvNewRole=v;const a=$('svr-servant'),b=$('svr-ameen');if(a)a.classList.toggle('on',v==='servant');if(b)b.classList.toggle('on',v==='ameen');}
 }
 function saveServant(){
   if(!isAmeen())return;
   const name=(($('srv-new-name')||{}).value||'').trim();
-  const phone=(($('srv-new-phone')||{}).value||'').replace(/[^0-9]/g,'');
-  const sex=(($('srv-new-sex')||{}).value||'m');
-  const role=(($('srv-new-role')||{}).value||'servant');
+  const raw=(($('srv-new-phone')||{}).value||'');
+  const phone=phStore(raw);
+  const sex=srvNewSex;
+  const role=srvNewRole;
   if(!arNameOk(name)){toast('الاسم بالحروف العربية بس، وثلاثي');return}
-  if(!phoneOk('20',phone)){toast('رقم الموبايل المصري لازم ١١ رقم ويبدأ بـ ٠١');return}
+  if(!phOk(raw)){toast('رقم الموبايل لازم ١٠ أرقام بعد 0 — مثال 1012345678');return}
   const id='s'+(SERVANTS.reduce((m,x)=>Math.max(m,parseInt(String(x.id).replace(/\D/g,''))||0),0)+1);
   SERVANTS.push({id:id,name:name,role:role,sex:sex,phone:phone,photo:null,since:'خادم جديد'});
   renderServants();fillServFilter();renderStudents();renderHome();toast('اتضاف '+name+' ✅');
@@ -2469,7 +2487,7 @@ function openEdit(id){
   $('form-title').textContent='تعديل بيانات '+s.name.split(' ')[0];
   $('f-name').value=s.name;$('f-cls').selectedIndex=s.cls;
   $('f-uni').value=s.uni||'';$('f-major').value=s.major||'';
-  $('f-phone').value=s.phone;$('f-conf-wrap').innerHTML=confSelectHTML('f-conf',s.conf);$('f-addr').value=s.addr;
+  $('f-phone').value=phLocal(s.phone);$('f-conf-wrap').innerHTML=confSelectHTML('f-conf',s.conf);$('f-addr').value=s.addr;
   fillServSelect(s.serv);
   setPhotoPreview();lockFields(!isAmeen());
   $('f-save').textContent='حفظ التعديلات';
@@ -2479,8 +2497,9 @@ function closeAdd(){$('add-modal').classList.add('hidden')}
 function saveStudent(){
   const name=$('f-name').value.trim();
   if(!name){toast('اكتب اسم المخدوم الأول');return}
+  if(($('f-phone').value||'').replace(/\D/g,'')&&!phOk($('f-phone').value)){toast('رقم الموبايل لازم ١٠ أرقام بعد 0 — مثال 1012345678');return}
   const data={name:name,cls:$('f-cls').selectedIndex,uni:$('f-uni').value.trim(),major:$('f-major').value.trim(),
-    phone:$('f-phone').value.trim()||'—',conf:confRead('f-conf'),addr:$('f-addr').value.trim()||'—',
+    phone:phStore($('f-phone').value)||'—',conf:confRead('f-conf'),addr:$('f-addr').value.trim()||'—',
     serv:$('f-serv').value};
   if(editId&&!isAmeen()){
     const s=STUDENTS.find(x=>x.id===editId);
