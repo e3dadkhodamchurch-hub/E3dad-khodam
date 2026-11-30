@@ -30,6 +30,22 @@ header.top h1{font-size:19px;font-weight:900}
 header.top .sub{font-size:11.5px;color:var(--gold-l)}
 .role-badge{margin-inline-start:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:5px 12px;border-radius:20px;font-size:12px;font-weight:700}
 .bell{position:relative;margin-inline-start:auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;width:36px;height:36px;border-radius:50%;font-size:16px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
+/* edit-request states */
+.reqtag{display:inline-block;font-size:10px;font-weight:900;border-radius:20px;padding:1.5px 7px;margin-inline-start:6px;background:#eef1ff;color:#3b3f8f;border:1px solid #ccd3f7;vertical-align:middle}
+.reqtag.now{background:#e8f7ee;color:#1c6b3f;border-color:#bfe6cd}
+.pend{display:inline-block;font-size:10px;font-weight:900;border-radius:20px;padding:2px 7px;margin-inline-start:6px;background:#fff6e0;color:#7a5b12;border:1px solid #e8cf8f;vertical-align:middle;white-space:nowrap}
+.newv{display:block;font-size:11.5px;font-weight:800;color:#7a5b12;margin-top:4px}
+.chg{display:block;font-size:11.5px;margin-top:6px;background:#faf7f2;border:1px solid #eee3d0;border-radius:10px;padding:7px 9px}
+.chg .o{display:block;margin-top:4px}
+.chg .nw{display:block;margin-top:2px}
+.chg b{font-size:11px;color:var(--muted);font-weight:900}
+.chg .vals{display:block}
+.chg .o{color:#9b3b3b;font-weight:700}
+.chg .o::before{content:"كان: ";display:inline-block;margin-inline-end:4px;color:var(--muted);font-weight:900}
+.chg .nw::before{content:"بقى: ";margin-inline-end:4px;color:var(--muted);font-weight:900}
+.chg .ar{color:var(--muted)}
+.chg .nw{color:#1c6b3f;font-weight:900}
+.pendbar{display:flex;align-items:center;gap:8px;background:#fff6e0;border:1px solid #e8cf8f;color:#7a5b12;border-radius:12px;padding:9px 11px;font-size:12px;font-weight:800;margin-bottom:12px}
 .bell .cnt{position:absolute;top:-4px;inset-inline-end:-4px;background:var(--gold);color:#3a1a12;font-size:10px;font-weight:900;border-radius:10px;padding:1px 5px;line-height:1.5}
 .notif{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:9px;text-align:right;width:100%;font-family:inherit;cursor:pointer}
 .notif .ic2{font-size:19px;flex:none}
@@ -368,15 +384,15 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
         <label for="f-photo">📷 صورة المخدوم</label>
         <input type="file" id="f-photo" accept="image/*" onchange="pickPhoto(this)">
       </div>
-      <label>الاسم بالكامل <span class="lock hidden" id="lk-name">أمين الخدمة فقط</span></label><input id="f-name" placeholder="مثال: مينا أشرف فؤاد" oninput="onlyArabic(this)">
-      <label>الصف / الفصل <span class="lock hidden" id="lk-cls">أمين الخدمة فقط</span></label><select id="f-cls"><option>الصف الأول الإعدادي</option><option>الصف الثاني الإعدادي</option><option>الصف الثالث الإعدادي</option><option>الصف الأول الثانوي</option><option>جامعي</option></select>
-      <label>الجامعة <span class="lock hidden" id="lk-uni">أمين الخدمة فقط</span></label><input id="f-uni" placeholder="مثال: جامعة عين شمس">
-      <label>الكلية / التخصص <span class="lock hidden" id="lk-major">أمين الخدمة فقط</span></label><input id="f-major" placeholder="مثال: هندسة — اتصالات">
-      <label>رقم التليفون</label><input id="f-phone" placeholder="01xxxxxxxxx" inputmode="tel">
-      <label>أب الاعتراف <span class="lock hidden" id="lk-conf">أمين الخدمة فقط</span></label><div id="f-conf-wrap"></div>
-      <label>العنوان</label><input id="f-addr" placeholder="المنطقة / الشارع">
-      <label>الخادم المسؤول <span class="lock hidden" id="lk-serv">أمين الخدمة فقط</span></label><select id="f-serv"></select>
-      <p style="font-size:11.5px;color:var(--muted);margin-top:12px">المتابعة الروحية (قداس، اعتراف، صلاة) بتتسجل من صفحة المخدوم.</p>
+      <label>الاسم بالكامل <span class="lock hidden" id="lk-name">مقفول — أمين الخدمة فقط</span></label><input id="f-name" placeholder="مثال: مينا أشرف فؤاد" oninput="onlyArabic(this)">
+      <label>الصف / الفصل <span class="reqtag" id="rt-cls">بموافقة الأمين</span></label><select id="f-cls"><option>الصف الأول الإعدادي</option><option>الصف الثاني الإعدادي</option><option>الصف الثالث الإعدادي</option><option>الصف الأول الثانوي</option><option>جامعي</option></select>
+      <label>الجامعة <span class="reqtag" id="rt-uni">بموافقة الأمين</span></label><input id="f-uni" placeholder="مثال: جامعة عين شمس">
+      <label>الكلية / التخصص <span class="reqtag" id="rt-major">بموافقة الأمين</span></label><input id="f-major" placeholder="مثال: هندسة — اتصالات">
+      <label>رقم التليفون <span class="reqtag now" id="rt-phone">يتعدل فورًا</span></label><input id="f-phone" placeholder="01xxxxxxxxx" inputmode="tel">
+      <label>أب الاعتراف <span class="reqtag" id="rt-conf">بموافقة الأمين</span></label><div id="f-conf-wrap"></div>
+      <label>العنوان <span class="reqtag" id="rt-addr">بموافقة الأمين</span></label><input id="f-addr" placeholder="المنطقة / الشارع">
+      <label>الخادم المسؤول <span class="lock hidden" id="lk-serv">مقفول — بيتغير بطلب مسؤولية</span></label><select id="f-serv"></select>
+      <p style="font-size:11.5px;color:var(--muted);margin-top:12px">التليفون بيتعدل فورًا. أي تعديل تاني بيروح لأمين الخدمة يوافق عليه قبل ما يتطبق. الاسم والخادم المسؤول مقفولين.</p>
       <button class="btn gold big" style="margin-top:16px" onclick="saveStudent()" id="f-save">حفظ</button>
     </div>
   </div>
@@ -471,7 +487,7 @@ let STUDENTS=[
  {id:'m09',name:'بيتر رافت سمير',cls:2,phone:'01233445577',conf:'أبونا روفائيل',addr:'شبرا الخيمة — شارع المطار',serv:'s1',att:82,uni:'',major:'',photo:null,minMass:'weekly',lastMass:dAgo(6),lastConf:dAgo(21),prayer7:[1,1,0,1,1,1,0],g1:40},
  {id:'m10',name:'مارينا عاطف رزق',cls:3,phone:'01099887766',conf:'أبونا مكسيموس عادل',addr:'الزاوية — شارع الجيش',serv:'s1',att:77,uni:'',major:'',photo:null,minMass:'weekly',lastMass:dAgo(10),lastConf:dAgo(40),prayer7:[1,0,0,1,0,1,1],g1:33}];
 const REQUESTS=[
- {id:'r1',type:'edit',stu:'m01',by:'s2',changes:{conf:'أبونا موسى هارون'},note:'اتنقل لأب اعتراف تاني من الشهر اللي فات',status:'pending',at:'امبارح ٩:٤٠ م'},
+ {id:'r1',type:'edit',stu:'m01',by:'s2',changes:{conf:'أبونا موسى هارون',major:'هندسة — مدني',addr:'شبرا — شارع خلوصي'},old:{conf:'أبونا روفائيل',major:'هندسة — اتصالات',addr:'شبرا — شارع ترعة عبدالصمد'},note:'اتنقل لأب اعتراف تاني، ودخل قسم مدني',status:'pending',at:'امبارح ٩:٤٠ م'},
  {id:'r3',type:'meet',date:'2026-12-11',by:'s4',changes:{status:'normal',l1:{type:'guest',topic:'الخدمة والمحبة',speaker:'أبونا بيشوي رزق'},l2:{type:'bible',topic:'لوقا ٨',speaker:''}},note:'أبونا بيشوي عايز يخدم المحاضرة الأولى الأسبوع ده',status:'pending',at:'النهاردة ٨:٢٠ م'},
  {id:'r2',type:'take',stu:'m09',by:'s3',changes:{},note:'عايز أكون مسؤول عنه من الشهر الجاي',status:'pending',at:'النهاردة ٧:١٥ م'}];
 [['m01',[1,1,1,0,1,1,1,1],'daily'],['m02',[1,1,1,1,1,1,1,1],'agpeya'],['m03',[1,0,0,1,0,0,1,0],'regular'],
@@ -871,6 +887,12 @@ function buildNotices(){
     if(st.n>=2)pushNotice(s.serv,'abs2',s.id,st.dates[1],'غاب تاني — '+s.name,'دي المرة التانية على التوالي. اتأكد إنه بخير واكتب السبب.');
     if(st.n>=3)pushNotice('ameen','abs3',s.id,st.dates[0],'غياب متكرر — '+s.name,'غاب '+st.n+' مرات على التوالي. الخادم المسؤول: '+servName(s.serv)+'.');
   });
+  REQUESTS.filter(r=>r.status==='pending'&&r.type==='edit').forEach(r=>{
+    const s=STUDENTS.find(x=>x.id===r.stu)||{name:''};
+    NOTICES.push({id:'n'+(++notifSeq),to:'ameen',kind:'editreq',stu:r.stu,req:r.id,date:dAgo(0),
+      title:'طلب تعديل بيانات — '+s.name,
+      desc:'من '+servName(r.by),read:false});
+  });
   NOTICES.sort((a,b)=>a.date<b.date?1:-1);
 }
 function noticesFor(){const who=isAmeen()?'ameen':me;return NOTICES.filter(n=>n.to===who)}
@@ -883,10 +905,21 @@ function openNotices(){
   const list=noticesFor();
   $('notices-content').innerHTML=
     '<div class="mhead" style="padding:22px"><button class="mclose" onclick="closeNotices()">✕</button><h3 style="font-size:18px">الإشعارات</h3>'+
-    '<div class="c">'+(isAmeen()?'متابعة غياب المخدومين':'متابعة مخدوميك')+'</div></div>'+
+    '<div class="c">'+(isAmeen()?'الغياب وطلبات تعديل البيانات':'متابعة مخدوميك')+'</div></div>'+
     '<div class="mbody">'+
     (list.length?list.map(n=>{
       const s=STUDENTS.find(x=>x.id===n.stu)||{name:''};
+      if(n.kind==='editreq'){
+        const r=REQUESTS.find(x=>x.id===n.req);
+        if(!r||r.status!=='pending')return '';
+        return '<div class="notif '+(n.read?'':'unread')+'" style="cursor:default;display:block">'+
+          '<span class="tt">📝 '+n.title+'</span>'+
+          '<span class="dd">من '+servName(r.by)+' · '+r.at+'</span>'+
+          Object.keys(r.changes).map(k=>'<span class="chg"><b>'+(EDIT_LBL[k]||k)+'</b><span class="vals"><span class="o">'+chgVal(k,(r.old||{})[k])+'</span><span class="nw">'+chgVal(k,r.changes[k])+'</span></span></span>').join('')+
+          (r.note?'<span class="dd">«'+r.note+'»</span>':'')+
+          '<span style="display:flex;gap:8px;margin-top:9px"><button class="btn gold" style="flex:1;padding:9px" onclick="notifApprove(\''+r.id+'\')">اعتماد التعديل</button>'+
+          '<button class="btn no" style="flex:1;padding:9px" onclick="notifReject(\''+r.id+'\')">رفض</button></span></div>';
+      }
       const ic=n.kind==='abs3'?'🚨':(n.kind==='abs2'?'⚠️':'📩');
       let desc=n.desc;
       if(n.kind==='abs3'&&s.id){const st=absStreak(s);desc='غاب '+st.n+' مرات على التوالي. الخادم المسؤول: '+servName(s.serv)+'. الأسباب: '+streakReasons(s,st)}
@@ -1288,6 +1321,13 @@ async function downloadEvalPDF(){
   node.remove();
 }
 
+const EDIT_LBL={cls:'الصف / الفصل',uni:'الجامعة',major:'الكلية / التخصص',conf:'أب الاعتراف',addr:'العنوان',phone:'التليفون',name:'الاسم',serv:'الخادم المسؤول'};
+function pendEdit(stu){return REQUESTS.find(r=>r.type==='edit'&&r.stu===stu&&r.status==='pending')||null}
+function chgVal(k,v){return k==='cls'?(CLS[v]||v):(v||'—')}
+function pendTag(p,k){
+  if(!p||!p.changes||!(k in p.changes))return '';
+  return '<span class="pend">⏳ في انتظار موافقة الأمين</span><span class="newv">المقترح: '+chgVal(k,p.changes[k])+'</span>';
+}
 function openProfile(id){
   closeInfo();closeAdd();
   const s=STUDENTS.find(x=>x.id===id);if(!s)return;
@@ -1295,16 +1335,19 @@ function openProfile(id){
   const mg=gMass(s),cg=gConf(s),pg=gPrayer(s);
   const pc=(s.prayer7||[]).filter(Boolean).length;
   const md=lastMassDays(s),cd=daysSince(s.lastConf);
+  const pe=pendEdit(s.id);
   $('profile-content').innerHTML=
    '<div class="mhead"><button class="mclose" onclick="closeModal()">✕</button>'+
    avatarHTML(s,'background:'+avColor(s)+';border:3px solid var(--gold);width:84px;height:84px;font-size:30px;margin:0 auto 10px')+
-   '<h3>'+s.name+'</h3><div class="c">'+CLS[s.cls]+'</div></div>'+
+   '<h3>'+s.name+'</h3><div class="c">'+CLS[s.cls]+pendTag(pe,'cls')+'</div></div>'+
    '<div class="mbody">'+
+   (pe&&isAmeen()?'<div class="pendbar">⏳ فيه طلب تعديل من '+servName(pe.by)+' مستني موافقتك — من الإشعارات أو من «طلبات من الخدام» في الرئيسية.</div>':'')+
+   (pe&&!isAmeen()?'<div class="pendbar">⏳ طلب تعديل البيانات اتبعت لأمين الخدمة — بيتطبق بعد موافقته.</div>':'')+
    '<div class="kv"><span class="k">📞 التليفون</span><a class="v" href="tel:'+s.phone+'" style="direction:ltr">'+s.phone+'</a></div>'+
-   '<div class="kv"><span class="k">🎓 الجامعة</span><span class="v">'+(s.uni||'—')+'</span></div>'+
-   '<div class="kv"><span class="k">📚 الكلية / التخصص</span><span class="v">'+(s.major||'—')+'</span></div>'+
-   '<div class="kv"><span class="k">✝️ أب الاعتراف</span><span class="v">'+s.conf+'</span></div>'+
-   '<div class="kv"><span class="k">📍 العنوان</span><span class="v">'+s.addr+'</span></div>'+
+   '<div class="kv"><span class="k">🎓 الجامعة</span><span class="v">'+(s.uni||'—')+pendTag(pe,'uni')+'</span></div>'+
+   '<div class="kv"><span class="k">📚 الكلية / التخصص</span><span class="v">'+(s.major||'—')+pendTag(pe,'major')+'</span></div>'+
+   '<div class="kv"><span class="k">✝️ أب الاعتراف</span><span class="v">'+s.conf+pendTag(pe,'conf')+'</span></div>'+
+   '<div class="kv"><span class="k">📍 العنوان</span><span class="v">'+s.addr+pendTag(pe,'addr')+'</span></div>'+
    '<div class="kv"><span class="k">🙋 الخادم المسؤول</span><span class="v">'+servName(s.serv)+'</span></div>'+
    '<b style="font-size:14px;display:block;margin:16px 0 0">الحضور والتقييم</b>'+
    '<div class="spirit" style="grid-template-columns:1fr 1fr">'+
@@ -1321,7 +1364,7 @@ function openProfile(id){
    '<div class="kv"><span class="k">الدرجة</span><span class="v">'+(s.g1!=null?s.g1+' / 50':'لم يُعقد بعد')+'</span></div>'+
    '<div class="mrow">'+
    (canEdit(s)?'<button class="btn" onclick="openEdit(\''+s.id+'\')">✏️ تعديل البيانات</button>':'')+
-   (!isAmeen()?'<button class="btn ghost" onclick="openReq(\'edit\',\''+s.id+'\')">📨 طلب تعديل بيانات مقفولة</button>':'')+
+   (!isAmeen()?'<button class="btn ghost" onclick="openReq(\'edit\',\''+s.id+'\')">📨 طلب تغيير الاسم / المسؤول</button>':'')+
    '</div>'+
    '<div class="qr-box">'+qr.createImgTag(4,8)+'<div class="cap">كود حضور المخدوم — الخادم يمسحه لتسجيل الحضور</div>'+
    '<button class="btn gold" style="margin-top:12px" onclick="markPresent(\''+s.id+'\')">تسجيل حضوره النهاردة</button></div>'+
@@ -1883,11 +1926,10 @@ function fillServSelect(v){
   $('f-serv').value=v;
 }
 function lockFields(lock){
-  ['name','cls','uni','major','conf','serv'].forEach(k=>{
+  ['name','serv'].forEach(k=>{
     const el=$('f-'+k);if(el)el.disabled=lock;
     const lk=$('lk-'+k);if(lk)lk.classList.toggle('hidden',!lock);
   });
-  ['f-conf','f-conf-other'].forEach(id=>{const el=$(id);if(el)el.disabled=lock});
 }
 function setPhotoPreview(){$('f-pv').innerHTML=pendingPhoto?'<img src="'+pendingPhoto+'" alt="">':'📷'}
 function pickPhoto(inp){
@@ -1927,6 +1969,25 @@ function saveStudent(){
   const data={name:name,cls:$('f-cls').selectedIndex,uni:$('f-uni').value.trim(),major:$('f-major').value.trim(),
     phone:$('f-phone').value.trim()||'—',conf:confRead('f-conf'),addr:$('f-addr').value.trim()||'—',
     serv:$('f-serv').value};
+  if(editId&&!isAmeen()){
+    const s=STUDENTS.find(x=>x.id===editId);
+    const ch={},old={};
+    ['cls','uni','major','conf','addr'].forEach(k=>{
+      if(String(data[k])!==String(s[k])){ch[k]=data[k];old[k]=s[k]}
+    });
+    const phoneChanged=data.phone!==s.phone;
+    if(phoneChanged)s.phone=data.phone;
+    if((pendingPhoto||null)!==(s.photo||null))s.photo=pendingPhoto;
+    if(Object.keys(ch).length){
+      REQUESTS.unshift({id:'r'+Date.now().toString(36),type:'edit',stu:s.id,by:me,changes:ch,old:old,status:'pending',
+        at:'النهاردة '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})});
+    }
+    closeAdd();renderHome();renderStudents();renderAtt();
+    if(!$('profile-modal').classList.contains('hidden'))openProfile(editId);
+    if(Object.keys(ch).length)toast(phoneChanged?'التليفون اتحدّث ✅ والباقي رايح للأمين 📨':'طلب التعديل اتبعت لأمين الخدمة 📨');
+    else toast(phoneChanged?'التليفون اتحدّث ✅':'مفيش تعديلات');
+    return;
+  }
   if(editId){
     const s=STUDENTS.find(x=>x.id===editId);
     Object.assign(s,data,{photo:pendingPhoto});
@@ -1956,11 +2017,10 @@ function openReq(type,id){
       '<label>العنوان</label><input id="r-addr" placeholder="المنطقة / الشارع">';
   }else{
     h='<p style="font-size:14px;font-weight:800;margin-bottom:2px">'+s.name+'</p>'+
-      '<label>أب الاعتراف المقترح</label><div id="r-conf-wrap">'+confSelectHTML('r-conf',s.conf)+'</div>'+
-      '<label>الاسم المقترح</label><input id="r-name" value="'+s.name+'">'+
+      '<label>الاسم المقترح</label><input id="r-name" value="'+s.name+'" oninput="onlyArabic(this)">'+
       '<label>الخادم المسؤول المقترح</label><select id="r-serv">'+SERVANTS.map(x=>'<option value="'+x.id+'"'+(x.id===s.serv?' selected':'')+'>'+x.name+'</option>').join('')+'</select>';
   }
-  const hint=$('req-hint');if(hint)hint.textContent='الطلب بيروح لأمين الخدمة وهو اللي يعتمده. الخادم يقدر يعدّل التليفون والعنوان بنفسه على طول.';
+  const hint=$('req-hint');if(hint)hint.textContent='الاسم والخادم المسؤول بس هما اللي محتاجين طلب. باقي البيانات عدّلها من «تعديل البيانات» والتغيير يروح للأمين لوحده.';
   $('req-fields').innerHTML=h;$('r-note').value='';$('r-note').placeholder='سبب التعديل…';
   $('req-modal').classList.remove('hidden');
 }
@@ -2031,7 +2091,6 @@ function sendReq(){
     c.phone=g('r-phone')||'—';c.conf=confRead('r-conf');c.addr=g('r-addr')||'—';c.serv=me;
   }else{
     const s=STUDENTS.find(x=>x.id===reqCtx.stu);
-    const rc=confRead('r-conf');if(rc&&rc!=='—'&&rc!==s.conf)c.conf=rc;
     if(g('r-name')&&g('r-name')!==s.name)c.name=g('r-name');
     const sv=g('r-serv');if(sv&&sv!==s.serv)c.serv=sv;
     if(!Object.keys(c).length){toast('مفيش تعديل اتبعت');return}
@@ -2056,7 +2115,7 @@ function renderRequests(){
     else if(r.type==='syllabus'){t='موضوع جديد في '+r.changes.subj;d='من '+servName(r.by)+' — «'+r.changes.topic+'»'}
     else if(r.type==='add'){t='إضافة مخدوم: '+(r.changes.name||'');d='من '+servName(r.by)+' — '+CLS[r.changes.cls||0]+(r.changes.uni?' — '+r.changes.uni:'')}
     else{const s=STUDENTS.find(x=>x.id===r.stu)||{name:''};t='تعديل بيانات: '+s.name;
-      d='من '+servName(r.by)+' — '+Object.keys(r.changes).map(k=>k==='conf'?'أب الاعتراف':k==='name'?'الاسم':k==='serv'?'الخادم المسؤول':k).join('، ')}
+      d='من '+servName(r.by)+Object.keys(r.changes).map(k=>'<div class="chg"><b>'+(EDIT_LBL[k]||k)+'</b><span class="vals"><span class="o">'+chgVal(k,(r.old||{})[k])+'</span><span class="nw">'+chgVal(k,r.changes[k])+'</span></span></div>').join('')}
     return '<div class="req"><div class="t">'+t+'</div><div class="d">'+d+(r.note?'<br>«'+r.note+'»':'')+'<br><span style="font-size:11px">'+r.at+'</span></div>'+
      '<div class="a"><button class="btn gold" onclick="applyReq(\''+r.id+'\')">اعتماد</button><button class="btn no" onclick="rejectReq(\''+r.id+'\')">رفض</button></div></div>';
   }).join('');
@@ -2086,12 +2145,15 @@ function applyReq(id){
   }
   r.status='approved';
   renderHome();renderStudents();renderAtt();
+  if(!$('profile-modal').classList.contains('hidden'))openProfile(r.stu);
   toast('اتعتمد الطلب ✅');
 }
 function rejectReq(id){
   const r=REQUESTS.find(x=>x.id===id);if(r)r.status='rejected';
-  renderHome();toast('اترفض الطلب');
+  renderHome();renderRequests();toast('اترفض الطلب');
 }
+function notifApprove(id){applyReq(id);renderRequests();openNotices();}
+function notifReject(id){rejectReq(id);openNotices();}
 if(!route()){emoji()}
 </script>
 </body>
