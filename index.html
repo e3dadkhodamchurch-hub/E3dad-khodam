@@ -561,7 +561,7 @@ function SESS(date){return SESSIONS.find(x=>x.date===date)}
  ['2026-12-11','normal','bible','لوقا ٧','','bible','لوقا ٨'],
  ['2026-12-18','normal','guest','الخدمة والمحبة','أبونا روفائيل','bible','لوقا ٩']]
  .forEach(r=>{const x=SESS(r[0]);if(!x)return;x.status=r[1];x.l1={type:r[2],topic:r[3],speaker:r[4]};x.l2={type:r[5],topic:r[6],speaker:''}});
-const ST_LBL={normal:'عادي',single:'محاضرة واحدة',cancelled:'ملغي'};
+const ST_LBL={normal:'محاضرتين',single:'محاضرة واحدة',cancelled:'ملغي'};
 const TYPES_SHORT={guest:'ضيف',bible:'كتاب',discuss:'مناقشة',none:'—'};
 const ST_CLS={normal:'ok',single:'warn',cancelled:'warn'};
 const ACTS={
@@ -2002,7 +2002,7 @@ function openSession(date){
   $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button><h3>اجتماع '+dateLbl(s.date)+'</h3>'+
     '<div class="c">'+new Date(s.date+'T00:00:00').toLocaleDateString('ar-EG',{weekday:'long'})+'</div></div>'+
     '<div class="mbody add-form">'+
-    '<label>حالة الاجتماع</label><select id="c-status"><option value="normal"'+(s.status==='normal'?' selected':'')+'>عادي — محاضرتان</option><option value="single"'+(s.status==='single'?' selected':'')+'>محاضرة واحدة</option><option value="cancelled"'+(s.status==='cancelled'?' selected':'')+'>ملغي (أجازة)</option></select>'+
+    '<label>حالة الاجتماع</label><select id="c-status"><option value="normal"'+(s.status==='normal'?' selected':'')+'>محاضرتين</option><option value="single"'+(s.status==='single'?' selected':'')+'>محاضرة واحدة</option><option value="cancelled"'+(s.status==='cancelled'?' selected':'')+'>ملغي (أجازة)</option></select>'+
     '<b style="display:block;margin:16px 0 2px;font-size:14px">المحاضرة الأولى</b>'+
     '<label>النوع</label><select id="c-l1t">'+typeOpts(s.l1.type)+'</select>'+
     '<label>الموضوع</label><input id="c-l1top" value="'+escq(s.l1.topic)+'" placeholder="مثال: الالتزام في الخدمة">'+
@@ -2588,7 +2588,7 @@ function openMeetReq(date){
   $('req-title').textContent='طلب تعديل اجتماع '+dateLbl(date);
   const hint=$('req-hint');if(hint)hint.textContent='اكتب التعديل اللي عايزه في الاجتماع، والطلب بيروح لأمين الخدمة وهو اللي يعتمده.';
   $('req-fields').innerHTML=
-    '<label>حالة الاجتماع</label><select id="m-status"><option value="normal"'+(s.status==='normal'?' selected':'')+'>عادي — محاضرتان</option><option value="single"'+(s.status==='single'?' selected':'')+'>محاضرة واحدة</option><option value="cancelled"'+(s.status==='cancelled'?' selected':'')+'>ملغي (أجازة)</option></select>'+
+    '<label>حالة الاجتماع</label><select id="m-status"><option value="normal"'+(s.status==='normal'?' selected':'')+'>محاضرتين</option><option value="single"'+(s.status==='single'?' selected':'')+'>محاضرة واحدة</option><option value="cancelled"'+(s.status==='cancelled'?' selected':'')+'>ملغي (أجازة)</option></select>'+
     '<b style="display:block;margin:14px 0 2px;font-size:14px">المحاضرة الأولى</b>'+
     '<label>النوع</label><select id="m-l1t">'+typeOpts(s.l1.type)+'</select>'+
     '<label>الموضوع</label><input id="m-l1top" value="'+escq(s.l1.topic)+'" placeholder="مثال: الالتزام في الخدمة">'+
