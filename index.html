@@ -1931,7 +1931,7 @@ function renderToday(){
   $('home-today').innerHTML='<div class="card day-card" style="margin-bottom:14px">'+
     '<div class="dc-h"><b>اجتماع الجمعة — '+dateLbl(s.date)+'</b><span class="pill '+ST_CLS[s.status]+'">'+ST_LBL[s.status]+'</span></div>'+
     (s.status==='cancelled'?'<div class="dc-row">الاجتماع ملغي الأسبوع ده (أجازة).</div>':
-      '<div class="dc-row"><span class="tag">المحاضرة الأولى</span>'+lecLine(s.l1)+'</div>'+
+      '<div class="dc-row"><span class="tag">'+(s.status==='single'?'محاضرة واحدة':'المحاضرة الأولى')+'</span>'+lecLine(s.l1)+'</div>'+
       (s.status==='single'?'':'<div class="dc-row"><span class="tag">المحاضرة التانية</span>'+lecLine(s.l2)+'</div>'))+
     (isAmeen()?'<button class="btn ghost" style="padding:8px 14px;font-size:12.5px;margin-top:11px" onclick="openSession(\''+s.date+'\')">تعديل الاجتماع</button>':'')+
     '</div>';
