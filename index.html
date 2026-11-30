@@ -766,6 +766,14 @@ const GWORDS={mass:{'أ':'منتظم','ب':'مقبول','ج':'محتاج متا�
               conf:{'أ':'منتظم','ب':'كويس','ج':'متأخر','د':'محتاج متابعة'},
               pray:{'أ':'منتظم','ب':'كويس','ج':'غير منتظم','د':'محتاج متابعة'}};
 function gLbl(k,l){return (GWORDS[k]||{})[l]||l}
+const GNUM={'أ':5,'ب':4,'ج':3,'د':2};
+function gScore(kind,s){
+  if(kind==='conf'&&!s.lastConf)return 1;
+  if(kind==='pray'&&(!s.prayerMode||s.prayerMode==='none'))return 1;
+  if(kind==='mass'&&massCount(s)===0)return 1;
+  const g=kind==='mass'?gMass(s):kind==='conf'?gConf(s):gPrayer(s);
+  return GNUM[g[0]]||1;
+}
 function gMass(s){const c=massCount(s);return c>=7?['أ','g-a']:c>=5?['ب','g-b']:c>=3?['ج','g-c']:['د','g-d']}
 function gConf(s){const d=daysSince(s.lastConf);return d<=30?['أ','g-a']:d<=45?['ب','g-b']:d<=60?['ج','g-c']:['د','g-d']}
 function gPrayer(s){const m=s.prayerMode||'none';return m==='daily'||m==='agpeya'?['أ','g-a']:m==='free'?['ب','g-b']:m==='regular'?['ج','g-c']:['د','g-d']}
@@ -1455,15 +1463,15 @@ function renderEval(){
         '</div>';
     })()+
     '<b style="font-size:14px;display:block;margin:0 0 8px">ملخص التقييم</b>'+
-    row('⛪','القداس',EVAL_LBL('mass',ev.mass)+' <span style="color:var(--maroon);font-size:11.5px">· سجّل ›</span>','',"openSpiritFromEval('"+s.id+"','mass')")+
+    row('⛪','القداس','<span class="grade '+gMass(s)[1]+'">'+gScore('mass',s)+' من ٥</span> <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>','',"openSpiritFromEval('"+s.id+"','mass')")+
     row('🕯️','قداس الخدام',EVAL_LBL('servMass',ev.servMass))+
     row('📖','درس الكتاب',EVAL_LBL('bible',ev.bible))+
     row('📕','القراءة الشخصية',EVAL_LBL('read',ev.read),
       'بيفهم اللي بيقراه: '+EVAL_LBL('understand',ev.understand)+(ev.readingNow?'<br>بيقرا دلوقتي: '+ev.readingNow:''))+
     row('📚','القراءات اللي بنبعتهاله',EVAL_LBL('readings',ev.readings),'بيقراها: '+EVAL_LBL('readFreq',ev.readFreq))+
     row('🤝','الخدمات والخلوات',actSummary(s.id)+' <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>','',"openFromEval();openStuActs('"+s.id+"')")+
-    row('🙏','الصلاة',EVAL_LBL('prayerFreq',ev.prayerFreq)+' <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>','النوع: '+EVAL_LBL('prayerType',ev.prayerType)+' — اضغط للتسجيل',"openSpiritFromEval('"+s.id+"','pray')")+
-    row('🕊️','الاعتراف',EVAL_LBL('confFreq',ev.confFreq)+' <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>',(ev.confLast?('آخر اعتراف: '+fmtDate(ev.confLast)):'آخر اعتراف: مش متسجل')+' — اضغط للتسجيل',"openSpiritFromEval('"+s.id+"','conf')")+
+    row('🙏','الصلاة','<span class="grade '+gPrayer(s)[1]+'">'+gScore('pray',s)+' من ٥</span> <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>','',"openSpiritFromEval('"+s.id+"','pray')")+
+    row('🕊️','الاعتراف','<span class="grade '+gConf(s)[1]+'">'+gScore('conf',s)+' من ٥</span> <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>',(ev.confLast?('آخر اعتراف: '+fmtDate(ev.confLast)):'آخر اعتراف: مش متسجل'),"openSpiritFromEval('"+s.id+"','conf')")+
     row('🎓','امتحان الترم الأول',(s.g1!=null?'<span dir="ltr">'+examTotal(s,1)+' / 100</span>':'لم يُعقد بعد')+' <span style="color:var(--maroon);font-size:12px">· تفصيل المواد ›</span>','',"openFromEval();openExamSheet('"+s.id+"',1)")+
     '<div class="pchips" style="margin:18px 0 6px">'+periodChips(evalPeriod,'setEvalPeriod','toggleEvalRange')+'</div>'+
     (evalRangeOpen?rangePanel(evalPeriod,'eval','applyEvalRange'):'')+
@@ -2388,7 +2396,7 @@ function openServant(id){
       '<select onchange="moveStu(\''+x.id+'\',this.value)" style="font-size:11px;padding:6px;max-width:104px;border-radius:10px;border:1px solid var(--line);font-family:inherit">'+
       '<option value="">بدون خادم</option>'+SERVANTS.map(sv=>'<option value="'+sv.id+'"'+(sv.id===id?' selected':'')+'>'+sv.name+'</option>').join('')+'</select>'+
       '<button class="chk" title="شيله من الخادم" onclick="unassignStu(\''+x.id+'\')" style="font-size:13px">✕</button></div>'):'';
-    return '<div class="stu-row">'+avatarHTML(x)+'<div><div class="nm">'+x.name+'</div><div class="mt">حضور '+x.att+'٪ — قداس '+gLbl('mass',gMass(x)[0])+' · اعتراف '+gLbl('conf',gConf(x)[0])+' · صلاة '+gLbl('pray',gPrayer(x)[0])+'</div></div>'+
+    return '<div class="stu-row">'+avatarHTML(x)+'<div><div class="nm">'+x.name+'</div><div class="mt">حضور '+x.att+'٪ — قداس '+gScore('mass',x)+' · اعتراف '+gScore('conf',x)+' · صلاة '+gScore('pray',x)+'</div></div>'+
       (mgr||'<span class="grade '+g[1]+'" style="margin-inline-start:auto">'+g[0]+'</span>')+'</div>';
   }).join('')||'<p class="empty">مفيش مخدومين مسؤول عنهم</p>';
   $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button>'+
