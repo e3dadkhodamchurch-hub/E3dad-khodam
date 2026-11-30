@@ -565,8 +565,14 @@ const ACTS={
  conf:[{id:'a6',ic:'🎤',bg:'#e8ecf7',n:'مؤتمر الخدام الإقليمي',d:'أنبا رويس — أسبوع كامل في الصيف',date:'يوليو',fee:900,bookings:[{stu:'m02',paid:true}]},
        {id:'a7',ic:'🙏',bg:'#e3f3ea',n:'مؤتمر الاحتفال بالعذراء',d:'٣ أيام — أغسطس، الكنيسة الأم',date:'أغسطس',fee:200,bookings:[]}]};
 const allActs=()=>ACTS.services.concat(ACTS.retreats,ACTS.conf);
+const stuSvcList=sid=>ACTS.services.filter(a=>a.bookings.some(b=>b.stu===sid)).map(a=>a.n);
+const stuRetList=sid=>ACTS.retreats.concat(ACTS.conf).filter(a=>a.bookings.some(b=>b.stu===sid)).map(a=>a.n);
+const PRIV={m09:'حالة خاصة — بيمر بظروف في البيت، محتاج متابعة هادية من غير ضغط.',
+            m01:'بيتأخر عن الاجتماع بسبب الشغل يوم الجمعة — اتكلمت معاه.'};
+const canSeePriv=s=>isAmeen()||s.serv===me;
 const findAct=id=>allActs().find(a=>a.id===id);
 allActs().forEach(a=>{if(a.form===undefined)a.form=null});
+[['a1','m01'],['a1','m09'],['a2','m02'],['a2','m10'],['a3','m03'],['a3','m04']].forEach(function(r){const a=findAct(r[0]);if(a&&!a.bookings.some(b=>b.stu===r[1]))a.bookings.push({stu:r[1],paid:false})});
 [['a1',20,false],['a4',20,true],['a6',50,true]].forEach(r=>{const a=findAct(r[0]);if(a)a.form={open:true,capacity:r[1],paid:r[2],gender:'m'}});
 const GSCORE={'أ':100,'ب':80,'ج':60,'د':30};
 let role=null, me=null, curTerm=1, scanStream=null, scanTimer=null, editId=null, reqCtx=null, pendingPhoto=null;
@@ -1050,7 +1056,7 @@ const EVAL_OPTS={
 const EVAL_LBL=(k,v)=>{const o=(EVAL_OPTS[k]||[]).find(x=>x[0]===v);return o?o[1]:'—'};
 const EVAL_ITEMS=[['mass','القداس'],['servMass','قداس الخدام'],['bible','درس الكتاب'],['read','القراءة الشخصية'],
  ['understand','فهم اللي بيقراه'],['readings','القراءات اللي بنبعتهاله'],['readFreq','بيقرواها كل قد إيه'],
- ['services','الخدمات'],['prayerType','نوع الصلاة'],['prayerFreq','الصلاة'],['confFreq','الاعتراف'],['retreats','الخلوات والمؤتمرات']];
+ ['prayerType','نوع الصلاة'],['prayerFreq','الصلاة'],['confFreq','الاعتراف']];
 function evDiff(cur,prev){
   if(!prev)return [];
   const out=[];
@@ -1145,7 +1151,12 @@ function openEvalEdit(){
     sel('prayerType','🙏 نوع الصلاة')+sel('prayerFreq','🙏 بيصلي قد إيه؟')+
     '<label>🕊️ آخر اعتراف</label><input type="date" id="ev-confLast" value="'+(ev.confLast||'')+'">'+
     sel('confFreq','🕊️ بيعترف كل قد إيه؟')+
-    sel('services','🤝 الخدمات')+sel('retreats','✈️ الخلوات والمؤتمرات')+
+    '<div class="card" style="padding:12px;margin:6px 0 12px;background:#fffdf5;border-color:#e4d3a8">'+
+    '<div style="font-size:12px;font-weight:900;color:var(--maroon);margin-bottom:6px">بيتجاب لوحده من بيانات الخدمة</div>'+
+    '<div style="font-size:12px;line-height:1.9;color:#5c5147">🤝 <b>الخدمات:</b> '+(stuSvcList(s.id).join('، ')||'مش مسجل في خدمة')+
+    '<br>✈️ <b>الخلوات والمؤتمرات:</b> '+(stuRetList(s.id).join('، ')||'مش مسجل في خلوة أو مؤتمر')+'</div>'+
+    '<div style="font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.7">الخدمات من تسجيل الخدمات في الأنشطة، والخلوات والمؤتمرات من تسجيل الأنشطة.</div></div>'+
+
     '<label>ملاحظة المتابعة</label><input id="ev-note" placeholder="مثال: اتكلمنا في التليفون…">'+
     '<button class="btn gold big" style="margin-top:16px" onclick="saveEvalEdit()">حفظ التقييم</button>'+
     '</div>';
@@ -1155,7 +1166,7 @@ function closeEvalEdit(){$('eval-modal').classList.add('hidden')}
 function saveEvalEdit(){
   const s=STUDENTS.find(x=>x.id===evalStu);if(!s)return;
   const ev=evalOf(s);
-  ['mass','servMass','bible','read','understand','readings','readFreq','services','prayerType','prayerFreq','confFreq','retreats'].forEach(k=>{
+  ['mass','servMass','bible','read','understand','readings','readFreq','prayerType','prayerFreq','confFreq'].forEach(k=>{
     const el=$('ev-'+k);if(el)ev[k]=el.value;
   });
   ev.readingNow=($('ev-readingNow').value||'').trim();
@@ -1266,10 +1277,10 @@ function renderEval(){
     row('📕','القراءة الشخصية',EVAL_LBL('read',ev.read),
       'بيفهم اللي بيقراه: '+EVAL_LBL('understand',ev.understand)+(ev.readingNow?'<br>بيقرا دلوقتي: '+ev.readingNow:''))+
     row('📚','القراءات اللي بنبعتهاله',EVAL_LBL('readings',ev.readings),'بيقراها: '+EVAL_LBL('readFreq',ev.readFreq))+
-    row('🤝','الخدمات',EVAL_LBL('services',ev.services))+
+    row('🤝','الخدمات',(stuSvcList(s.id).join('، ')||'مش مسجل في خدمة'),'من تسجيل الخدمات في الأنشطة')+
     row('🙏','الصلاة',EVAL_LBL('prayerFreq',ev.prayerFreq)+' <span style="color:var(--maroon);font-size:11.5px">· سجّل ›</span>','النوع: '+EVAL_LBL('prayerType',ev.prayerType)+' — اضغط للتسجيل',"openSpiritFromEval('"+s.id+"','pray')")+
     row('🕊️','الاعتراف',EVAL_LBL('confFreq',ev.confFreq)+' <span style="color:var(--maroon);font-size:11.5px">· سجّل ›</span>',(ev.confLast?('آخر اعتراف: '+fmtDate(ev.confLast)):'آخر اعتراف: مش متسجل')+' — اضغط للتسجيل',"openSpiritFromEval('"+s.id+"','conf')")+
-    row('✈️','الخلوات والمؤتمرات',EVAL_LBL('retreats',ev.retreats),e.acts.length?('حضر في الفترة: '+e.acts.join('، ')):'')+
+    row('✈️','الخلوات والمؤتمرات',(stuRetList(s.id).join('، ')||'مش مسجل في خلوة أو مؤتمر'),e.acts.length?('حضر في الفترة: '+e.acts.join('، ')):'من تسجيل الأنشطة')+
     row('🎓','امتحان الترم الأول',(s.g1!=null?'<span dir="ltr">'+examTotal(s,1)+' / 100</span>':'لم يُعقد بعد')+' <span style="color:var(--maroon);font-size:12px">· تفصيل المواد ›</span>','',"openExamSheet('"+s.id+"',1)")+
     '<div class="pchips" style="margin:18px 0 6px">'+periodChips(evalPeriod,'setEvalPeriod','toggleEvalRange')+'</div>'+
     (evalRangeOpen?rangePanel(evalPeriod,'eval','applyEvalRange'):'')+
@@ -1356,11 +1367,11 @@ function buildReportNode(s){
    line('القراءة الشخصية',EVAL_LBL('read',ev.read)+(ev.readingNow?' — بيقرا دلوقتي: '+ev.readingNow:''))+
    line('فاهم اللي بيقراه؟',EVAL_LBL('understand',ev.understand))+
    line('القراءات اللي بنبعتهاله',EVAL_LBL('readings',ev.readings)+' — بيقراها '+EVAL_LBL('readFreq',ev.readFreq))+
-   line('الخدمات',EVAL_LBL('services',ev.services))+
+   line('الخدمات',(stuSvcList(s.id).join('، ')||'مش مسجل في خدمة'))+
    line('الصلاة',EVAL_LBL('prayerFreq',ev.prayerFreq)+' — '+EVAL_LBL('prayerType',ev.prayerType))+
    line('الاعتراف',EVAL_LBL('confFreq',ev.confFreq)+(ev.confLast?(' — آخر اعتراف '+fmtDate(ev.confLast)):''))+
    (PDF_OPTS.examTotal?line('امتحان الترم الأول',(s.g1!=null?'<span dir="ltr">'+examTotal(s,1)+' / 100</span>':'لم يُعقد بعد')):'')+
-   line('الخلوات والمؤتمرات',EVAL_LBL('retreats',ev.retreats)+(e.acts.length?' — حضر: '+e.acts.join('، '):''))+
+   line('الخلوات والمؤتمرات',(stuRetList(s.id).join('، ')||'مش مسجل')+(e.acts.length?' — حضر: '+e.acts.join('، '):''))+
    '</tbody></table>'+
    (PDF_OPTS.examParts?'<div class="pdf-atomic" style="font-size:13.5px;font-weight:900;color:#7b1e2b;margin:12px 0 6px">درجات المواد في امتحان الترم</div>'+
      '<table style="width:100%;border-collapse:collapse"><tbody>'+
@@ -1546,6 +1557,7 @@ function openProfile(id){
    '<button class="sp" onclick="openAttend(\''+s.id+'\')"><div class="ic">✅</div><div class="t">الحضور</div><div class="v">'+attPct(s)+'٪</div><div class="t" style="margin-top:4px">سجل الجمعة</div></button>'+
    '<button class="sp" onclick="openEval(\''+s.id+'\')"><div class="ic">📊</div><div class="t">التقييم والمتابعة الروحية</div><div class="v">ملخص الفترة</div><div class="t" style="margin-top:4px">كتاب · صلاة · خدمة</div></button>'+
    '</div>'+
+   (canSeePriv(s)?privCardHTML(s):'')+
    '<b style="font-size:14px;display:block;margin:16px 0 4px">امتحان نهاية الترم الأول</b>'+
    '<button class="kv" style="width:100%;background:none;border:0;font-family:inherit;text-align:right;padding:8px 0;cursor:pointer" onclick="openExamSheet(\''+s.id+'\',1)">'+
    '<span class="k">🎓 الدرجة</span><span class="v">'+(s.g1!=null?'<span dir="ltr">'+examTotal(s,1)+' / 100</span>':'لم يُعقد بعد')+' <span style="color:var(--maroon);font-weight:900;font-size:12px">تفصيل المواد ›</span></span></button>'+
@@ -1557,6 +1569,31 @@ function openProfile(id){
    '<button class="btn gold" style="margin-top:12px" onclick="markPresent(\''+s.id+'\')">تسجيل حضوره النهاردة</button></div>'+
    '</div>';
   $('profile-modal').classList.remove('hidden');emoji();
+}
+function privCardHTML(s){
+  const n=PRIV[s.id]||'';
+  return '<b style="font-size:14px;display:block;margin:16px 0 6px">🔒 ملاحظة خاصة</b>'+
+    '<div class="card" style="padding:12px;background:#fffdf5;border-color:#e4d3a8">'+
+    '<div id="priv-view" style="font-size:12.5px;line-height:1.9;color:#5c5147">'+
+    (n?n:'<span style="color:var(--muted)">مفيش ملاحظة — اللي تكتبه هنا مش بيشوفه غيرك وغير أمين الخدمة.</span>')+'</div>'+
+    '<button class="btn ghost" id="priv-edit-btn" style="width:100%;margin-top:10px" onclick="editPriv(\''+s.id+'\')">✏️ تعديل الملاحظة</button></div>';
+}
+function editPriv(id){
+  const s=STUDENTS.find(x=>x.id===id);if(!s)return;
+  if(!canSeePriv(s)){toast('الملاحظة دي للخادم المسؤول وأمين الخدمة بس');return}
+  const host=$('priv-view');if(!host)return;
+  const eb=$('priv-edit-btn');if(eb)eb.style.display='none';
+  host.innerHTML='<textarea id="priv-in" style="width:100%;min-height:92px;border:1px solid var(--line);border-radius:12px;padding:10px;font-family:inherit;font-size:13px;line-height:1.9;background:#fff">'+escq((PRIV[s.id]||''))+'</textarea>'+
+    '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn gold" style="flex:1" onclick="savePriv(\''+id+'\')">حفظ الملاحظة</button>'+
+    '<button class="btn ghost" onclick="openProfile(\''+id+'\')">إلغاء</button></div>';
+  const t=$('priv-in');if(t)t.focus();
+}
+function savePriv(id){
+  const s=STUDENTS.find(x=>x.id===id);if(!s)return;
+  if(!canSeePriv(s)){toast('مش مسموح');return}
+  const v=($('priv-in').value||'').trim();
+  if(v)PRIV[id]=v;else delete PRIV[id];
+  openProfile(id);toast('اتحفظت الملاحظة 🔒');
 }
 function markPresent(id){
   const s=STUDENTS.find(x=>x.id===id);if(!s)return;
