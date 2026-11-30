@@ -54,6 +54,8 @@ header.top .sub{font-size:11.5px;color:var(--gold-l)}
 .notif.unread{border-color:#e2c9a8;box-shadow:0 2px 8px rgba(123,30,43,.08)}
 .reason-opt{display:block;width:100%;text-align:right;background:#fff;border:1.5px solid var(--line);border-radius:13px;padding:13px 14px;font-size:14px;font-weight:800;margin-bottom:9px;font-family:inherit;color:#2b2320;cursor:pointer}
 .reason-opt.on{border-color:var(--maroon);background:#fdf4f5;color:var(--maroon)}
+.reason-opt.no-ans{background:#fdeeee;border-color:#efc4c4;color:#a12525;border-inline-start:6px solid #a12525}
+.reason-opt.no-ans.on{background:#fbdede;border-color:#a12525}
 main{flex:1;padding:18px 16px 96px}
 @media(min-width:860px){main{padding-bottom:30px}}
 nav.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:30;box-shadow:0 -3px 14px rgba(0,0,0,.06)}
@@ -416,6 +418,9 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
   <div class="modal" id="info-content"></div>
 </div>
 
+<div id="exam-modal" class="modal-wrap hidden" onclick="if(event.target===this)closeExam()">
+  <div class="modal" id="exam-content"></div>
+</div>
 <div id="notices-modal" class="modal-wrap hidden" onclick="if(event.target===this)closeNotices()">
   <div class="modal" id="notices-content"></div>
 </div>
@@ -505,14 +510,24 @@ const TERMS={
    {ic:'🎵',n:'التسبحة والألحان',d:'ألحان الساعات والذكصولوجيات',topics:['مقدمة التسبحة','الهوس الأول والثاني','ذكصولوجية العذراء']},
    {ic:'✝️',n:'العقيدة',d:'أسرار الكنيسة السبعة',topics:['سر المعمودية','سر الميرون','سر التوبة والاعتراف']},
    {ic:'🕊️',n:'سِيَر القديسين',d:'القديس بطرس خاتم الشهداء',topics:['القديس بطرس خاتم الشهداء','الأنبا أنطونيوس','الشهداء في عصرنا']}],
-  exams:[{n:'امتحان نهاية الترم الأول',d:'آخر الترم — تحريري شامل (امتحان واحد بس)',avg:'متوسط الدفعة: 41 / 50'}]},
+  exams:[{n:'امتحان نهاية الترم الأول',d:'آخر الترم — تحريري شامل (امتحان واحد بس)',avg:'متوسط الدفعة: 41 / 50',
+    parts:[{n:'القداس — الكلمة',max:20,topic:'القداس الإلهي: القراءات والتحليل'},
+           {n:'اللاهوت',max:20,topic:'سر التوبة والاعتراف'},
+           {n:'الكتاب المقدس',max:20,topic:'التكوين ١٢–٢٥: إبراهيم'},
+           {n:'الطقوس الكنسية',max:20,topic:'ترتيب القداس القبطي'},
+           {n:'التسبحة والألحان',max:20,topic:'الهوس الأول والثاني'}]}]},
  2:{subjects:[
    {ic:'📖',n:'الكتاب المقدس — العهد الجديد',d:'إنجيل القديس مرقس الرسول',topics:['مرقس ١–٣: بداية الخدمة','مرقس ٤–٦: الأمثال والمعجزات','مرقس ٨: الاعتراف بالمسيح']},
    {ic:'⛪',n:'الطقوس الكنسية',d:'طقس الصوم الكبير وأسبوع الآلام',topics:['طقس الصوم الكبير','أسبوع الآلام: النبوات','طقس القيامة']},
    {ic:'🎵',n:'التسبحة والألحان',d:'ألحان القيامة',topics:['لحن «المسيح قام»','ألحان القيامة','تسبحة العذراء']},
    {ic:'✝️',n:'العقيدة',d:'التجسد والفداء',topics:['التجسد','الفداء والقيامة','الروح القدس']},
    {ic:'🕊️',n:'سِيَر القديسين',d:'الأنبا أنطونيوس أب الرهبان',topics:['الأنبا أنطونيوس','الأنبا مقار','القديسة دميانة']}],
-  exams:[{n:'امتحان نهاية الترم التاني',d:'آخر الترم — تحريري شامل (امتحان واحد بس)',avg:'لم يُعقد بعد'}]}};
+  exams:[{n:'امتحان نهاية الترم التاني',d:'آخر الترم — تحريري شامل (امتحان واحد بس)',avg:'لم يُعقد بعد',
+    parts:[{n:'القداس — الكلمة',max:20,topic:'طقس الصوم الكبير'},
+           {n:'اللاهوت',max:20,topic:'أسبوع الآلام: النبوات'},
+           {n:'الكتاب المقدس',max:20,topic:'إنجيل مرقس ٤–٦'},
+           {n:'الطقوس الكنسية',max:20,topic:'طقس القيامة'},
+           {n:'التسبحة والألحان',max:20,topic:'ألحان أسبوع الآلام'}]}]}};
 const TYPES={guest:'متكلم ضيف',bible:'دراسة كتاب مقدس',discuss:'مناقشة',none:'—'};
 const SESSIONS=(()=>{
   const out=[],d=new Date('2026-09-04T00:00:00'),end=new Date('2027-06-25T00:00:00');
@@ -662,13 +677,13 @@ function sortedStudents(list){
   return list.slice().sort((a,b)=>((a.serv===me?0:1)-(b.serv===me?0:1))||a.name.localeCompare(b.name,'ar'));
 }
 function counts(lec){
-  const st=ATT[lec];let ok=0,late=0,abs=0;
-  STUDENTS.forEach(s=>{const v=st[s.id];if(v==='ok')ok++;else if(v==='late')late++;else if(v==='absent')abs++;});
-  return {ok:ok,late:late,abs:abs};
+  const st=ATT[lec];let ok=0,late=0,abs=0,tl=0;
+  STUDENTS.forEach(s=>{const v=st[s.id];if(v==='ok')ok++;else if(v==='late')late++;else if(v==='absent')abs++;else if(v==='toolate')tl++;});
+  return {ok:ok,late:late,abs:abs,toolate:tl};
 }
 function updateAttBars(){
   const c=counts(curLec),total=STUDENTS.length;
-  $('att-pill').textContent=c.ok+' حاضر · '+c.late+' متأخر من '+total;
+  $('att-pill').textContent=c.ok+' حاضر · '+c.late+' متأخر'+(c.toolate?' · '+c.toolate+' مش محسوب':'')+' من '+total;
   $('att-bar').style.width=(total?Math.round((c.ok+c.late)*100/total):0)+'%';
   const c1=counts(1),n1=c1.ok+c1.late;
   $('home-att-bar').style.width=(total?Math.round(n1*100/total):0)+'%';
@@ -702,7 +717,8 @@ function renderAtt(){
       '<div style="flex:1"><div class="nm">'+s.name+'</div><div class="mt">'+CLS[s.cls]+' — '+servName(s.serv)+'</div>'+
       '<div class="seg"><button class="'+(v==='ok'?'on-ok':'')+'" onclick="setStatus(\''+s.id+'\',\'ok\')">حاضر</button>'+
       '<button class="'+(v==='late'?'on-late':'')+'" onclick="setStatus(\''+s.id+'\',\'late\')">متأخر</button>'+
-      '<button class="'+(v==='absent'?'on-abs':'')+'" onclick="setStatus(\''+s.id+'\',\'absent\')">غايب</button></div></div></div>';
+      '<button class="'+(v==='absent'?'on-abs':'')+'" onclick="setStatus(\''+s.id+'\',\'absent\')">غايب</button>'+
+      '<button class="'+(v==='toolate'?'on-late':'')+'" onclick="setStatus(\''+s.id+'\',\'toolate\')" style="font-size:11px">متأخر جدًا — مش محسوب</button></div></div></div>';
   }).join('')||'<p class="empty">مفيش مخدومين في الفلتر ده</p>';
   updateAttBars();emoji();
 }
@@ -812,14 +828,14 @@ function stuStatus(s,date){
   if(r<base+(1-base)*0.4)return 'toolate';
   return 'absent';
 }
-const ST_ATT={ok:['حاضر في الميعاد','ok'],late:['متأخر — محسوب','warn'],toolate:['متأخر جدًا — مش محسوب','warn'],absent:['غايب','bad']};
+const ST_ATT={ok:['حاضر في الميعاد','ok'],late:['متأخر — محسوب','warn'],toolate:['حضر — مش محسوب (متأخر جدًا)','warn'],absent:['غايب','bad']};
 function evalStats(s,sel){
   const rng=selRange(sel);
   const spanDays=Math.max(1,Math.round((new Date(rng.to+'T00:00:00')-new Date(rng.from+'T00:00:00'))/86400000));
   const rows=pastSessionsSel(sel).map(d=>({date:d.date,st:stuStatus(s,d.date)}));
   const c={ok:0,late:0,toolate:0,absent:0};
   rows.forEach(r=>c[r.st]++);
-  const counted=c.ok+c.late,total=rows.length;
+  const counted=c.ok+c.late,total=rows.length,base=counted+c.absent;
   const weeks=pastSessionsSel(sel).length;
   let mass=0,servMass=0,pray=0,bible=0,serv=0;
   rows.forEach(r=>{
@@ -841,15 +857,20 @@ function evalStats(s,sel){
     const booked=a.bookings.some(b=>b.stu===s.id);
     if(booked&&ACT_DATE[id]>=rng.from&&ACT_DATE[id]<=rng.to)acts.push(a.n);
   });
-  return {rows:rows,c:c,counted:counted,total:total,pct:total?Math.round(counted*100/total):0,
+  return {rows:rows,c:c,counted:counted,total:total,base:base,notCounted:c.toolate,pct:base?Math.round(counted*100/base):0,
     mass:mass,weeks:weeks,servMass:servMass,pray:pray,prayDays:spanDays,bible:bible,serv:serv,acts:acts,confIn:confIn,confDays:confDays};
 }
 /* ---------- absence follow-up (notices + reasons) ---------- */
-const ABS_REASONS=[['sick','مريض'],['exams','امتحانات'],['travel','سفر'],['unknown','مش عارف لسه'],['follow','بيتابع معايا'],['other','سبب تاني']];
+const ABS_REASONS=[['noanswer','لم يرد عليا'],['sick','مريض'],['exams','امتحانات'],['travel','سفر'],['follow','بيتابع معايا'],['death','حالة وفاة'],['other','سبب تاني']];
 const ABS_KEY=(stu,date)=>stu+'|'+date;
 let ABS={},NOTICES=[],notifSeq=0;
 function fmtDate(iso){return new Date(iso+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long'})}
 function reasonLabel(r){const x=ABS_REASONS.find(o=>o[0]===r);return x?x[1]:'سبب تاني'}
+function absReasonText(a){
+  if(!a)return 'من غير سبب';
+  if(a.r==='other')return a.t?('سبب تاني: '+a.t):'سبب تاني';
+  return reasonLabel(a.r);
+}
 function absStreak(s){
   const rows=evalStats(s,12).rows.slice().reverse();
   let n=0,dates=[];
@@ -861,8 +882,10 @@ function seedAbsDemo(){
   STUDENTS.forEach(s=>{
     evalStats(s,12).rows.filter(r=>r.st==='absent').forEach(r=>{
       if(seedRand(s.id+r.date+'rs')<0.55){
-        const opts=['sick','exams','travel','unknown','follow'];
-        ABS[ABS_KEY(s.id,r.date)]={r:opts[Math.floor(seedRand(s.id+r.date+'rz')*opts.length)%opts.length],by:s.serv};
+        const opts=['sick','exams','travel','noanswer','follow','death'];
+        const rk=opts[Math.floor(seedRand(s.id+r.date+'rz')*opts.length)%opts.length];
+        ABS[ABS_KEY(s.id,r.date)]={r:rk,by:s.serv};
+        if(rk==='noanswer'&&CALLBACKS.length<2&&!CALLBACKS.some(c=>c.stu===s.id))CALLBACKS.push({stu:s.id,date:r.date,by:s.serv,due:Date.now(),lbl:'النهاردة'});
       }
     });
   });
@@ -877,7 +900,7 @@ function pushNotice(to,kind,stu,date,t,d){
   NOTICES.push({id:'n'+(++notifSeq),to:to,kind:kind,stu:stu,date:date,title:t,desc:d,read:false});
 }
 function streakReasons(s,st){
-  return st.dates.slice(0,st.n).map(d=>{const a=ABS[ABS_KEY(s.id,d)];return fmtDate(d)+': '+(a?reasonLabel(a.r):'من غير سبب')}).join(' · ');
+  return st.dates.slice(0,st.n).map(d=>{const a=ABS[ABS_KEY(s.id,d)];return fmtDate(d)+': '+absReasonText(a)}).join(' · ');
 }
 function buildNotices(){
   NOTICES=[];notifSeq=0;
@@ -886,6 +909,11 @@ function buildNotices(){
     pushNotice(s.serv,'abs1',s.id,st.dates[0],'غاب — '+s.name,'ما جاش اجتماع '+fmtDate(st.dates[0])+'. كلّمه واعرف سبب الغياب.');
     if(st.n>=2)pushNotice(s.serv,'abs2',s.id,st.dates[1],'غاب تاني — '+s.name,'دي المرة التانية على التوالي. اتأكد إنه بخير واكتب السبب.');
     if(st.n>=3)pushNotice('ameen','abs3',s.id,st.dates[0],'غياب متكرر — '+s.name,'غاب '+st.n+' مرات على التوالي. الخادم المسؤول: '+servName(s.serv)+'.');
+  });
+  CALLBACKS.forEach(c=>{
+    const s=STUDENTS.find(x=>x.id===c.stu)||{name:''};
+    NOTICES.push({id:'n'+(++notifSeq),to:c.by,kind:'callback',stu:c.stu,date:c.date,
+      title:'كلّم '+s.name+' تاني',desc:'ماردش عليك في '+fmtDate(c.date)+'. جرّب تكلمه تاني تعرف سبب الغياب — التذكير من '+c.lbl+'.',read:false});
   });
   REQUESTS.filter(r=>r.status==='pending'&&r.type==='edit').forEach(r=>{
     const s=STUDENTS.find(x=>x.id===r.stu)||{name:''};
@@ -920,7 +948,7 @@ function openNotices(){
           '<span style="display:flex;gap:8px;margin-top:9px"><button class="btn gold" style="flex:1;padding:9px" onclick="notifApprove(\''+r.id+'\')">اعتماد التعديل</button>'+
           '<button class="btn no" style="flex:1;padding:9px" onclick="notifReject(\''+r.id+'\')">رفض</button></span></div>';
       }
-      const ic=n.kind==='abs3'?'🚨':(n.kind==='abs2'?'⚠️':'📩');
+      const ic=n.kind==='abs3'?'🚨':(n.kind==='abs2'?'⚠️':(n.kind==='callback'?'📞':'📩'));
       let desc=n.desc;
       if(n.kind==='abs3'&&s.id){const st=absStreak(s);desc='غاب '+st.n+' مرات على التوالي. الخادم المسؤول: '+servName(s.serv)+'. الأسباب: '+streakReasons(s,st)}
       return '<button class="notif '+(n.read?'':'unread')+'" onclick="openNotif(\''+n.id+'\')">'+
@@ -950,20 +978,57 @@ function openReason(stu,date){
     '<div class="mhead" style="padding:22px"><button class="mclose" onclick="closeReason()">✕</button><h3 style="font-size:18px">سبب الغياب</h3>'+
     '<div class="c">'+s.name+' — '+fmtDate(date)+'</div></div>'+
     '<div class="mbody">'+
-    ABS_REASONS.map(o=>'<button class="reason-opt '+(cur&&cur.r===o[0]?'on':'')+'" onclick="saveReason(\''+o[0]+'\')">'+o[1]+'</button>').join('')+
-    '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-top:10px">السبب بيتسجل عند الخادم المسؤول، وأمين الخدمة بيشوفه لو الغياب اتكرر ٣ مرات.</p>'+
+    ABS_REASONS.map((o,i)=>{
+      const isNo=o[0]==='noanswer';
+      const on=cur&&cur.r===o[0];
+      let h='<button class="reason-opt'+(isNo?' no-ans':'')+(on?' on':'')+'" onclick="saveReason(\''+o[0]+'\')">'+
+        (isNo?'<span style="display:block;font-size:12px;font-weight:900;color:#a12525;margin-bottom:3px">محتاج متابعة</span>':'')+o[1]+'</button>';
+      if(o[0]==='other'&&on){
+        h+='<div style="margin:-2px 0 10px"><input id="reason-other" placeholder="اكتب السبب بنفسك…" value="'+((cur&&cur.t)||'').replace(/"/g,'&quot;')+'" style="width:100%;padding:11px;border:1.5px solid var(--line);border-radius:12px;font-family:inherit;font-size:13.5px">'+
+          '<button class="btn gold" style="width:100%;margin-top:8px" onclick="saveReasonOther()">حفظ السبب</button></div>';
+      }
+      return h;
+    }).join('')+
+    '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-top:10px">السبب بيتسجل عند الخادم المسؤول، وأمين الخدمة بيشوفه لو الغياب اتكرر ٣ مرات. لو «لم يرد عليا» هيفضل تذكير عندك إنك تكلمه تاني.</p>'+
     '</div>';
   $('reason-modal').classList.remove('hidden');emoji();
 }
 function closeReason(){$('reason-modal').classList.add('hidden');reasonCtx=null}
 function saveReason(r){
   if(!reasonCtx)return;
+  if(r==='other'){
+    const cur=ABS[ABS_KEY(reasonCtx.stu,reasonCtx.date)]||{};
+    ABS[ABS_KEY(reasonCtx.stu,reasonCtx.date)]={r:'other',t:cur.t||'',by:me,at:todayISO()};
+    openReason(reasonCtx.stu,reasonCtx.date);
+    const el=$('reason-other');if(el)el.focus();
+    return;
+  }
   const stu=reasonCtx.stu,date=reasonCtx.date;
   ABS[ABS_KEY(stu,date)]={r:r,by:me,at:todayISO()};
+  if(r==='noanswer')startCallback(stu,date);
   $('reason-modal').classList.add('hidden');reasonCtx=null;
-  toast('اتسجل سبب الغياب ✅');
+  toast(r==='noanswer'?'اتسجل — وهنفكّرك تكلمه تاني ⏰':'اتسجل سبب الغياب ✅');
   if(!$('info-modal').classList.contains('hidden'))renderAttendView();
-  renderBell();
+  buildNotices();renderBell();
+}
+function saveReasonOther(){
+  if(!reasonCtx)return;
+  const el=$('reason-other'),t=(el?el.value:'').trim();
+  if(!t){toast('اكتب السبب');return}
+  const stu=reasonCtx.stu,date=reasonCtx.date;
+  ABS[ABS_KEY(stu,date)]={r:'other',t:t,by:me,at:todayISO()};
+  $('reason-modal').classList.add('hidden');reasonCtx=null;
+  toast('اتسجل السبب ✅');
+  if(!$('info-modal').classList.contains('hidden'))renderAttendView();
+  buildNotices();renderBell();
+}
+/* callback reminders for «لم يرد عليا» */
+let CALLBACKS=[];
+function startCallback(stu,date){
+  const due=new Date(Date.now()+2*3600*1000);
+  CALLBACKS=CALLBACKS.filter(c=>c.stu!==stu);
+  CALLBACKS.push({stu:stu,date:date,by:me,due:due.getTime(),
+    lbl:due.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})});
 }
 /* ---------- descriptive evaluation (words, not numbers) ---------- */
 const EVAL_OPTS={
@@ -1112,7 +1177,7 @@ function attLogRows(e,s){
     let extra='';
     if(r.st==='absent'&&s){
       const a=ABS[ABS_KEY(s.id,r.date)];
-      extra=a?(' <span class="pill warn">'+reasonLabel(a.r)+'</span>')
+      extra=a?(' <span class="pill warn">'+absReasonText(a)+'</span>')
         :(' <button class="pill bad" style="border:1px dashed #c0392b" onclick="openReason(\''+s.id+'\',\''+r.date+'\')">＋ سبب الغياب</button>');
     }
     return '<div class="kv"><span class="k">'+new Date(r.date+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long'})+'</span>'+
@@ -1140,12 +1205,12 @@ function renderAttendView(){
     '<div class="card" style="padding:14px;margin-bottom:14px">'+
       '<div style="display:flex;gap:10px">'+
       '<div style="flex:1"><div style="font-size:24px;font-weight:900;color:var(--maroon)">'+e.pct+'٪</div><div style="font-size:11px;color:var(--muted)">نسبة الحضور</div></div>'+
-      '<div style="flex:1"><div style="font-size:15px;font-weight:900">'+e.counted+' / '+e.total+'</div><div style="font-size:11px;color:var(--muted)">محسوب من اجتماعات</div></div></div>'+
+      '<div style="flex:1"><div dir="ltr" style="font-size:15px;font-weight:900;text-align:right">'+e.counted+' / '+e.base+'</div><div style="font-size:11px;color:var(--muted);line-height:1.6">محسوب من '+e.base+' اجتماع<br>منهم '+e.c.absent+' غياب</div></div></div>'+
       '<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap">'+
       '<span class="pill ok">'+e.c.ok+' في الميعاد</span><span class="pill warn">'+e.c.late+' متأخر</span>'+
       '<span class="pill warn">'+e.c.toolate+' متأخر جدًا</span><span class="pill bad">'+e.c.absent+' غايب</span></div></div>'+
     '<b style="font-size:14px;display:block;margin:0 0 8px">سجل الاجتماعات</b>'+attLogRows(e,s)+
-    '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-top:14px">حاضر في الميعاد والمتأخر بيتحسبوا في النسبة. متأخر جدًا بيتحسب غايب.</p>'+
+    '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-top:14px">النسبة بتحسب الحاضر والمتأخر بس. اللي بيوصل متأخر جدًا بيتسجل «حضر — مش محسوب»: مش غياب ومش بيزود النسبة، وبيتشال من الحساب خالص (لا في البسط ولا في المقام).</p>'+
     '</div>';
   $('info-content').scrollTop=0;
   $('info-modal').classList.remove('hidden');emoji();
@@ -1163,7 +1228,7 @@ function renderEval(){
   const s=STUDENTS.find(x=>x.id===evalStu);if(!s)return;
   const e=evalStats(s,evalPeriod);
   const ev=evalOf(s);
-  const row=(ic,label,val,sub)=>'<div class="kv"><span class="k">'+ic+' '+label+'</span>'+
+  const row=(ic,label,val,sub,click)=>'<div class="kv"'+(click?' style="cursor:pointer" onclick="'+click+'"':'')+'><span class="k">'+ic+' '+label+'</span>'+
     '<span class="v" style="flex:1;text-align:left">'+val+(sub?'<div style="font-size:11px;color:var(--muted);font-weight:700;margin-top:2px;line-height:1.6">'+sub+'</div>':'')+'</span></div>';
   $('info-content').innerHTML=
     '<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button><h3>'+s.name+'</h3><div class="c">التقييم — '+CLS[s.cls]+'</div></div>'+
@@ -1194,7 +1259,7 @@ function renderEval(){
     row('🙏','الصلاة',EVAL_LBL('prayerFreq',ev.prayerFreq),'النوع: '+EVAL_LBL('prayerType',ev.prayerType))+
     row('🕊️','الاعتراف',EVAL_LBL('confFreq',ev.confFreq),ev.confLast?('آخر اعتراف: '+fmtDate(ev.confLast)):'آخر اعتراف: مش متسجل')+
     row('✈️','الخلوات والمؤتمرات',EVAL_LBL('retreats',ev.retreats),e.acts.length?('حضر في الفترة: '+e.acts.join('، ')):'')+
-    row('🎓','امتحان الترم الأول',(s.g1!=null?s.g1+' / 50':'لم يُعقد بعد'))+
+    row('🎓','امتحان الترم الأول',(s.g1!=null?'<span dir="ltr">'+examTotal(s,1)+' / 100</span>':'لم يُعقد بعد')+' <span style="color:var(--maroon);font-size:12px">· تفصيل المواد ›</span>','',"openExamSheet('"+s.id+"',1)")+
     (function(){
       const hist=(EVAL_HIST[s.id]||[]);
       if(!hist.length)return '';
@@ -1226,11 +1291,11 @@ function buildReportNode(s){
   const photo=s.photo?'<img src="'+s.photo+'" style="width:70px;height:70px;border-radius:50%;object-fit:cover;border:3px solid #c9a227">'
     :'<div style="width:70px;height:70px;border-radius:50%;background:#7b1e2b;color:#fff;font-size:28px;font-weight:900;display:flex;align-items:center;justify-content:center">'+(s.name||'؟').charAt(0)+'</div>';
   const stRow=r=>{
-    const t={ok:['حاضر في الميعاد','#1f6b45','#e3f3ea'],late:['متأخر — محسوب','#8a6d00','#fdf3d7'],toolate:['متأخر جدًا — مش محسوب','#8a6d00','#fdf3d7'],absent:['غايب','#8d2020','#fdeaea']}[r.st];
+    const t={ok:['حاضر في الميعاد','#1f6b45','#e3f3ea'],late:['متأخر — محسوب','#8a6d00','#fdf3d7'],toolate:['حضر — مش محسوب (متأخر جدًا)','#8a6d00','#fdf3d7'],absent:['غايب','#8d2020','#fdeaea']}[r.st];
     let sub='';
     if(r.st==='absent'){
       const a=ABS[ABS_KEY(s.id,r.date)];
-      sub='<div style="font-size:10px;color:#8b8078;margin-top:1px">سبب الغياب: '+(a?reasonLabel(a.r):'مش متسجل')+'</div>';
+      sub='<div style="font-size:10px;color:#8b8078;margin-top:1px">سبب الغياب: '+(a?absReasonText(a):'مش متسجل')+'</div>';
     }
     return '<tr><td style="padding:4px 9px;border-bottom:1px solid #eee;font-size:12.5px">'+
       new Date(r.date+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})+sub+'</td>'+
@@ -1248,7 +1313,7 @@ function buildReportNode(s){
    '<div style="font-size:12px;color:#6b5f57">'+new Date().toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})+'</div></div></div>'+
    '<div style="display:flex;gap:10px;margin:12px 0">'+
    '<div style="flex:1;border:1px solid #e6ddd2;border-radius:10px;padding:8px;text-align:center"><div style="font-size:22px;font-weight:900;color:#7b1e2b">'+e.pct+'٪</div><div style="font-size:10.5px;color:#6b5f57">نسبة الحضور</div></div>'+
-   '<div style="flex:1;border:1px solid #e6ddd2;border-radius:10px;padding:8px;text-align:center"><div style="font-size:17px;font-weight:900">'+e.counted+' / '+e.total+'</div><div style="font-size:10.5px;color:#6b5f57">محسوب من اجتماعات</div></div>'+
+   '<div style="flex:1;border:1px solid #e6ddd2;border-radius:10px;padding:8px;text-align:center"><div dir="ltr" style="font-size:17px;font-weight:900">'+e.counted+' / '+e.base+'</div><div style="font-size:10.5px;color:#6b5f57">محسوب من اجتماعات</div></div>'+
    '<div style="flex:1;border:1px solid #e6ddd2;border-radius:10px;padding:8px;text-align:center"><div style="font-size:17px;font-weight:900">'+e.c.absent+'</div><div style="font-size:10.5px;color:#6b5f57">غياب</div></div></div>'+
    '<div class="pdf-atomic" style="font-size:13.5px;font-weight:900;color:#7b1e2b;margin:10px 0 6px">سجل الاجتماعات</div>'+
    '<table style="width:100%;border-collapse:collapse"><tbody>'+e.rows.slice().reverse().map(stRow).join('')+'</tbody></table>'+
@@ -1263,7 +1328,7 @@ function buildReportNode(s){
    line('الخدمات',EVAL_LBL('services',ev.services))+
    line('الصلاة',EVAL_LBL('prayerFreq',ev.prayerFreq)+' — '+EVAL_LBL('prayerType',ev.prayerType))+
    line('الاعتراف',EVAL_LBL('confFreq',ev.confFreq)+(ev.confLast?(' — آخر اعتراف '+fmtDate(ev.confLast)):''))+
-   line('امتحان الترم الأول',(s.g1!=null?s.g1+' / 50':'لم يُعقد بعد'))+
+   line('امتحان الترم الأول',(s.g1!=null?'<span dir="ltr">'+examTotal(s,1)+' / 100</span>':'لم يُعقد بعد'))+
    line('الخلوات والمؤتمرات',EVAL_LBL('retreats',ev.retreats)+(e.acts.length?' — حضر: '+e.acts.join('، '):''))+
    '</tbody></table>'+
    '<div style="margin-top:12px;font-size:10px;color:#8b8078;line-height:1.7">بيانات تجريبية للعرض — الحضور والتقييم هيتسجلوا فعليًا لما يبقى فيه سيرفر.</div>';
@@ -1321,6 +1386,56 @@ async function downloadEvalPDF(){
   node.remove();
 }
 
+function examParts(s,ti){
+  const e=TERMS[ti||1].exams[0];if(!e||!e.parts)return [];
+  if(!s||s.g1==null)return e.parts.map(p=>({n:p.n,topic:p.topic,max:p.max,score:null}));
+  const pct=Math.min(1,(s.g1||0)/50);
+  return e.parts.map((p,i)=>{
+    const j=(seedRand(s.id+'x'+i)-0.5)*0.2;
+    const v=Math.max(0.3,Math.min(1,pct+j));
+    return {n:p.n,topic:p.topic,max:p.max,score:Math.round(p.max*v)};
+  });
+}
+function examTotal(s,ti){const ps=examParts(s,ti);return ps.length?ps.reduce((a,p)=>a+(p.score||0),0):null}
+function examMax(s,ti){const ps=examParts(s,ti);return ps.reduce((a,p)=>a+p.max,0)}
+let EXAM_TXT='';
+function openExamSheet(stuId,ti){
+  ti=ti||curTerm;
+  const e=TERMS[ti].exams[0];if(!e||!e.parts){toast('مفيش تفصيل مواد للامتحان ده');return}
+  const s=stuId?STUDENTS.find(x=>x.id===stuId):null;
+  const rows=examParts(s,ti);
+  const done=rows.some(r=>r.score!=null);
+  const tot=rows.reduce((a,r)=>a+(r.score||0),0),max=rows.reduce((a,r)=>a+r.max,0);
+  const title=s?s.name:(ti===1?'متوسط الدفعة — الترم الأول':'الترم التاني');
+  $('exam-content').innerHTML=
+   '<div class="mhead" style="padding:20px"><button class="mclose" onclick="closeExam()">✕</button><h3 style="font-size:18px">تفصيل امتحان الترم</h3>'+
+   '<div class="c">'+title+'</div></div>'+
+   '<div class="mbody">'+
+   (done?'<div class="card" style="padding:14px;margin-bottom:14px;display:flex;align-items:center;gap:12px">'+
+     '<div style="flex:1"><div dir="ltr" style="font-size:26px;font-weight:900;color:var(--maroon);text-align:right">'+tot+' / '+max+'</div><div style="font-size:11px;color:var(--muted)">المجموع الكلي</div></div>'+
+     '<div class="pill '+(tot/max>=0.85?'ok':tot/max>=0.6?'warn':'bad')+'">'+Math.round(tot*100/max)+'٪</div></div>':
+     '<div class="card" style="padding:14px;margin-bottom:14px"><b style="font-size:14px">الامتحان لسه ما اتعملش</b><p style="font-size:12px;color:var(--muted);margin-top:6px">دي مواضيع المواد اللي هتتسأل.</p></div>')+
+   rows.map((r,i)=>{
+     const sc=r.score==null?'—':'<span dir="ltr">'+r.score+' / '+r.max+'</span>';
+     const pctv=r.score==null?0:Math.round(r.score*100/r.max);
+     return '<div class="card" style="padding:12px;margin-bottom:9px">'+
+       '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:13.5px">'+(i+1)+'. '+r.n+'</b>'+
+       '<span class="pill '+(r.score==null?'warn':pctv>=85?'ok':pctv>=60?'warn':'bad')+'">'+sc+'</span></div>'+
+       '<div style="font-size:11.5px;color:var(--muted);margin-top:5px">اللي جه في الامتحان: '+r.topic+'</div>'+
+       (r.score==null?'':'<div style="height:6px;background:#f0e7da;border-radius:6px;margin-top:8px;overflow:hidden"><div style="height:100%;width:'+pctv+'%;background:'+(pctv>=85?'#2e7d4f':pctv>=60?'#c9a227':'#a12525')+'"></div></div>')+
+       '</div>';
+   }).join('')+
+   '<button class="btn ghost" style="width:100%;margin-top:6px" onclick="copyExamTopics('+ti+')">📋 انسخ مواضيع الامتحان</button>'+
+   '</div>';
+  EXAM_TXT='مواضيع امتحان '+e.n+':\n'+rows.map((r,i)=>(i+1)+'. '+r.n+' — '+r.topic+' (من '+r.max+')').join('\n')+(done?'\nالمجموع: '+tot+' من '+max:'');
+  $('exam-modal').classList.remove('hidden');emoji();
+}
+function closeExam(){$('exam-modal').classList.add('hidden')}
+function copyExamTopics(ti){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(EXAM_TXT).then(()=>toast('اتنسخت المواضيع 📋'),()=>toast('النسخ مش متاح — علّم على النص بايدك'));
+  }else toast('النسخ مش متاح — علّم على النص بايدك');
+}
 const EDIT_LBL={cls:'الصف / الفصل',uni:'الجامعة',major:'الكلية / التخصص',conf:'أب الاعتراف',addr:'العنوان',phone:'التليفون',name:'الاسم',serv:'الخادم المسؤول'};
 function pendEdit(stu){return REQUESTS.find(r=>r.type==='edit'&&r.stu===stu&&r.status==='pending')||null}
 function chgVal(k,v){return k==='cls'?(CLS[v]||v):(v||'—')}
@@ -1361,7 +1476,8 @@ function openProfile(id){
    '<button class="sp" onclick="openSpirit(\''+s.id+'\',\'pray\')"><div class="ic">🙏</div><div class="t">الصلاة اليومية</div><div class="v">'+(PRAYER[s.prayerMode]||PRAYER.none)+'</div><div class="g"><span class="grade '+pg[1]+'">'+pg[0]+'</span></div><div class="t" style="margin-top:4px">اضغط للتسجيل</div></button>'+
    '</div>'+
    '<b style="font-size:14px;display:block;margin:16px 0 4px">امتحان نهاية الترم الأول</b>'+
-   '<div class="kv"><span class="k">الدرجة</span><span class="v">'+(s.g1!=null?s.g1+' / 50':'لم يُعقد بعد')+'</span></div>'+
+   '<button class="kv" style="width:100%;background:none;border:0;font-family:inherit;text-align:right;padding:8px 0;cursor:pointer" onclick="openExamSheet(\''+s.id+'\',1)">'+
+   '<span class="k">🎓 الدرجة</span><span class="v">'+(s.g1!=null?'<span dir="ltr">'+examTotal(s,1)+' / 100</span>':'لم يُعقد بعد')+' <span style="color:var(--maroon);font-weight:900;font-size:12px">تفصيل المواد ›</span></span></button>'+
    '<div class="mrow">'+
    (canEdit(s)?'<button class="btn" onclick="openEdit(\''+s.id+'\')">✏️ تعديل البيانات</button>':'')+
    (!isAmeen()?'<button class="btn ghost" onclick="openReq(\'edit\',\''+s.id+'\')">📨 طلب تغيير الاسم / المسؤول</button>':'')+
@@ -1391,7 +1507,8 @@ function renderStudy(){
     (isAmeen()?'<button class="btn ghost" style="width:100%;margin-top:2px" onclick="addSubject()">＋ إضافة مادة للترم</button>':'');
   emoji();
   $('exam-list').innerHTML=T.exams.map(e=>
-    '<div class="exam"><h4>'+e.n+'</h4><div class="dt">'+e.d+'</div><span class="pill '+(e.avg.includes('لم')?'warn':'ok')+'">'+e.avg+'</span></div>').join('');
+    '<div class="exam" style="cursor:pointer" onclick="openExamSheet(null,'+curTerm+')"><h4>'+e.n+'</h4><div class="dt">'+e.d+'</div><span class="pill '+(e.avg.includes('لم')?'warn':'ok')+'">'+e.avg+'</span>'+
+    '<div style="font-size:11.5px;font-weight:900;color:var(--maroon);margin-top:7px">تفصيل المواد والدرجات ›</div></div>').join('');
 }
 function addSubject(){
   if(!isAmeen())return;
