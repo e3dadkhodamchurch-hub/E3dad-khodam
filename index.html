@@ -762,6 +762,10 @@ const MIN_LBL={weekly:'أسبوعيًا',biweekly:'كل أسبوعين',monthly:
 function daysSince(d){if(!d)return 999;const t=new Date();t.setHours(0,0,0,0);const x=new Date(d+'T00:00:00');return Math.max(0,Math.round((t-x)/86400000))}
 function massCount(s){return (s.massLog||[]).filter(Boolean).length}
 function lastMassDays(s){const i=(s.massLog||[]).findIndex(Boolean);return i<0?999:i*7}
+const GWORDS={mass:{'أ':'منتظم','ب':'مقبول','ج':'محتاج متابعة','د':'غايب كتير'},
+              conf:{'أ':'منتظم','ب':'كويس','ج':'متأخر','د':'محتاج متابعة'},
+              pray:{'أ':'منتظم','ب':'كويس','ج':'غير منتظم','د':'محتاج متابعة'}};
+function gLbl(k,l){return (GWORDS[k]||{})[l]||l}
 function gMass(s){const c=massCount(s);return c>=7?['أ','g-a']:c>=5?['ب','g-b']:c>=3?['ج','g-c']:['د','g-d']}
 function gConf(s){const d=daysSince(s.lastConf);return d<=30?['أ','g-a']:d<=45?['ب','g-b']:d<=60?['ج','g-c']:['د','g-d']}
 function gPrayer(s){const m=s.prayerMode||'none';return m==='daily'||m==='agpeya'?['أ','g-a']:m==='free'?['ب','g-b']:m==='regular'?['ج','g-c']:['د','g-d']}
@@ -1840,13 +1844,13 @@ function openSpirit(id,kind){
         (ro?'':'<button class="chk'+(v?' on':'')+'" style="margin-inline-start:auto" onclick="setMass(\''+id+'\','+i+')">✓</button>')+'</div>';
     }).join('');
     h='<b style="display:block;margin-bottom:2px;font-size:14px">آخر ٨ جُمَع</b>'+rows+
-      '<p style="font-size:13px;margin-top:12px">'+massCount(s)+' من ٨ — <b>'+massNote(s)+'</b> · التقييم <span class="grade '+gMass(s)[1]+'">'+gMass(s)[0]+'</span></p>';
+      '<p style="font-size:13px;margin-top:12px">'+massCount(s)+' من ٨ — <b>'+massNote(s)+'</b> · التقييم <span class="grade '+gMass(s)[1]+'">'+gLbl('mass',gMass(s)[0])+'</span></p>';
   }else if(kind==='conf'){
     const cd=daysSince(s.lastConf);
     h='<b style="display:block;font-size:14px;margin-bottom:8px">الحالة الحالية</b>'+
       '<div class="kv"><span class="k">🕊️ آخر اعتراف</span><span class="v" style="flex:1;text-align:left">'+(s.lastConf?fmtDate(s.lastConf):'مش متسجل')+
         '<div style="font-size:11px;color:var(--muted);font-weight:700;margin-top:2px">'+(cd===0?'النهاردة':'منذ '+cd+' يوم')+'</div></span></div>'+
-      '<div class="kv"><span class="k">📊 التقييم</span><span class="v" style="flex:1;text-align:left"><span class="grade '+gConf(s)[1]+'">'+gConf(s)[0]+'</span></span></div>'+
+      '<div class="kv"><span class="k">📊 التقييم</span><span class="v" style="flex:1;text-align:left"><span class="grade '+gConf(s)[1]+'">'+gLbl('conf',gConf(s)[0])+'</span></span></div>'+
       (ro?'':'<b style="display:block;font-size:14px;margin:16px 0 8px">تسجيل اعتراف</b>'+
         '<label>تاريخ الاعتراف</label><input type="date" id="sp-conf" value="'+(s.lastConf||'')+'">'+
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+
@@ -1856,7 +1860,7 @@ function openSpirit(id,kind){
     const opts=[['daily','يصلي كل يوم'],['agpeya','بالأجبية'],['free','صلاة حرة'],['regular','غير منتظم'],['none','لا يصلي']];
     h='<b style="display:block;font-size:14px;margin-bottom:8px">الحالة الحالية</b>'+
       '<div class="kv"><span class="k">🙏 الصلاة</span><span class="v" style="flex:1;text-align:left">'+(PRAYER[s.prayerMode]||PRAYER.none)+'</span></div>'+
-      '<div class="kv"><span class="k">📊 التقييم</span><span class="v" style="flex:1;text-align:left"><span class="grade '+gPrayer(s)[1]+'">'+gPrayer(s)[0]+'</span></span></div>'+
+      '<div class="kv"><span class="k">📊 التقييم</span><span class="v" style="flex:1;text-align:left"><span class="grade '+gPrayer(s)[1]+'">'+gLbl('pray',gPrayer(s)[0])+'</span></span></div>'+
       (ro?'':'<b style="display:block;font-size:14px;margin:16px 0 8px">تحديث الصلاة</b>'+
         '<div style="display:flex;gap:8px;flex-wrap:wrap">'+opts.map(o=>'<button class="segbtn'+(s.prayerMode===o[0]?' on':'')+'" onclick="setPray(\''+id+'\',\''+o[0]+'\')">'+o[1]+'</button>').join('')+'</div>');
   }
@@ -2384,7 +2388,7 @@ function openServant(id){
       '<select onchange="moveStu(\''+x.id+'\',this.value)" style="font-size:11px;padding:6px;max-width:104px;border-radius:10px;border:1px solid var(--line);font-family:inherit">'+
       '<option value="">بدون خادم</option>'+SERVANTS.map(sv=>'<option value="'+sv.id+'"'+(sv.id===id?' selected':'')+'>'+sv.name+'</option>').join('')+'</select>'+
       '<button class="chk" title="شيله من الخادم" onclick="unassignStu(\''+x.id+'\')" style="font-size:13px">✕</button></div>'):'';
-    return '<div class="stu-row">'+avatarHTML(x)+'<div><div class="nm">'+x.name+'</div><div class="mt">حضور '+x.att+'٪ — قداس '+gMass(x)[0]+' · اعتراف '+gConf(x)[0]+' · صلاة '+gPrayer(x)[0]+'</div></div>'+
+    return '<div class="stu-row">'+avatarHTML(x)+'<div><div class="nm">'+x.name+'</div><div class="mt">حضور '+x.att+'٪ — قداس '+gLbl('mass',gMass(x)[0])+' · اعتراف '+gLbl('conf',gConf(x)[0])+' · صلاة '+gLbl('pray',gPrayer(x)[0])+'</div></div>'+
       (mgr||'<span class="grade '+g[1]+'" style="margin-inline-start:auto">'+g[0]+'</span>')+'</div>';
   }).join('')||'<p class="empty">مفيش مخدومين مسؤول عنهم</p>';
   $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button>'+
