@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>إعداد خدام</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7b1e2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="إعداد خدام">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
 <style>
 :root{--maroon:#7b1e2b;--maroon-d:#5c1520;--gold:#c9a227;--gold-l:#e8d489;--cream:#faf6ef;--ink:#2b2320;--muted:#8a7f76;--card:#fff;--ok:#2e7d4f;--line:#ece2d3}
@@ -13,7 +20,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none}
 input,select{font-family:inherit}
 .hidden{display:none!important}
 #screen-login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,var(--maroon) 0%,var(--maroon-d) 55%,#3d0e16 100%);color:#fff;text-align:center}
-.cross{width:74px;height:74px;border-radius:22px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:40px;box-shadow:0 8px 30px rgba(0,0,0,.35);margin-bottom:18px}
+.cross{width:74px;height:74px;border-radius:22px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:40px;box-shadow:0 8px 30px rgba(0,0,0,.35);margin-bottom:18px;object-fit:contain}
 #screen-login h1{font-size:34px;font-weight:900}
 #screen-login p.sub{color:var(--gold-l);margin:6px 0 30px;font-size:15px}
 .role-pick{display:flex;gap:14px;width:100%;max-width:360px}
@@ -25,7 +32,7 @@ input,select{font-family:inherit}
 .demo-note{margin-top:20px;font-size:11.5px;color:#cbb9a8}
 #app{max-width:1060px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
 header.top{background:linear-gradient(135deg,var(--maroon),var(--maroon-d));color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:20;box-shadow:0 2px 12px rgba(0,0,0,.18)}
-header.top .lg{width:42px;height:42px;border-radius:12px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:23px}
+header.top .lg{width:42px;height:42px;border-radius:12px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:23px;object-fit:contain}
 header.top h1{font-size:19px;font-weight:900}
 header.top .sub{font-size:11.5px;color:var(--gold-l)}
 .role-badge{margin-inline-start:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:5px 12px;border-radius:20px;font-size:12px;font-weight:700}
@@ -235,7 +242,7 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
 .spirit .sp .v{font-size:12px}
 #public{min-height:100vh;background:var(--cream);padding-bottom:30px}
 #public .ph{background:linear-gradient(135deg,var(--maroon),var(--maroon-d));color:#fff;padding:22px 18px;text-align:center}
-#public .ph .lg{width:52px;height:52px;border-radius:15px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:27px;margin:0 auto 10px}
+#public .ph .lg{width:52px;height:52px;border-radius:15px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:27px;margin:0 auto 10px;object-fit:contain}
 #public .ph h1{font-size:19px;font-weight:900}
 #public .ph .s{font-size:12px;color:var(--gold-l);margin-top:3px}
 #public .pb{max-width:520px;margin:0 auto;padding:16px}
@@ -252,7 +259,7 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
 </div>
 
 <div id="screen-login">
-  <div class="cross">✝</div>
+  <img class="cross" src="icon-192.png" alt="إعداد خدام">
   <h1>إعداد خدام</h1>
   <p class="sub">مدرسة إعداد خدام الكنيسة — حضور، متابعة روحية، ودراسة</p>
   <div class="role-pick">
@@ -271,7 +278,7 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
 
 <div id="app" class="hidden">
   <header class="top">
-    <div class="lg">✝</div>
+    <img class="lg" src="icon-192.png" alt="إعداد خدام">
     <div><h1>إعداد خدام</h1><div class="sub" id="hdr-sub">أهلاً بيك يا خادم</div></div>
     <button class="bell" id="hdr-bell" onclick="openNotices()">🔔<span class="cnt hidden" id="bell-cnt">0</span></button>
   </header>
@@ -2076,7 +2083,7 @@ function renderPublic(id){
       (a.fee?'<p style="font-size:11.5px;color:var(--muted);margin-top:9px;line-height:1.7">المكان بيتأكد بعد دفع الرسوم في الكنيسة.</p>':'')+
       '</div></div>';
   }
-  p.innerHTML='<div class="ph"><div class="lg">✝</div><h1>'+a.n+'</h1><div class="s">إعداد خدام — استمارة تسجيل</div></div>'+
+  p.innerHTML='<div class="ph"><img class="lg" src="icon-192.png" alt=""><h1>'+a.n+'</h1><div class="s">إعداد خدام — استمارة تسجيل</div></div>'+
     '<div class="pb">'+body+'</div>';
   emoji();
 }
@@ -2415,7 +2422,27 @@ function openServant(id){
       '<p style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.7">توزيع المخدومين على الخدام بيعمله أمين الخدمة.</p>')+'</div>';
   $('info-modal').classList.remove('hidden');emoji();
 }
-function emoji(){if(window.twemoji)twemoji.parse(document.body,{base:'https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/',folder:'svg',ext:'.svg'})}
+function emoji(){if(window.twemoji)twemoji.parse(document.body,{base:'https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/',folder:'svg',ext:'.svg'});latinDigits()}
+/* ---------- all digits in Latin form ---------- */
+function latinDigits(root){
+  root=root||document.body;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null);
+  let n;
+  while((n=w.nextNode())){
+    const t=n.nodeValue;
+    if(!t||!/[\u0660-\u0669\u06F0-\u06F9\u066A]/.test(t))continue;
+    n.nodeValue=t.replace(/[\u0660-\u0669]/g,d=>String(d.charCodeAt(0)-0x0660))
+                 .replace(/[\u06F0-\u06F9]/g,d=>String(d.charCodeAt(0)-0x06F0))
+                 .replace(/\u066A/g,'%');
+  }
+}
+(function(){
+  const run=()=>{try{latinDigits()}catch(e){}};
+  if(document.readyState!=='loading')run();else document.addEventListener('DOMContentLoaded',run);
+  let busy=false;
+  const obs=new MutationObserver(()=>{if(busy)return;busy=true;run();setTimeout(()=>{busy=false},0)});
+  try{obs.observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
+})();
 function toast(msg){
   const t=document.createElement('div');t.id='toast';t.textContent=msg;
   document.body.appendChild(t);setTimeout(()=>t.remove(),2200);
