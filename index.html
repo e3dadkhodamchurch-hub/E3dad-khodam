@@ -1984,11 +1984,14 @@ function trendTag(k,curV,prevV){
   if(a>b)return {lbl:'أقل',fg:'#8d2020',was:EVAL_LBL(k,prevV)};
   return {lbl:'زي ما هو',fg:'#8a6d00',was:''};
 }
+function histIn0(s,rng){return (EVAL_HIST[s.id]||[]).filter(h=>h.at>=rng.from&&h.at<=rng.to).length}
 function snapInRange(s,rng){const h=EVAL_HIST[s.id]||[];return h.find(x=>x.at>=rng.from&&x.at<=rng.to)||null}
-function buildFollowNode(s){
-  const e=evalStats(s,evalPeriod);
-  const rng=selRange(evalPeriod);
-  const per=(typeof evalPeriod==='number')?((PERIODS.find(p=>p[0]===evalPeriod)||[12,'السنة'])[1]):(fmtDate(rng.from)+' — '+fmtDate(rng.to));
+function buildFollowNode(s,sel){
+  const useSel=sel||evalPeriod;
+  const e=evalStats(s,useSel);
+  const rng=selRange(useSel);
+  const showAtt=PDF_OPTS.followAtt!==false;
+  const per=(typeof useSel==='number')?((PERIODS.find(p=>p[0]===useSel)||[12,'السنة'])[1]):(fmtDate(rng.from)+' — '+fmtDate(rng.to));
   const spanDays=Math.max(1,Math.round((new Date(rng.to+'T00:00:00')-new Date(rng.from+'T00:00:00'))/86400000)+1);
   const prevTo=new Date(new Date(rng.from+'T00:00:00').getTime()-86400000);
   const prevFrom=new Date(prevTo.getTime()-(spanDays-1)*86400000);
@@ -2022,7 +2025,7 @@ function buildFollowNode(s){
     const diffs=evDiff(h.ev,prevH?prevH.ev:null);
     return '<tr><td style="padding:6px 9px;border-bottom:1px solid #eee;font-size:12px;font-weight:900;vertical-align:top;width:24%">'+fmtDate(h.at)+'</td>'+
       '<td style="padding:6px 9px;border-bottom:1px solid #eee;font-size:11.5px">'+
-      (diffs.length?diffs.map(d=>d.l+': '+d.o+' ← '+d.n).join(' · '):'مفيش تغيير')+
+      (diffs.length?diffs.map(d=>d.l+': '+d.o+' ← '+d.n).join(' · '):(prevH?'مفيش تغيير':'أول تقييم في الفترة'))+
       (h.note?'<div style="font-size:10.5px;color:#6b5f57;margin-top:3px">📝 '+h.note+'</div>':'')+'</td></tr>';
   }).join('');
   node.innerHTML=
@@ -2035,15 +2038,19 @@ function buildFollowNode(s){
    '<div style="font-size:12px;color:#6b5f57">إعداد خدام</div>'+
    '<div style="font-size:12px;color:#6b5f57">'+new Date().toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})+'</div></div></div>'+
    '<div style="display:flex;gap:10px;margin:12px 0">'+
-   '<div style="flex:1;border:1px solid #e6ddd2;border-radius:10px;padding:8px;text-align:center"><div dir="ltr" style="font-size:19px;font-weight:900;color:#7b1e2b">'+e.counted+' / '+e.base+'</div><div style="font-size:10.5px;color:#6b5f57">حضر من اجتماعات</div></div>'+
-   '<div style="flex:1;border:1px solid #e6ddd2;border-radius:10px;padding:8px;text-align:center"><div dir="ltr" style="font-size:19px;font-weight:900">'+e.mass+' / '+e.weeks+'</div><div style="font-size:10.5px;color:#6b5f57">قداس في الفترة</div></div>'+
-   '<div style="flex:1;border:1px solid #e6ddd2;border-radius:10px;padding:8px;text-align:center"><div dir="ltr" style="font-size:19px;font-weight:900;color:#7b1e2b">'+e.pct+'٪</div><div style="font-size:10.5px;color:#6b5f57">نسبة الحضور</div></div></div>'+
+   (showAtt?
+   ('<div style="flex:1;border:1px solid #e6ddd2;border-radius:10px;padding:8px;text-align:center"><div dir="ltr" style="font-size:19px;font-weight:900;color:#7b1e2b">'+e.counted+' / '+e.base+'</div><div style="font-size:10.5px;color:#6b5f57">حضر من اجتماعات</div></div>'+
+    '<div style="flex:1;border:1px solid #e6ddd2;border-radius:10px;padding:8px;text-align:center"><div dir="ltr" style="font-size:19px;font-weight:900">'+e.mass+' / '+e.weeks+'</div><div style="font-size:10.5px;color:#6b5f57">قداس في الفترة</div></div>'+
+    '<div style="flex:1;border:1px solid #e6ddd2;border-radius:10px;padding:8px;text-align:center"><div dir="ltr" style="font-size:19px;font-weight:900;color:#7b1e2b">'+e.pct+'٪</div><div style="font-size:10.5px;color:#6b5f57">نسبة الحضور</div></div>')
+   :('<div style="flex:1;border:1px solid #e6ddd2;border-radius:10px;padding:8px;text-align:center"><div style="font-size:19px;font-weight:900;color:#7b1e2b">'+followPct(s)+'٪</div><div style="font-size:10.5px;color:#6b5f57">نسبة المتابعة</div></div>'+
+    '<div style="flex:1;border:1px solid #e6ddd2;border-radius:10px;padding:8px;text-align:center"><div dir="ltr" style="font-size:19px;font-weight:900">'+e.pray+'</div><div style="font-size:10.5px;color:#6b5f57">يوم صلاة في الفترة</div></div>'+
+    '<div style="flex:1;border:1px solid #e6ddd2;border-radius:10px;padding:8px;text-align:center"><div style="font-size:19px;font-weight:900">'+histIn0(s,rng)+'</div><div style="font-size:10.5px;color:#6b5f57">تقييمات في الفترة</div></div>'))+'</div>'+
    '<div class="pdf-atomic" style="font-size:13.5px;font-weight:900;color:#7b1e2b;margin:12px 0 6px">المتابعة في الفترة</div>'+
    '<table style="width:100%;border-collapse:collapse"><tbody>'+
    '<tr><td style="padding:5px 9px;border-bottom:2px solid #e6ddd2;font-size:10.5px;font-weight:900;color:#8b8078">البند</td>'+
    '<td style="padding:5px 9px;border-bottom:2px solid #e6ddd2;font-size:10.5px;font-weight:900;color:#8b8078">الحالة في الفترة</td>'+
    '<td style="padding:5px 9px;border-bottom:2px solid #e6ddd2;font-size:10.5px;font-weight:900;color:#8b8078;text-align:left">مقارنة بالفترة اللي فاتت</td></tr>'+
-   item('القداس',e.mass+' من '+e.weeks+' اجتماع','mass',cur.mass,prev?prev.mass:null)+
+   item('القداس',showAtt?(e.mass+' من '+e.weeks+' اجتماع'):EVAL_LBL('mass',cur.mass),'mass',cur.mass,prev?prev.mass:null)+
    item('الصلاة',EVAL_LBL('prayerFreq',cur.prayerFreq)+' — '+EVAL_LBL('prayerType',cur.prayerType)+' · بيصلي '+e.pray+' يوم في الفترة','prayerFreq',cur.prayerFreq,prev?prev.prayerFreq:null)+
    item('درس الكتاب',EVAL_LBL('bible',cur.bible),'bible',cur.bible,prev?prev.bible:null)+
    item('القراءة الشخصية',EVAL_LBL('read',cur.read)+(cur.readingNow?' — بيقرا دلوقتي: '+cur.readingNow:''),'read',cur.read,prev?prev.read:null)+
@@ -2052,18 +2059,18 @@ function buildFollowNode(s){
    item('الاعتراف',EVAL_LBL('confFreq',cur.confFreq)+(e.confIn?' — اتاعترف في الفترة':' — مش في الفترة'),'confFreq',cur.confFreq,prev?prev.confFreq:null)+
    item('الخلوات والمؤتمرات',(actTxt(stuRetList(s.id))||EVAL_LBL('retreats',cur.retreats))+(e.acts.length?' — حضر: '+e.acts.join('، '):''),'retreats',cur.retreats,prev?prev.retreats:null)+
    '</tbody></table>'+
-   '<div class="pdf-atomic" style="font-size:13.5px;font-weight:900;color:#7b1e2b;margin:12px 0 6px">حضور الاجتماعات في الفترة ('+e.rows.length+')</div>'+
-   (attRows?'<table style="width:100%;border-collapse:collapse"><tbody>'+attRows+'</tbody></table>':'<div style="font-size:12px;color:#6b5f57">مفيش اجتماعات في الفترة دي.</div>')+
+   (showAtt?('<div class="pdf-atomic" style="font-size:13.5px;font-weight:900;color:#7b1e2b;margin:12px 0 6px">حضور الاجتماعات في الفترة ('+e.rows.length+')</div>'+
+   (attRows?'<table style="width:100%;border-collapse:collapse"><tbody>'+attRows+'</tbody></table>':'<div style="font-size:12px;color:#6b5f57">مفيش اجتماعات في الفترة دي.</div>')):'')+
    (logRows?'<div class="pdf-atomic" style="font-size:13.5px;font-weight:900;color:#7b1e2b;margin:12px 0 6px">سجل التقييمات في الفترة</div>'+
      '<table style="width:100%;border-collapse:collapse"><tbody>'+logRows+'</tbody></table>':'')+
-   '<div style="margin-top:12px;font-size:10px;color:#8b8078;line-height:1.7">تقرير المتابعة بس — من غير درجات امتحان. المقارنة بالفترة اللي فاتت ('+fmtDate(prevRng.from)+' — '+fmtDate(prevRng.to)+'). بيانات تجريبية للعرض.</div>';
+   '<div style="margin-top:12px;font-size:10px;color:#8b8078;line-height:1.7">تقرير المتابعة بس — من غير درجات امتحان'+(showAtt?'':' ولا سجل حضور')+'. المقارنة بالفترة اللي فاتت ('+fmtDate(prevRng.from)+' — '+fmtDate(prevRng.to)+'). بيانات تجريبية للعرض.</div>';
   latinDigits(node);
   return node;
 }
 async function downloadEvalPDF(){
   const s=STUDENTS.find(x=>x.id===evalStu);if(!s)return;
   toast('بيتجهز الـ PDF…');
-  const node=PDF_OPTS.follow?buildFollowNode(s):buildReportNode(s);document.body.appendChild(node);
+  const node=PDF_OPTS.follow?buildFollowNode(s,PDF_OPTS.range||evalPeriod):buildReportNode(s);document.body.appendChild(node);
   try{
     const nodeRect=node.getBoundingClientRect();
     const canvas=await html2canvas(node,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
@@ -2125,7 +2132,7 @@ function examParts(s,ti){
 function examTotal(s,ti){const ps=examParts(s,ti);return ps.length?ps.reduce((a,p)=>a+(p.score||0),0):null}
 function examMax(s,ti){const ps=examParts(s,ti);return ps.reduce((a,p)=>a+p.max,0)}
 let EXAM_STU=null,EXAM_FILES={};
-let PDF_OPTS={examTotal:true,examParts:false,follow:false};
+let PDF_OPTS={examTotal:true,examParts:false,follow:false,followAtt:true,range:null};
 function examKey(ti,i){return ti+'|'+i}
 function demoExamFile(ti,i){
   try{
@@ -2150,7 +2157,15 @@ function openPdfOpts(){
    '<label class="opt-row"><input type="checkbox" id="po-total" '+(PDF_OPTS.examTotal?'checked':'')+' style="width:20px;height:20px;accent-color:#7b1e2b"><span>امتحان الترم — المجموع الكلي</span></label>'+
    '<label class="opt-row"><input type="checkbox" id="po-parts" '+(PDF_OPTS.examParts?'checked':'')+' style="width:20px;height:20px;accent-color:#7b1e2b"><span>امتحان الترم — درجة كل مادة</span></label>'+
    '<label class="opt-row" style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px"><input type="checkbox" id="po-follow" '+(PDF_OPTS.follow?'checked':'')+' onchange="toggleFollowOpt(this.checked)" style="width:20px;height:20px;accent-color:#7b1e2b"><span>المتابعة الروحية بس — من غير حضور ولا درجات</span></label>'+
-   '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin:6px 0 14px">الاختيارين الأولانيين بيضيفوا درجات الامتحان للتقرير العادي. لو علّمت "المتابعة بس" يطلع تقرير متابعة لوحده للفترة اللي مختارها — من غير درجات امتحان.</p>'+
+   '<div id="po-follow-extra" style="display:'+(PDF_OPTS.follow?'block':'none')+'">'+
+     '<label class="opt-row"><input type="checkbox" id="po-follow-att" '+(PDF_OPTS.followAtt?'checked':'')+' style="width:20px;height:20px;accent-color:#7b1e2b"><span>إضافة الحضور للتقرير</span></label>'+
+     '<div style="display:flex;gap:8px;margin-top:10px">'+
+       '<div style="flex:1"><label style="font-size:11px;font-weight:900;color:var(--muted);display:block;margin-bottom:4px">من تاريخ</label>'+
+       '<input type="date" id="po-from" value="'+(PDF_OPTS.range?PDF_OPTS.range.from:selRange(evalPeriod).from)+'" style="width:100%;padding:9px;border:1.5px solid var(--line);border-radius:11px;font-family:inherit;font-size:12.5px;background:#fff"></div>'+
+       '<div style="flex:1"><label style="font-size:11px;font-weight:900;color:var(--muted);display:block;margin-bottom:4px">إلى تاريخ</label>'+
+       '<input type="date" id="po-to" value="'+(PDF_OPTS.range?PDF_OPTS.range.to:selRange(evalPeriod).to)+'" style="width:100%;padding:9px;border:1.5px solid var(--line);border-radius:11px;font-family:inherit;font-size:12.5px;background:#fff"></div></div>'+
+   '</div>'+
+   '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin:6px 0 14px">الاختيارين الأولانيين بيضيفوا درجات الامتحان للتقرير العادي. لو علّمت "المتابعة بس" يطلع تقرير متابعة لوحده للفترة اللي تختارها — من غير درجات امتحان.</p>'+
    '<button class="btn gold big" style="width:100%" onclick="downloadFromOpts()">⬇️ حمّل الـ PDF</button>'+
    '</div>';
   $('pdf-modal').classList.remove('hidden');emoji();
@@ -2158,6 +2173,7 @@ function openPdfOpts(){
 function closePdfOpts(){$('pdf-modal').classList.add('hidden')}
 function toggleFollowOpt(v){
   PDF_OPTS.follow=!!v;
+  const ex=$('po-follow-extra');if(ex)ex.style.display=v?'block':'none';
   ['po-total','po-parts'].forEach(function(id){
     const el=$(id);if(!el)return;
     el.disabled=!!v;
@@ -2166,9 +2182,14 @@ function toggleFollowOpt(v){
   });
 }
 function downloadFromOpts(){
-  const t=$('po-total'),p=$('po-parts'),f=$('po-follow');
+  const t=$('po-total'),p=$('po-parts'),f=$('po-follow'),fa=$('po-follow-att'),pf=$('po-from'),pt=$('po-to');
   PDF_OPTS.follow=!!(f&&f.checked);
+  PDF_OPTS.followAtt=!!(fa&&fa.checked);
   PDF_OPTS.examTotal=!!(t&&t.checked);PDF_OPTS.examParts=!!(p&&p.checked);
+  if(PDF_OPTS.follow&&pf&&pt&&pf.value&&pt.value){
+    if(pf.value>pt.value){toast('تاريخ البداية بعد النهاية');return}
+    PDF_OPTS.range={from:pf.value,to:pt.value};
+  }else{PDF_OPTS.range=null}
   closePdfOpts();downloadEvalPDF();
 }
 function openExamSheet(stuId,ti){
