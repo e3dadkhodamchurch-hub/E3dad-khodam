@@ -1463,16 +1463,17 @@ function renderEval(){
         '</div>';
     })()+
     '<b style="font-size:14px;display:block;margin:0 0 8px">ملخص التقييم</b>'+
-    row('⛪','القداس','<span class="grade '+gMass(s)[1]+'">'+gScore('mass',s)+' من ٥</span> <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>','',"openSpiritFromEval('"+s.id+"','mass')")+
+    row('⛪','القداس','<span class="grade '+gMass(s)[1]+'">'+gScore('mass',s)+' من 5</span> <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>','',"openSpiritFromEval('"+s.id+"','mass')")+
     row('🕯️','قداس الخدام',EVAL_LBL('servMass',ev.servMass))+
     row('📖','درس الكتاب',EVAL_LBL('bible',ev.bible))+
     row('📕','القراءة الشخصية',EVAL_LBL('read',ev.read),
       'بيفهم اللي بيقراه: '+EVAL_LBL('understand',ev.understand)+(ev.readingNow?'<br>بيقرا دلوقتي: '+ev.readingNow:''))+
     row('📚','القراءات اللي بنبعتهاله',EVAL_LBL('readings',ev.readings),'بيقراها: '+EVAL_LBL('readFreq',ev.readFreq))+
     row('🤝','الخدمات والخلوات',actSummary(s.id)+' <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>','',"openFromEval();openStuActs('"+s.id+"')")+
-    row('🙏','الصلاة','<span class="grade '+gPrayer(s)[1]+'">'+gScore('pray',s)+' من ٥</span> <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>','',"openSpiritFromEval('"+s.id+"','pray')")+
-    row('🕊️','الاعتراف','<span class="grade '+gConf(s)[1]+'">'+gScore('conf',s)+' من ٥</span> <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>',(ev.confLast?('آخر اعتراف: '+fmtDate(ev.confLast)):'آخر اعتراف: مش متسجل'),"openSpiritFromEval('"+s.id+"','conf')")+
+    row('🙏','الصلاة','<span class="grade '+gPrayer(s)[1]+'">'+gScore('pray',s)+' من 5</span> <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>','',"openSpiritFromEval('"+s.id+"','pray')")+
+    row('🕊️','الاعتراف','<span class="grade '+gConf(s)[1]+'">'+gScore('conf',s)+' من 5</span> <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>',(ev.confLast?('آخر اعتراف: '+fmtDate(ev.confLast)):'آخر اعتراف: مش متسجل'),"openSpiritFromEval('"+s.id+"','conf')")+
     row('🎓','امتحان الترم الأول',(s.g1!=null?'<span dir="ltr">'+examTotal(s,1)+' / 100</span>':'لم يُعقد بعد')+' <span style="color:var(--maroon);font-size:12px">· تفصيل المواد ›</span>','',"openFromEval();openExamSheet('"+s.id+"',1)")+
+    '<p style="font-size:11px;color:var(--muted);line-height:1.7;margin:10px 0 0">الدرجة من 5 لكل بند: <b>5</b> ممتاز · <b>4</b> كويس · <b>3</b> محتاج متابعة · <b>2</b> ضعيف · <b>1</b> مش متسجل. التفاصيل بالكلام جوه كل بند.</p>'+
     '<div class="pchips" style="margin:18px 0 6px">'+periodChips(evalPeriod,'setEvalPeriod','toggleEvalRange')+'</div>'+
     (evalRangeOpen?rangePanel(evalPeriod,'eval','applyEvalRange'):'')+
     '<p style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:6px">الفترة بتفلتر سجل المتابعة اللي تحت، ونفسها اللي بتحدد سجل الحضور في الـ PDF. آخر متابعة وملخص التقييم فوق بيوضحوا الحالة الحالية دايمًا.</p>'+
@@ -1851,8 +1852,9 @@ function openSpirit(id,kind){
       return '<div class="kv"><span class="k">'+lbl+'</span><span class="v">'+(v?'حضر':'غاب')+'</span>'+
         (ro?'':'<button class="chk'+(v?' on':'')+'" style="margin-inline-start:auto" onclick="setMass(\''+id+'\','+i+')">✓</button>')+'</div>';
     }).join('');
-    h='<b style="display:block;margin-bottom:2px;font-size:14px">آخر ٨ جُمَع</b>'+rows+
-      '<p style="font-size:13px;margin-top:12px">'+massCount(s)+' من ٨ — <b>'+massNote(s)+'</b> · التقييم <span class="grade '+gMass(s)[1]+'">'+gLbl('mass',gMass(s)[0])+'</span></p>';
+    h='<b style="display:block;margin-bottom:2px;font-size:14px">آخر 8 جُمَع</b>'+rows+
+      '<p style="font-size:13px;margin-top:12px">'+massCount(s)+' من 8 — <b>'+massNote(s)+'</b> · التقييم <span class="grade '+gMass(s)[1]+'">'+gLbl('mass',gMass(s)[0])+'</span></p>'+
+      '<p style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:10px">الدرجة من 5: <b>5</b> حضر 7 أو 8 من آخر 8 جُمَع · <b>4</b> حضر 5 أو 6 · <b>3</b> حضر 3 أو 4 · <b>2</b> حضر أقل من 3 · <b>1</b> مفيش حضور مسجل.</p>';
   }else if(kind==='conf'){
     const cd=daysSince(s.lastConf);
     h='<b style="display:block;font-size:14px;margin-bottom:8px">الحالة الحالية</b>'+
@@ -1863,14 +1865,16 @@ function openSpirit(id,kind){
         '<label>تاريخ الاعتراف</label><input type="date" id="sp-conf" value="'+(s.lastConf||'')+'">'+
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+
         [['منذ يومين',2],['منذ أسبوع',7],['منذ أسبوعين',14],['منذ شهر',30],['منذ شهرين',60]].map(x=>'<button class="segbtn" onclick="setConfQuick(\''+id+'\','+x[1]+')">'+x[0]+'</button>').join('')+
-        '</div><button class="btn gold big" style="margin-top:14px" onclick="setConf(\''+id+'\')">حفظ التاريخ</button>');
+        '</div><button class="btn gold big" style="margin-top:14px" onclick="setConf(\''+id+'\')">حفظ التاريخ</button>')+
+      '<p style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:12px">الدرجة من 5: <b>5</b> آخر اعتراف خلال 30 يوم · <b>4</b> من 31 لـ 45 يوم · <b>3</b> من 46 لـ 60 يوم · <b>2</b> أكتر من 60 يوم · <b>1</b> مفيش تاريخ اعتراف.</p>';
   }else{
     const opts=[['daily','يصلي كل يوم'],['agpeya','بالأجبية'],['free','صلاة حرة'],['regular','غير منتظم'],['none','لا يصلي']];
     h='<b style="display:block;font-size:14px;margin-bottom:8px">الحالة الحالية</b>'+
       '<div class="kv"><span class="k">🙏 الصلاة</span><span class="v" style="flex:1;text-align:left">'+(PRAYER[s.prayerMode]||PRAYER.none)+'</span></div>'+
       '<div class="kv"><span class="k">📊 التقييم</span><span class="v" style="flex:1;text-align:left"><span class="grade '+gPrayer(s)[1]+'">'+gLbl('pray',gPrayer(s)[0])+'</span></span></div>'+
       (ro?'':'<b style="display:block;font-size:14px;margin:16px 0 8px">تحديث الصلاة</b>'+
-        '<div style="display:flex;gap:8px;flex-wrap:wrap">'+opts.map(o=>'<button class="segbtn'+(s.prayerMode===o[0]?' on':'')+'" onclick="setPray(\''+id+'\',\''+o[0]+'\')">'+o[1]+'</button>').join('')+'</div>');
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">'+opts.map(o=>'<button class="segbtn'+(s.prayerMode===o[0]?' on':'')+'" onclick="setPray(\''+id+'\',\''+o[0]+'\')">'+o[1]+'</button>').join('')+'</div>')+
+      '<p style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:12px">الدرجة من 5: <b>5</b> بيصلي كل يوم أو بالأجبية · <b>4</b> صلاة حرة · <b>3</b> غير منتظم · <b>1</b> لا يصلي.</p>';
   }
   const titles={mass:'القداس — تسجيل الحضور',conf:'الاعتراف',pray:'الصلاة اليومية'};
   $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button><h3>'+s.name+'</h3><div class="c">'+titles[kind]+'</div></div>'+
@@ -2108,7 +2112,7 @@ function submitPublic(id){
   if(!name){showFormErr('اكتب اسمك ثلاثي بالعربي.');return}
   if(!arNameOk(name)){showFormErr('الاسم بالحروف العربية بس، وثلاثي (اسمك واسم أبوك واسم الجد).');return}
   if(!digits){showFormErr('اكتب رقم التليفون.');return}
-  if(!phoneOk(cc,digits)){showFormErr(cc==='20'?'رقم الموبايل المصري لازم ١١ رقم ويبدأ بـ ٠١.':'رقم التليفون لازم '+$('pf-cc').options[$('pf-cc').selectedIndex].getAttribute('data-len')+' رقم.');return}
+  if(!phoneOk(cc,digits)){showFormErr(cc==='20'?'رقم الموبايل المصري لازم 11 رقم ويبدأ بـ 01.':'رقم التليفون لازم '+$('pf-cc').options[$('pf-cc').selectedIndex].getAttribute('data-len')+' رقم.');return}
   showFormErr('');
   const phone='+'+cc+' '+digits;
   const fs=formState(a);
@@ -2342,7 +2346,7 @@ function saveServant(){
   const sex=srvNewSex;
   const role=srvNewRole;
   if(!arNameOk(name)){toast('الاسم بالحروف العربية بس، وثلاثي');return}
-  if(!phOk(raw)){toast('رقم الموبايل لازم ١٠ أرقام بعد 0 — مثال 1012345678');return}
+  if(!phOk(raw)){toast('رقم الموبايل لازم 10 أرقام بعد 0 — مثال 1012345678');return}
   const id='s'+(SERVANTS.reduce((m,x)=>Math.max(m,parseInt(String(x.id).replace(/\D/g,''))||0),0)+1);
   SERVANTS.push({id:id,name:name,role:role,sex:sex,phone:phone,photo:null,since:'خادم جديد'});
   renderServants();fillServFilter();renderStudents();renderHome();toast('اتضاف '+name+' ✅');
@@ -2509,7 +2513,7 @@ function closeAdd(){$('add-modal').classList.add('hidden')}
 function saveStudent(){
   const name=$('f-name').value.trim();
   if(!name){toast('اكتب اسم المخدوم الأول');return}
-  if(($('f-phone').value||'').replace(/\D/g,'')&&!phOk($('f-phone').value)){toast('رقم الموبايل لازم ١٠ أرقام بعد 0 — مثال 1012345678');return}
+  if(($('f-phone').value||'').replace(/\D/g,'')&&!phOk($('f-phone').value)){toast('رقم الموبايل لازم 10 أرقام بعد 0 — مثال 1012345678');return}
   const data={name:name,cls:$('f-cls').selectedIndex,uni:$('f-uni').value.trim(),major:$('f-major').value.trim(),
     phone:phStore($('f-phone').value)||'—',conf:confRead('f-conf'),addr:$('f-addr').value.trim()||'—',
     serv:$('f-serv').value};
