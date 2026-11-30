@@ -45,6 +45,7 @@ header.top .sub{font-size:11.5px;color:var(--gold-l)}
 .chg .nw::before{content:"بقى: ";margin-inline-end:4px;color:var(--muted);font-weight:900}
 .chg .ar{color:var(--muted)}
 .chg .nw{color:#1c6b3f;font-weight:900}
+.opt-row{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--line);border-radius:13px;padding:13px;font-size:13.5px;font-weight:800;margin-bottom:9px;cursor:pointer}
 .pendbar{display:flex;align-items:center;gap:8px;background:#fff6e0;border:1px solid #e8cf8f;color:#7a5b12;border-radius:12px;padding:9px 11px;font-size:12px;font-weight:800;margin-bottom:12px}
 .bell .cnt{position:absolute;top:-4px;inset-inline-end:-4px;background:var(--gold);color:#3a1a12;font-size:10px;font-weight:900;border-radius:10px;padding:1px 5px;line-height:1.5}
 .notif{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:9px;text-align:right;width:100%;font-family:inherit;cursor:pointer}
@@ -418,6 +419,9 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
   <div class="modal" id="info-content"></div>
 </div>
 
+<div id="pdf-modal" class="modal-wrap hidden" onclick="if(event.target===this)closePdfOpts()">
+  <div class="modal" id="pdf-content"></div>
+</div>
 <div id="exam-modal" class="modal-wrap hidden" onclick="if(event.target===this)closeExam()">
   <div class="modal" id="exam-content"></div>
 </div>
@@ -625,7 +629,7 @@ function enterApp(){
   $('att-mine').textContent=mineLabel();
   const ssf=$('stu-serv');if(ssf){const w=ssf.parentElement;if(w)w.style.display=isAmeen()?'':'none'}
   fillServFilter();
-  buildForced();seedAbsDemo();seedEval();seedEvalHist();buildNotices();renderBell();
+  buildForced();seedAbsDemo();seedEval();seedEvalHist();buildNotices();renderBell();try{const df=demoExamFile(1,0);if(df)EXAM_FILES['1|0']=df}catch(e){}
   renderHome();renderAtt();renderStudents();renderStudy();renderActs();renderServants();renderCal();renderToday();emoji();
 }
 function goTab(t,btn){
@@ -1292,7 +1296,7 @@ function renderEval(){
         }).join('');
     })()+
     '<button class="btn" style="width:100%;margin-top:16px" onclick="openEvalEdit()">✏️ تحديث التقييم</button>'+
-    '<button class="btn ghost" style="width:100%;margin-top:9px" onclick="downloadEvalPDF()">⬇️ تحميل التقرير PDF</button>'+
+    '<button class="btn ghost" style="width:100%;margin-top:9px" onclick="openPdfOpts()">⬇️ تحميل التقرير PDF</button>'+
     '<p style="font-size:11px;color:var(--muted);line-height:1.7;margin-top:14px">التقرير بيضم سجل الحضور وملخص التقييم مع صورة المخدوم في أول صفحة.</p>'+
     '</div>';
   $('info-content').scrollTop=0;
@@ -1348,9 +1352,17 @@ function buildReportNode(s){
    line('الخدمات',EVAL_LBL('services',ev.services))+
    line('الصلاة',EVAL_LBL('prayerFreq',ev.prayerFreq)+' — '+EVAL_LBL('prayerType',ev.prayerType))+
    line('الاعتراف',EVAL_LBL('confFreq',ev.confFreq)+(ev.confLast?(' — آخر اعتراف '+fmtDate(ev.confLast)):''))+
-   line('امتحان الترم الأول',(s.g1!=null?'<span dir="ltr">'+examTotal(s,1)+' / 100</span>':'لم يُعقد بعد'))+
+   (PDF_OPTS.examTotal?line('امتحان الترم الأول',(s.g1!=null?'<span dir="ltr">'+examTotal(s,1)+' / 100</span>':'لم يُعقد بعد')):'')+
    line('الخلوات والمؤتمرات',EVAL_LBL('retreats',ev.retreats)+(e.acts.length?' — حضر: '+e.acts.join('، '):''))+
    '</tbody></table>'+
+   (PDF_OPTS.examParts?'<div class="pdf-atomic" style="font-size:13.5px;font-weight:900;color:#7b1e2b;margin:12px 0 6px">درجات المواد في امتحان الترم</div>'+
+     '<table style="width:100%;border-collapse:collapse"><tbody>'+
+     examParts(s,1).map(p=>'<tr><td style="padding:5px 9px;border-bottom:1px solid #eee;font-size:12px;font-weight:800;color:#6b5f57;width:42%">'+p.n+
+       '<div style="font-size:10px;color:#8b8078;font-weight:700">'+p.topic+'</div></td>'+
+       '<td style="padding:5px 9px;border-bottom:1px solid #eee;font-size:12.5px;font-weight:900"><span dir="ltr">'+(p.score==null?'—':p.score+' / '+p.max)+'</span></td></tr>').join('')+
+     '<tr><td style="padding:6px 9px;font-size:12.5px;font-weight:900;color:#7b1e2b">المجموع</td><td style="padding:6px 9px;font-size:13px;font-weight:900;color:#7b1e2b"><span dir="ltr">'+
+       examTotal(s,1)+' / '+examMax(s,1)+'</span></td></tr>'+
+     '</tbody></table>':'')+
    '<div style="margin-top:12px;font-size:10px;color:#8b8078;line-height:1.7">بيانات تجريبية للعرض — الحضور والتقييم هيتسجلوا فعليًا لما يبقى فيه سيرفر.</div>';
   return node;
 }
@@ -1418,9 +1430,44 @@ function examParts(s,ti){
 }
 function examTotal(s,ti){const ps=examParts(s,ti);return ps.length?ps.reduce((a,p)=>a+(p.score||0),0):null}
 function examMax(s,ti){const ps=examParts(s,ti);return ps.reduce((a,p)=>a+p.max,0)}
-let EXAM_TXT='';
+let EXAM_TXT='',EXAM_STU=null,EXAM_FILES={};
+let PDF_OPTS={examTotal:true,examParts:false};
+function examKey(ti,i){return ti+'|'+i}
+function demoExamFile(ti,i){
+  try{
+    const J=window.jspdf.jsPDF,doc=new J();
+    doc.setFontSize(16);doc.text('E3dad Khodam - demo study material',14,20);
+    doc.setFontSize(11);doc.text('Subject: '+TERMS[ti].exams[0].parts[i].n,14,34);
+    doc.text('Topic: '+TERMS[ti].exams[0].parts[i].topic,14,46);
+    return {name:'مادة '+TERMS[ti].exams[0].parts[i].n+'.pdf',url:URL.createObjectURL(doc.output('blob'))};
+  }catch(e){return null}
+}
+function attachExamFile(ti,i,inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  EXAM_FILES[examKey(ti,i)]={name:f.name,url:URL.createObjectURL(f)};
+  openExamSheet(EXAM_STU,ti);toast('اترفعت المادة 📎');
+}
+function removeExamFile(ti,i){delete EXAM_FILES[examKey(ti,i)];openExamSheet(EXAM_STU,ti)}
+function openPdfOpts(){
+  $('pdf-content').innerHTML=
+   '<div class="mhead" style="padding:20px"><button class="mclose" onclick="closePdfOpts()">✕</button><h3 style="font-size:18px">تحميل التقرير</h3>'+
+   '<div class="c">اختار اللي تحبه في الـ PDF</div></div>'+
+   '<div class="mbody">'+
+   '<label class="opt-row"><input type="checkbox" id="po-total" '+(PDF_OPTS.examTotal?'checked':'')+' style="width:20px;height:20px;accent-color:#7b1e2b"><span>امتحان الترم — المجموع الكلي</span></label>'+
+   '<label class="opt-row"><input type="checkbox" id="po-parts" '+(PDF_OPTS.examParts?'checked':'')+' style="width:20px;height:20px;accent-color:#7b1e2b"><span>امتحان الترم — درجة كل مادة</span></label>'+
+   '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin:6px 0 14px">سجل الحضور وملخص التقييم بيتحطوا دايمًا. الاختيارين دول للامتحان بس.</p>'+
+   '<button class="btn gold big" style="width:100%" onclick="downloadFromOpts()">⬇️ حمّل الـ PDF</button>'+
+   '</div>';
+  $('pdf-modal').classList.remove('hidden');emoji();
+}
+function closePdfOpts(){$('pdf-modal').classList.add('hidden')}
+function downloadFromOpts(){
+  const t=$('po-total'),p=$('po-parts');
+  PDF_OPTS.examTotal=!!(t&&t.checked);PDF_OPTS.examParts=!!(p&&p.checked);
+  closePdfOpts();downloadEvalPDF();
+}
 function openExamSheet(stuId,ti){
-  ti=ti||curTerm;
+  ti=ti||curTerm;EXAM_STU=stuId||null;
   const e=TERMS[ti].exams[0];if(!e||!e.parts){toast('مفيش تفصيل مواد للامتحان ده');return}
   const s=stuId?STUDENTS.find(x=>x.id===stuId):null;
   const rows=examParts(s,ti);
@@ -1443,6 +1490,14 @@ function openExamSheet(stuId,ti){
        '<span class="pill '+(r.score==null?'warn':pctv>=85?'ok':pctv>=60?'warn':'bad')+'">'+sc+'</span></div>'+
        '<div style="font-size:11.5px;color:var(--muted);margin-top:5px">اللي جه في الامتحان: '+r.topic+'</div>'+
        (r.score==null?'':'<div style="height:6px;background:#f0e7da;border-radius:6px;margin-top:8px;overflow:hidden"><div style="height:100%;width:'+pctv+'%;background:'+(pctv>=85?'#2e7d4f':pctv>=60?'#c9a227':'#a12525')+'"></div></div>')+
+       (function(){
+         const k=examKey(ti,i),fl=EXAM_FILES[k];
+         if(fl)return '<div style="display:flex;align-items:center;gap:8px;margin-top:9px;background:#f7f2e9;border:1px solid #eadfce;border-radius:10px;padding:7px 9px">'+
+           '<a href="'+fl.url+'" target="_blank" style="flex:1;font-size:11.5px;font-weight:900;color:var(--maroon);text-decoration:none">📎 '+fl.name+'</a>'+
+           '<button class="btn ghost" style="padding:4px 9px;font-size:11px" onclick="removeExamFile('+ti+','+i+')">شيل</button></div>';
+         return '<label style="display:inline-flex;align-items:center;gap:6px;margin-top:9px;font-size:11.5px;font-weight:900;color:var(--muted);border:1.5px dashed #d9c9b0;border-radius:10px;padding:7px 10px;cursor:pointer">'+
+           '📎 ارفع مادة PDF (اختياري)<input type="file" accept="application/pdf" style="display:none" onchange="attachExamFile('+ti+','+i+',this)"></label>';
+       })()+
        '</div>';
    }).join('')+
    '<button class="btn ghost" style="width:100%;margin-top:6px" onclick="copyExamTopics('+ti+')">📋 انسخ مواضيع الامتحان</button>'+
