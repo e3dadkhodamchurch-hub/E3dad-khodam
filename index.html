@@ -363,6 +363,7 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
       <h2 class="sec">أجندة الاجتماعات</h2>
       <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.7">خطة السنة وسجل كل جمعة: المحاضرة الأولى والتانية، المتكلم، واللي اتاخد في دراسة الكتاب المقدس.</p>
       <div id="cal-actions"></div>
+      <div id="coptic-cal"></div>
       <div id="cal-list"></div>
     </section>
 
@@ -1958,6 +1959,60 @@ function sessDetail(s){
   if(s.status!=='single'&&b)parts.push(b);
   return parts.length?parts.join(' · '):'لسه ما اتحددش';
 }
+/* ---------- Coptic church calendar (service year 2026/2027) ---------- */
+const COPTCAL=[
+  {from:'2026-09-11',to:'2026-09-11',t:'feast',n:'عيد النيروز — رأس السنة القبطية'},
+  {from:'2026-09-27',to:'2026-09-27',t:'feast',n:'عيد الصليب'},
+  {from:'2026-11-25',to:'2027-01-06',t:'fast',n:'صوم الميلاد (43 يوم)'},
+  {from:'2027-01-07',to:'2027-01-07',t:'feast',n:'عيد الميلاد المجيد'},
+  {from:'2027-01-19',to:'2027-01-19',t:'feast',n:'عيد الغطاس'},
+  {from:'2027-02-15',to:'2027-02-15',t:'feast',n:'دخول المسيح الهيكل'},
+  {from:'2027-02-22',to:'2027-02-24',t:'fast',n:'صوم يونان (3 أيام)'},
+  {from:'2027-03-08',to:'2027-05-01',t:'fast',n:'الصوم الكبير (55 يوم)'},
+  {from:'2027-04-07',to:'2027-04-07',t:'feast',n:'عيد البشارة'},
+  {from:'2027-04-25',to:'2027-04-25',t:'feast',n:'أحد الشعانين'},
+  {from:'2027-05-02',to:'2027-05-02',t:'feast',n:'عيد القيامة المجيد'},
+  {from:'2027-05-20',to:'2027-05-20',t:'feast',n:'عيد الملاك ميخائيل'},
+  {from:'2027-06-10',to:'2027-06-10',t:'feast',n:'عيد الصعود'},
+  {from:'2027-06-20',to:'2027-06-20',t:'feast',n:'عيد العنصرة'},
+  {from:'2027-06-21',to:'2027-07-11',t:'fast',n:'صوم الرسل (21 يوم)'},
+  {from:'2027-07-12',to:'2027-07-12',t:'feast',n:'عيد الرسولين بطرس وبولس'},
+  {from:'2027-08-07',to:'2027-08-21',t:'fast',n:'صوم العذراء (15 يوم)'},
+  {from:'2027-08-19',to:'2027-08-19',t:'feast',n:'عيد التجلي'},
+  {from:'2027-08-22',to:'2027-08-22',t:'feast',n:'عيد صعود العذراء'}
+];
+function copticOn(iso){
+  let fast=null,feast=null;
+  COPTCAL.forEach(c=>{
+    if(iso>=c.from&&iso<=c.to){ if(c.t==='feast')feast=c; else if(!fast)fast=c; }
+  });
+  return feast||fast;
+}
+function copticRange(c){
+  return c.from===c.to?fmtDate(c.from):(fmtDate(c.from)+' — '+fmtDate(c.to));
+}
+let copticOpen=false;
+function toggleCoptic(){copticOpen=!copticOpen;renderCopticCal()}
+function renderCopticCal(){
+  const box=$('coptic-cal');if(!box)return;
+  const rows=COPTCAL.map(c=>{
+    const ic=c.t==='fast'?'🍽️':'✝️';
+    const col=c.t==='fast'?'#8a6d00':'#2e7d4f';
+    return '<div style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed var(--line)">'+
+      '<span style="font-size:13px">'+ic+'</span>'+
+      '<span style="flex:1;font-size:12.5px;font-weight:800">'+c.n+'</span>'+
+      '<span style="font-size:11.5px;font-weight:800;color:'+col+';text-align:left;white-space:nowrap">'+copticRange(c)+'</span></div>';
+  }).join('');
+  box.innerHTML='<div class="card" style="padding:12px 14px;margin-bottom:12px">'+
+    '<button style="width:100%;display:flex;align-items:center;gap:8px;background:none;border:0;font-family:inherit;padding:0" onclick="toggleCoptic()">'+
+      '<b style="font-size:14px">📅 تقويم الكنيسة القبطية</b>'+
+      '<span style="font-size:11px;color:var(--muted);font-weight:700">أصوام وأعياد السنة</span>'+
+      '<span style="margin-inline-start:auto;color:var(--maroon);font-weight:900">'+(copticOpen?'▲':'▼')+'</span></button>'+
+    (copticOpen?'<div style="margin-top:10px">'+rows+
+      '<p style="font-size:10.5px;color:var(--muted);line-height:1.7;margin-top:8px">الأعياد الثابتة بتواريخ قبطية ثابتة، والصوم الكبير وصوم يونان وصوم الرسل مرتبطين بعيد القيامة فبيتحركوا كل سنة. راجعها مع أبونا قبل ما تعتمد أجازة.</p></div>':'')+
+    '</div>';
+  emoji();
+}
 function renderCal(){
   const nx=nextSession(),now=new Date();now.setHours(0,0,0,0);
   let html='',cur='';
@@ -1969,9 +2024,13 @@ function renderCal(){
     html+='<button class="cal-row '+(s===nx?'next':(past?'past':''))+'" onclick="openSession(\''+s.date+'\')">'+
       '<div class="cd">'+d.toLocaleDateString('ar-EG',{day:'numeric',month:'short'})+'<span>'+d.toLocaleDateString('ar-EG',{weekday:'long'})+'</span></div>'+
       '<div class="cc"><div class="nm">'+ST_LBL[s.status]+(s.status!=='cancelled'?' — '+TYPES_SHORT[s.l1.type]+(s.status==='single'?'':' + '+TYPES_SHORT[s.l2.type]):'')+'</div>'+
-      '<div class="mt">'+sessDetail(s)+'</div></div></button>';
+      '<div class="mt">'+sessDetail(s)+'</div>'+
+      (function(){const c=copticOn(s.date);if(!c)return '';
+        return '<div style="margin-top:4px"><span class="pill '+(c.t==='fast'?'warn':'ok')+'" style="font-size:10px">'+(c.t==='fast'?'صوم · ':'عيد · ')+c.n+'</span></div>'})()+
+      '</div></button>';
   });
   $('cal-list').innerHTML=html;
+  renderCopticCal();
   const act=$('cal-actions');
   if(act){
     act.innerHTML=isAmeen()
