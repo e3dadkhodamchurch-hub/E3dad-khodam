@@ -268,7 +268,6 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
     <div class="lg">✝</div>
     <div><h1>إعداد خدام</h1><div class="sub" id="hdr-sub">أهلاً بيك يا خادم</div></div>
     <button class="bell" id="hdr-bell" onclick="openNotices()">🔔<span class="cnt hidden" id="bell-cnt">0</span></button>
-    <div class="role-badge" id="hdr-role">خادم</div>
   </header>
   <nav class="tabs">
     <button class="on" data-tab="home" onclick="goTab('home',this)"><span class="ic">🏠</span>الرئيسية</button>
@@ -620,7 +619,7 @@ function enterApp(){
   me=$('who').value;
   $('screen-login').classList.add('hidden');
   $('app').classList.remove('hidden');
-  $('hdr-role').textContent=isAmeen()?'أمين خدمة':'خادم';
+  const hr=$('hdr-role');if(hr)hr.textContent=isAmeen()?'أمين خدمة':'خادم';
   $('hdr-sub').textContent='أهلاً '+servName(me);
   $('home-hello').textContent='أهلاً '+servName(me)+' 👋';
   $('ameen-card').classList.toggle('hidden',!isAmeen());
@@ -718,7 +717,7 @@ function renderAtt(){
   $('att-list').innerHTML=list.map(s=>{
     const v=st[s.id];
     return '<div class="stu-row">'+avatarHTML(s)+
-      '<div style="flex:1"><div class="nm">'+s.name+'</div><div class="mt">'+CLS[s.cls]+' — '+servName(s.serv)+'</div>'+
+      '<div style="flex:1"><div class="nm" style="font-size:15px;font-weight:900">'+s.name+'</div>'+
       '<div class="seg"><button class="'+(v==='ok'?'on-ok':'')+'" onclick="setStatus(\''+s.id+'\',\'ok\')">حاضر</button>'+
       '<button class="'+(v==='late'?'on-late':'')+'" onclick="setStatus(\''+s.id+'\',\'late\')">متأخر</button>'+
       '<button class="'+(v==='absent'?'on-abs':'')+'" onclick="setStatus(\''+s.id+'\',\'absent\')">غايب</button>'+
@@ -792,7 +791,7 @@ function renderStudents(){
   b.className='btn '+(isAmeen()?'gold':'ghost');
   $('stu-list').innerHTML=list.map(s=>
     '<button class="stu-card" onclick="openProfile(\''+s.id+'\')">'+avatarHTML(s)+
-    '<div style="text-align:right"><div class="nm">'+s.name+'</div><div class="mt">'+CLS[s.cls]+' — '+servName(s.serv)+(s.serv===me?' (مخدومك)':'')+'</div>'+
+    '<div style="text-align:right"><div class="nm" style="font-size:16px;font-weight:900;line-height:1.4">'+s.name+'</div>'+
     (evalDue(s)?'<span class="pill bad" style="margin-top:4px">التقييم متأخر</span>':'')+'</div>'+
     '<span class="arr">‹</span></button>'
   ).join('')||'<p class="empty">لا يوجد مخدوم بهذا الاسم</p>';
