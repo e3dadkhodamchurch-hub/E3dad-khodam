@@ -515,61 +515,68 @@ const SERVANTS=[
  {id:'s3',name:'مريم كيرلس',role:'servant',sex:'f',phone:'01005540003',photo:null,since:'خادمة من ٢٠١٨',group:2},
  {id:'s4',name:'أبانوب صليب',role:'servant',sex:'m',phone:'01155660004',photo:null,since:'خادم من ٢٠٢١',group:2}];
 /* ---------- conference subscription payments ---------- */
-let PAY_CFG={instapay:'01000000000',instaName:'إعداد خدام — خدمة الشباب',wa:''};
+let PAY_CFG={instapay:'01000000000',instaName:'إعداد خدام — خدمة الشباب',wa:'',collector:'s4',handoverDays:3};
 PAY_CFG.wa=(SERVANTS.find(x=>x.role==='ameen')||{}).phone||'';
 let formMethod='cash';
 const srvName=id=>{const x=SERVANTS.find(v=>v.id===id);return x?x.name:'—'};
 const methodLbl=m=>m==='instapay'?'إنستاباي':'كاش';
 function money(n){return (n||0).toLocaleString('en-US')}
+const instaCollector=()=>SERVANTS.find(x=>x.id===PAY_CFG.collector)||SERVANTS.find(x=>x.role==='ameen')||SERVANTS[0];
+const actCollector=a=>SERVANTS.find(x=>x.id===((a&&a.collector)||PAY_CFG.collector))||instaCollector();
 function payWalletOf(a){
-  const fee=a.fee||0,out={},insta={n:0,amt:0},unpaid={n:0,amt:0};
+  const fee=a.fee||0,cash={},insta={},unpaid={n:0,amt:0},proofs=[];
   (a.bookings||[]).forEach(b=>{
     if(!b.paid){unpaid.n++;unpaid.amt+=fee;return}
-    if((b.method||'cash')==='instapay'){insta.n++;insta.amt+=fee;return}
+    if((b.method||'cash')==='instapay'){
+      const k=b.collector||actCollector(a).id;
+      insta[k]=insta[k]||{n:0,amt:0};insta[k].n++;insta[k].amt+=fee;
+      proofs.push({name:(STUDENTS.find(x=>x.id===b.stu)||{}).name||b.name||'—',by:b.by,amt:fee,proof:b.proof||'',at:b.at||''});
+      return;
+    }
     const k=b.by||'s1';
-    out[k]=out[k]||{n:0,amt:0};out[k].n++;out[k].amt+=fee;
+    cash[k]=cash[k]||{n:0,amt:0};cash[k].n++;cash[k].amt+=fee;
   });
-  return {fee:fee,cash:out,insta:insta,unpaid:unpaid};
-}
-function walletTotals(){
-  const res={cash:0,insta:0,unpaid:0,by:{}};
-  allActs().forEach(a=>{
-    if(!a.fee)return;
-    const w=payWalletOf(a);
-    res.insta+=w.insta.amt;res.unpaid+=w.unpaid.amt;
-    Object.keys(w.cash).forEach(k=>{
-      res.cash+=w.cash[k].amt;
-      res.by[k]=res.by[k]||{n:0,amt:0};
-      res.by[k].n+=w.cash[k].n;res.by[k].amt+=w.cash[k].amt;
-    });
-  });
-  return res;
+  return {fee:fee,cash:cash,insta:insta,unpaid:unpaid,proofs:proofs};
 }
 function walletBlock(a){
   if(!a.fee)return '';
-  const w=payWalletOf(a);
-  const keys=Object.keys(w.cash).filter(k=>isAmeen()||k===me);
-  const rows=keys.map(k=>{
-    const r=w.cash[k],sv=SERVANTS.find(x=>x.id===k)||{name:'—',group:1};
-    return '<div style="display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:6px">'+
-      '<div style="flex:1"><div style="font-size:13px;font-weight:900">'+sv.name+'</div>'+
-      '<div style="font-size:10.5px;color:var(--muted);font-weight:700">'+r.n+' مخدوم · '+groupLabel(sv.group)+'</div></div>'+
-      '<div dir="ltr" style="font-size:14px;font-weight:900;color:var(--maroon)">'+money(r.amt)+' ج</div></div>';
-  }).join('');
-  const mine=w.cash[me]||{n:0,amt:0};
+  const w=payWalletOf(a),col=actCollector(a);
+  const ids=Object.keys(w.cash).concat(Object.keys(w.insta)).filter((v,k,arr)=>arr.indexOf(v)===k)
+    .filter(k=>isAmeen()||k===me||k===col.id);
+  const cards=ids.map(k=>{
+    const sv=SERVANTS.find(x=>x.id===k)||{name:'—',group:1};
+    const c=w.cash[k]||{n:0,amt:0},ins=w.insta[k]||{n:0,amt:0};
+    return '<div style="padding:10px 11px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:6px">'+
+      '<div style="display:flex;align-items:center;gap:8px">'+
+      '<div style="flex:1"><div style="font-size:13px;font-weight:900">'+sv.name+(k===col.id?' <span style="font-size:9.5px;color:#8a6d00;font-weight:900">محصّل إنستاباي</span>':'')+'</div>'+
+      '<div style="font-size:10.5px;color:var(--muted);font-weight:700">'+groupLabel(sv.group)+' · '+(c.n+ins.n)+' اشتراك</div></div>'+
+      '<div dir="ltr" style="font-size:15px;font-weight:900;color:var(--maroon)">'+money(c.amt+ins.amt)+' ج</div></div>'+
+      ((c.amt||ins.amt)?'<div style="display:flex;gap:10px;margin-top:5px;font-size:10.5px;color:var(--muted);font-weight:800">'+
+        (c.amt?'<span>كاش <span dir="ltr">'+money(c.amt)+'</span> ج</span>':'')+
+        (ins.amt?'<span>إنستاباي <span dir="ltr">'+money(ins.amt)+'</span> ج</span>':'')+'</div>':'')+
+      '</div>';
+  }).join('')||'<p style="font-size:12px;color:var(--muted)">لسه مفيش تحصيل.</p>';
+  const totalCash=Object.keys(w.cash).reduce((t,k)=>t+w.cash[k].amt,0);
+  const totalInsta=Object.keys(w.insta).reduce((t,k)=>t+w.insta[k].amt,0);
+  const showProofs=isAmeen()||me===col.id;
+  const proofRows=w.proofs.map(p=>'<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:6px">'+
+      (p.proof?'<img src="'+p.proof+'" style="width:38px;height:38px;border-radius:9px;object-fit:cover;border:1px solid var(--line)">':'<span style="font-size:20px">🧾</span>')+
+      '<div style="flex:1"><div style="font-size:12.5px;font-weight:900">'+p.name+'</div>'+
+      '<div style="font-size:10.5px;color:var(--muted);font-weight:700">سجّلها '+(p.by?srvName(p.by):'—')+(p.at?' · '+fmtDate(p.at):'')+'</div></div>'+
+      '<div dir="ltr" style="font-size:13px;font-weight:900">'+money(p.amt)+' ج</div></div>').join('');
   return '<div class="card" style="padding:12px;margin:0 0 12px;background:#fffdf5;border-color:#e4d3a8">'+
     '<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px"><span style="font-size:17px">💰</span><b style="font-size:13.5px;flex:1">تحصيل الاشتراكات</b>'+
     (isAmeen()?'<button class="chk" style="width:30px;height:30px;font-size:13px" title="إعدادات الدفع" onclick="openPaySettings()">⚙️</button>':'')+'</div>'+
-    (isAmeen()?
-      ('<div style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-bottom:8px">الاشتراك '+a.fee+' ج للمخدوم — الكاش اللي مع كل خادم، والإنستاباي بيروح لحساب الخدمة.</div>'+rows+
-       '<div style="display:flex;gap:8px;margin-top:8px">'+
-       '<div style="flex:1;background:#fff;border:1px solid var(--line);border-radius:11px;padding:7px;text-align:center"><div dir="ltr" style="font-size:14px;font-weight:900;color:var(--maroon)">'+money(w.cash?Object.keys(w.cash).reduce((t,k)=>t+w.cash[k].amt,0):0)+'</div><div style="font-size:10px;color:var(--muted)">كاش مع الخدام</div></div>'+
-       '<div style="flex:1;background:#fff;border:1px solid var(--line);border-radius:11px;padding:7px;text-align:center"><div dir="ltr" style="font-size:14px;font-weight:900">'+money(w.insta.amt)+'</div><div style="font-size:10px;color:var(--muted)">إنستاباي</div></div>'+
-       '<div style="flex:1;background:#fff;border:1px solid var(--line);border-radius:11px;padding:7px;text-align:center"><div dir="ltr" style="font-size:14px;font-weight:900;color:#8a6d00">'+money(w.unpaid.amt)+'</div><div style="font-size:10px;color:var(--muted)">لسه ما دفعش</div></div></div>')
-      :('<div style="display:flex;gap:10px;align-items:center"><div style="flex:1"><div style="font-size:11px;color:var(--muted);font-weight:800">الكاش اللي معاك</div>'+
-         '<div dir="ltr" style="font-size:22px;font-weight:900;color:var(--maroon)">'+money(mine.amt)+' ج</div>'+
-         '<div style="font-size:11px;color:var(--muted)">'+mine.n+' مخدوم × '+a.fee+' ج</div></div>'+
-         '<div style="font-size:30px">💰</div></div>'))+
+    '<div style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-bottom:8px">الاشتراك '+a.fee+' ج. الكاش بيفضل مع الخادم اللي حصّله، والإنستاباي بيروح على محفظة '+col.name+'.</div>'+
+    (isAmeen()?('<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span style="font-size:11px;color:var(--muted);font-weight:900;flex:none">محصّل النشاط</span>'+
+      '<select onchange="setActCollector(\'+a.id+\',this.value)" style="flex:1;padding:7px 9px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:12px;background:#fff">'+
+      SERVANTS.map(x=>'<option value="'+x.id+'"'+(x.id===col.id?' selected':'')+'>'+x.name+'</option>').join('')+'</select></div>'):'')+
+    cards+
+    '<div style="display:flex;gap:8px;margin-top:8px">'+
+    '<div style="flex:1;background:#fff;border:1px solid var(--line);border-radius:11px;padding:7px;text-align:center"><div dir="ltr" style="font-size:14px;font-weight:900;color:var(--maroon)">'+money(totalCash)+'</div><div style="font-size:10px;color:var(--muted)">كاش</div></div>'+
+    '<div style="flex:1;background:#fff;border:1px solid var(--line);border-radius:11px;padding:7px;text-align:center"><div dir="ltr" style="font-size:14px;font-weight:900">'+money(totalInsta)+'</div><div style="font-size:10px;color:var(--muted)">إنستاباي</div></div>'+
+    '<div style="flex:1;background:#fff;border:1px solid var(--line);border-radius:11px;padding:7px;text-align:center"><div dir="ltr" style="font-size:14px;font-weight:900;color:#8a6d00">'+money(w.unpaid.amt)+'</div><div style="font-size:10px;color:var(--muted)">لسه ما دفعش</div></div></div>'+
+    (showProofs&&w.proofs.length?'<b style="font-size:12.5px;display:block;margin:12px 0 7px">صور التحويل ('+w.proofs.length+')</b>'+proofRows:'')+
     '</div>';
 }
 function paySheet(aid,sid){
@@ -580,14 +587,14 @@ function paySheet(aid,sid){
   $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="openAct(\'+aid+\')">✕</button><h3>تحصيل اشتراك '+s.name+'</h3>'+
     '<div class="c">'+a.n+(a.fee?' — الاشتراك '+a.fee+' ج':'')+'</div></div>'+
     '<div class="mbody">'+
-    (paid?('<div class="card" style="padding:11px;margin-bottom:10px;background:#e3f3ea;border-color:#bfe0cc"><b style="font-size:12.5px">مسجل دفع ✓</b><div style="font-size:11.5px;color:#1d5a33;margin-top:4px">'+methodLbl(b.method||'cash')+' — '+srvName(b.by||me)+(b.at?' — '+fmtDate(b.at):'')+'</div></div>'):'')+
+    (paid?('<div class="card" style="padding:11px;margin-bottom:10px;background:#e3f3ea;border-color:#bfe0cc"><b style="font-size:12.5px">مسجل دفع ✓</b><div style="font-size:11.5px;color:#1d5a33;margin-top:4px">'+methodLbl(b.method||'cash')+(b.method==='instapay'?' (محفظة '+srvName(b.collector||PAY_CFG.collector)+')':'')+' — سجّلها '+srvName(b.by||me)+(b.at?' — '+fmtDate(b.at):'')+'</div></div>'):'')+
     '<button class="btn gold big" style="width:100%" onclick="markPaid(\'+aid+\',\'+sid+\',\'cash\')">استلمت كاش'+(a.fee?' ('+a.fee+' ج)':'')+'</button>'+
-    '<button class="btn ghost" style="width:100%;margin-top:9px;padding:13px" onclick="markPaid(\'+aid+\',\'+sid+\',\'instapay\')">اتحوّل إنستاباي</button>'+
+    '<button class="btn ghost" style="width:100%;margin-top:9px;padding:13px" onclick="payInsta(\'+aid+\',\'+sid+\')">اتحوّل إنستاباي</button>'+
     (paid?'<button class="btn no" style="width:100%;margin-top:9px;padding:12px" onclick="unmarkPaid(\'+aid+\',\'+sid+\')">إلغاء تسجيل الدفع</button>':'')+
     '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-top:12px">'+(isAmeen()?'تقدر تسجّل التحصيل لأي مخدوم.':'لما تسجّل التحصيل، الفلوس بتتحسب في كاشك انت.')+'</p></div>';
   $('info-modal').classList.remove('hidden');
 }
-function markPaid(aid,sid,method){
+function markPaid(aid,sid,method,proof){
   const a=findAct(aid);if(!a)return;
   if(!isAmeen()&&!myStudents().some(x=>x.id===sid)){toast('مش مسموح');return}
   let b=a.bookings.find(x=>x.stu===sid);
@@ -597,8 +604,56 @@ function markPaid(aid,sid,method){
     a.bookings.push({stu:sid,paid:false});b=a.bookings[a.bookings.length-1];
   }
   b.paid=true;b.method=method;b.by=me;b.at=todayISO();
+  if(method==='instapay'){b.collector=actCollector(a).id;if(proof)b.proof=proof}
+  else{delete b.proof;delete b.collector}
   openAct(aid);renderActs();
   toast(method==='instapay'?'اتسجل إنستاباي ✅':('اتسجل الكاش ✅ — الفلوس في حسابك ('+money(a.fee||0)+' ج)'));
+}
+let PROOF_TMP=null;
+function payInsta(aid,sid){
+  const a=findAct(aid);if(!a)return;
+  if(!isAmeen()&&!myStudents().some(x=>x.id===sid)){toast('مش مسموح');return}
+  if(actCollector(a).id===me){markPaid(aid,sid,'instapay');return}
+  instaSheet(aid,sid);
+}
+function instaSheet(aid,sid){
+  const a=findAct(aid),s=STUDENTS.find(x=>x.id===sid);if(!a||!s)return;
+  if(!isAmeen()&&!myStudents().some(x=>x.id===sid)){toast('مش مسموح');return}
+  PROOF_TMP=null;
+  const col=actCollector(a);
+  $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="paySheet(\'+aid+\',\'+sid+\')">✕</button><h3>تحويل إنستاباي</h3>'+
+    '<div class="c">'+s.name+' — '+a.n+(a.fee?' · '+a.fee+' ج':'')+'</div></div>'+
+    '<div class="mbody">'+
+    '<div class="card" style="padding:11px;margin-bottom:12px;background:#fffdf5;border-color:#e4d3a8;font-size:11.5px;line-height:1.9">'+
+    'التحويل بيروح على <b>'+col.name+'</b> <span dir="ltr">('+escq(PAY_CFG.instapay)+')</span> — المبلغ بيتحسب في محفظته، واسمك بيتسجل إنك اللي رفعت الإثبات.</div>'+
+    '<label style="font-size:12px;font-weight:900;display:block;margin-bottom:6px">صورة التحويل</label>'+
+    '<input type="file" accept="image/*" onchange="pickProof(this)" style="width:100%;font-family:inherit;font-size:12px">'+
+    '<div id="proof-prev"></div>'+
+    '<button class="btn gold big" style="width:100%;margin-top:14px" onclick="saveInsta(\'+aid+\',\'+sid+\')">تأكيد التحويل وإضافة المبلغ</button>'+
+    '<p style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:10px">الصورة بتتخزن للتجربة بس وبتضيع مع إعادة تحميل الصفحة.</p></div>';
+  $('info-modal').classList.remove('hidden');
+}
+function pickProof(el){
+  const f=el.files&&el.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{PROOF_TMP=r.result;const p=$('proof-prev');if(p)p.innerHTML='<img src="'+PROOF_TMP+'" style="width:100%;max-height:260px;object-fit:contain;border-radius:12px;margin-top:8px;border:1px solid var(--line)">'};
+  r.readAsDataURL(f);
+}
+function saveInsta(aid,sid){
+  if(!PROOF_TMP){toast('ارفق صورة التحويل الأول');return}
+  markPaid(aid,sid,'instapay',PROOF_TMP);
+  toast('اتسجل التحويل — المبلغ في محفظة '+instaCollector().name);
+}
+function setActCollector(aid,id){
+  const a=findAct(aid);if(!a||!isAmeen())return;
+  a.collector=id;
+  openAct(aid);toast('محصّل النشاط: '+(SERVANTS.find(x=>x.id===id)||{}).name);
+}
+function payPickCollector(id){
+  PAY_CFG.collector=id;
+  const sv=SERVANTS.find(x=>x.id===id);
+  const w=$('ps-wa');if(w&&sv&&sv.phone)w.value=sv.phone;
+  const n=$('ps-name');if(n&&sv)n.value='محفظة '+sv.name;
 }
 function unmarkPaid(aid,sid){
   const a=findAct(aid);const b=a.bookings.find(x=>x.stu===sid);if(!a||!b)return;
@@ -619,16 +674,21 @@ function openPaySettings(){
   $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button><h3>⚙️ إعدادات الدفع</h3><div class="c">إنستاباي وواتساب التحويل</div></div>'+
     '<div class="mbody add-form">'+
     '<label>رقم أو عنوان إنستاباي</label><input id="ps-insta" value="'+escq(PAY_CFG.instapay)+'" placeholder="01000000000 أو name@instapay" style="direction:ltr;text-align:left">'+
+    '<label>المحصّل المسؤول عن إنستاباي (الفلوس بتتحسب في محفظته)</label>'+
+    '<select id="ps-col" onchange="payPickCollector(this.value)">'+SERVANTS.map(x=>'<option value="'+x.id+'"'+(x.id===PAY_CFG.collector?' selected':'')+'>'+x.name+' — '+groupLabel(x.group)+'</option>').join('')+'</select>'+
     '<label>اسم صاحب الحساب</label><input id="ps-name" value="'+escq(PAY_CFG.instaName)+'">'+
+    '<label>تنبيه الخدام بتسليم الكاش قبل النشاط بكام يوم</label><input id="ps-days" type="number" min="0" max="30" value="'+(PAY_CFG.handoverDays||3)+'">'+
     '<label>رقم واتساب استلام صور التحويل</label><input id="ps-wa" value="'+escq(PAY_CFG.wa)+'" inputmode="numeric" placeholder="01xxxxxxxxx" style="direction:ltr;text-align:left">'+
     '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-top:10px">الأرقام دي بتظهر للمخدوم في استمارة التسجيل، وزر الواتساب بيفتح محادثة الرقم ده.</p>'+
     '<button class="btn gold big" style="margin-top:14px" onclick="savePaySettings()">حفظ</button></div>';
   $('info-modal').classList.remove('hidden');
 }
 function savePaySettings(){
+  PAY_CFG.collector=($('ps-col')?$('ps-col').value:PAY_CFG.collector)||'s1';
   PAY_CFG.instapay=($('ps-insta').value||'').trim();
   PAY_CFG.instaName=($('ps-name').value||'').trim();
   PAY_CFG.wa=($('ps-wa').value||'').trim();
+  PAY_CFG.handoverDays=Math.max(0,Math.min(30,parseInt(($('ps-days')||{}).value||'3',10)||0));
   closeInfo();toast('اتحفظت إعدادات الدفع ✅');
 }
 function mySex(){const s=SERVANTS.find(x=>x.id===me);return (s&&s.sex)||'m'}
@@ -746,7 +806,7 @@ const ACTS={
            {id:'a3',ic:'🧒',bg:'#e8ecf7',n:'خدمة مدارس الأحد',d:'مساندة خدام الفصول الصغيرة',date:'كل أحد',fee:0,bookings:[]}],
  retreats:[{id:'a4',ic:'⛺',bg:'#f7ece2',n:'خلوة الكنيسة الشتوية',d:'٣ أيام — بيت التكريس، ١٥–١٧ يناير',date:'١٥–١٧ يناير',fee:350,form:{capacity:40,paid:true,open:true},bookings:[
             {stu:'m01',paid:true,by:'s2',method:'cash',at:'2026-11-14'},
-            {stu:'m02',paid:true,by:'s2',method:'instapay',at:'2026-11-15'},
+            {stu:'m02',paid:true,by:'s2',method:'instapay',collector:'s4',at:'2026-11-15'},
             {stu:'m04',paid:false},
             {stu:'m07',paid:true,by:'s2',method:'cash',at:'2026-11-18'},
             {stu:'m03',paid:true,by:'s3',method:'cash',at:'2026-11-16'},
@@ -754,8 +814,14 @@ const ACTS={
            {id:'a5',ic:'🔥',bg:'#fdf3d7',n:'خلوة الصوم الكبير',d:'يوم روحي — الكنيسة، أول سبت في الصوم',date:'أول سبت في الصوم',fee:60,bookings:[{stu:'m03',paid:false}]}],
  conf:[{id:'a6',ic:'🎤',bg:'#e8ecf7',n:'مؤتمر الخدام الإقليمي',d:'أنبا رويس — أسبوع كامل في الصيف',date:'يوليو',fee:900,bookings:[
         {stu:'m02',paid:true,by:'s2',method:'cash',at:'2026-11-20'},
-        {stu:'m06',paid:true,by:'s4',method:'instapay',at:'2026-11-21'}]},
-       {id:'a7',ic:'🙏',bg:'#e3f3ea',n:'مؤتمر الاحتفال بالعذراء',d:'٣ أيام — أغسطس، الكنيسة الأم',date:'أغسطس',fee:200,bookings:[]}]};
+        {stu:'m06',paid:true,by:'s4',method:'instapay',collector:'s4',at:'2026-11-21'}]},
+       {id:'a7',ic:'🙏',bg:'#e3f3ea',n:'مؤتمر الاحتفال بالعذراء',d:'٣ أيام — أغسطس، الكنيسة الأم',date:'أغسطس',fee:200,bookings:[]},
+       {id:'a8',ic:'🎟️',bg:'#f7ece2',n:'مؤتمر الشباب — ديسمبر',d:'يوم كامل — الكنيسة الأم، ٣ ديسمبر',date:'٣ ديسمبر',fee:500,form:{capacity:60,paid:true,open:true},bookings:[
+         {stu:'m01',paid:true,by:'s2',method:'cash',at:'2026-11-24'},
+         {stu:'m03',paid:true,by:'s3',method:'cash',at:'2026-11-25'},
+         {stu:'m05',paid:true,by:'s4',method:'cash',at:'2026-11-26'},
+         {stu:'m09',paid:true,by:'s2',method:'cash',at:'2026-11-27'},
+         {stu:'m04',paid:false}]}]};
 const allActs=()=>ACTS.services.concat(ACTS.retreats,ACTS.conf);
 const stuActItems=(sid,kinds)=>kinds.reduce((acc,k)=>acc.concat(ACTS[k]),[]).filter(a=>a.bookings.some(b=>b.stu===sid))
   .map(a=>{const b=a.bookings.find(x=>x.stu===sid);return {n:a.n,d:a.date||'',att:!!(b&&b.att)}});
@@ -1489,7 +1555,7 @@ function renderStudents(){
 }
 
 /* ---------- attendance detail + student evaluation ---------- */
-const ACT_DATE={a4:'2026-10-10',a5:'2026-08-15',a6:'2026-07-20'};
+const ACT_DATE={a4:'2026-10-10',a5:'2026-08-15',a6:'2026-07-20',a8:'2026-12-03'};
 const PERIODS=[[1,'شهر'],[2,'شهرين'],[6,'٦ شهور'],[12,'السنة']];
 let evalStu=null,evalPeriod=12,evalRangeOpen=false;
 function seedRand(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return ((h>>>0)%100000)/100000}
@@ -1620,6 +1686,26 @@ function buildNotices(){
       title:'طلب تعديل بيانات — '+s.name,
       desc:'من '+servName(r.by),read:false});
   });
+  const hd=PAY_CFG.handoverDays||3;
+  allActs().forEach(a=>{
+    if(!a.fee)return;
+    const ad=ACT_DATE[a.id];if(!ad)return;
+    const days=Math.round((new Date(ad+'T00:00:00')-new Date(todayISO()+'T00:00:00'))/86400000);
+    if(days<0||days>hd)return;
+    const w=payWalletOf(a),col=actCollector(a);
+    const when=days===0?'النهاردة':(days===1?'بكرة':'بعد '+days+' يوم');
+    Object.keys(w.cash).forEach(k=>{
+      const r=w.cash[k];if(!r.amt)return;
+      NOTICES.push({id:'n'+(++notifSeq),to:k,kind:'handover',stu:null,act:a.id,date:ad,
+        title:'سلّم كاش '+a.n,desc:'معاك '+money(r.amt)+' ج من '+r.n+' مخدوم. سلّمهم لـ'+col.name+' ('+when+').',read:false});
+    });
+    const totC=Object.keys(w.cash).reduce((t,k)=>t+w.cash[k].amt,0);
+    const totI=Object.keys(w.insta).reduce((t,k)=>t+w.insta[k].amt,0);
+    NOTICES.push({id:'n'+(++notifSeq),to:col.id,kind:'handover_col',stu:null,act:a.id,date:ad,
+      title:'استلام كاش '+a.n,desc:'مع الخدام كاش '+money(totC)+' ج · إنستاباي '+money(totI)+' ج. اتأكد إنهم سلّموك قبل النشاط ('+when+').',read:false});
+    NOTICES.push({id:'n'+(++notifSeq),to:'ameen',kind:'handover_sum',stu:null,act:a.id,date:ad,
+      title:'تحصيل '+a.n,desc:'كاش مع الخدام '+money(totC)+' ج · إنستاباي '+money(totI)+' ج · لسه ما دفعش '+money(w.unpaid.amt)+' ج. المحصّل: '+col.name+'.',read:false});
+  });
   NOTICES.sort((a,b)=>a.date<b.date?1:-1);
 }
 function noticesFor(){const who=isAmeen()?'ameen':me;return NOTICES.filter(n=>n.to===who)}
@@ -1647,6 +1733,12 @@ function openNotices(){
           '<span style="display:flex;gap:8px;margin-top:9px"><button class="btn gold" style="flex:1;padding:9px" onclick="notifApprove(\''+r.id+'\')">اعتماد التعديل</button>'+
           '<button class="btn no" style="flex:1;padding:9px" onclick="notifReject(\''+r.id+'\')">رفض</button></span></div>';
       }
+      if(n.kind&&n.kind.indexOf('handover')===0){
+        return '<button class="notif '+(n.read?'':'unread')+'" onclick="openNotif(\''+n.id+'\')">'+
+          '<span class="ic2">'+(n.kind==='handover_col'?'🏦':'💸')+'</span><span style="flex:1"><span class="tt">'+n.title+'</span>'+
+          '<span class="dd">'+n.desc+'</span>'+
+          '<span class="dd" style="color:var(--maroon);font-weight:800">'+fmtDate(n.date)+' · اعرض النشاط ›</span></span></button>';
+      }
       const ic=n.kind==='abs3'?'🚨':(n.kind==='abs2'?'⚠️':(n.kind==='callback'?'📞':'📩'));
       let desc=n.desc;
       if(n.kind==='abs3'&&s.id){const st=absStreak(s);desc='غاب '+st.n+' مرات على التوالي. الخادم المسؤول: '+servName(s.serv)+'. الأسباب: '+streakReasons(s,st)}
@@ -1661,7 +1753,9 @@ function openNotices(){
 function closeNotices(){$('notices-modal').classList.add('hidden')}
 function openNotif(id){
   const n=NOTICES.find(x=>x.id===id);if(!n)return;
-  n.read=true;closeNotices();renderBell();openAttend(n.stu);
+  n.read=true;closeNotices();renderBell();
+  if(n.kind&&n.kind.indexOf('handover')===0){openAct(n.act);return}
+  openAttend(n.stu);
 }
 function addAbsenceNotice(s,date,streakN){
   pushNotice(s.serv,'abs1',s.id,date,'غاب — '+s.name,'ما جاش اجتماع '+fmtDate(date)+'. كلّمه واعرف سبب الغياب.');
@@ -3041,7 +3135,7 @@ function togglePaidExt(aid,bid){
   const fs=formState(a);
   if(!b.paid&&fs&&fs.full){toast('العدد اكتمل — مفيش أماكن');return}
   b.paid=!b.paid;
-  if(b.paid){b.by=me;b.at=todayISO();if(!b.method)b.method='cash'}else{delete b.method;delete b.by;delete b.at}
+  if(b.paid){b.by=me;b.at=todayISO();if(!b.method)b.method='cash';if(b.method==='instapay')b.collector=actCollector(a).id}else{delete b.method;delete b.by;delete b.at;delete b.collector}
   openAct(aid);renderActs();
 }
 function formState(a){
