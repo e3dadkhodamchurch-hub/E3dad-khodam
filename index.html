@@ -1169,7 +1169,7 @@ function saveEvalEdit(){
   if(!$('info-modal').classList.contains('hidden'))renderEval();
 }
 function attPct(s){const e=evalStats(s,12);return e.pct}
-let attPeriod=12,attRangeOpen=false,backToProfile=null,profId=null;
+let attPeriod=12,attRangeOpen=false,backToProfile=null,profId=null,infoBack=null;
 function periodChips(sel,fn,openFn){
   const isRange=(typeof sel!=='number');
   let h=PERIODS.map(p=>'<button class="'+(sel===p[0]?'on':'')+'" onclick="'+fn+'('+p[0]+')">'+p[1]+'</button>').join('');
@@ -1199,7 +1199,7 @@ function attLogRows(e,s){
       '<span class="pill '+st[1]+'">'+st[0]+'</span>'+extra+'</span></div>';
   }).join('')||'<p class="empty">مفيش اجتماعات في الفترة دي</p>';
 }
-function openAttend(id){evalStu=id;attPeriod=12;backToProfile=$('profile-modal').classList.contains('hidden')?null:id;$('profile-modal').classList.add('hidden');renderAttendView()}
+function openAttend(id){infoBack=null;evalStu=id;attPeriod=12;backToProfile=$('profile-modal').classList.contains('hidden')?null:id;$('profile-modal').classList.add('hidden');renderAttendView()}
 function setAttPeriod(m){attPeriod=m;attRangeOpen=false;renderAttendView()}
 function toggleAttRange(){attRangeOpen=!attRangeOpen;renderAttendView()}
 function applyAttRange(){
@@ -1229,7 +1229,7 @@ function renderAttendView(){
   $('info-content').scrollTop=0;
   $('info-modal').classList.remove('hidden');emoji();
 }
-function openEval(id){evalStu=id;evalPeriod=12;backToProfile=$('profile-modal').classList.contains('hidden')?null:id;$('profile-modal').classList.add('hidden');renderEval()}
+function openEval(id){infoBack=null;evalStu=id;evalPeriod=12;backToProfile=$('profile-modal').classList.contains('hidden')?null:id;$('profile-modal').classList.add('hidden');renderEval()}
 function setEvalPeriod(m){evalPeriod=m;evalRangeOpen=false;renderEval()}
 function toggleEvalRange(){evalRangeOpen=!evalRangeOpen;renderEval()}
 function applyEvalRange(){
@@ -1263,15 +1263,15 @@ function renderEval(){
         '</div>';
     })()+
     '<b style="font-size:14px;display:block;margin:0 0 8px">ملخص التقييم</b>'+
-    row('⛪','القداس',EVAL_LBL('mass',ev.mass))+
+    row('⛪','القداس',EVAL_LBL('mass',ev.mass)+' <span style="color:var(--maroon);font-size:11.5px">· سجّل ›</span>','',"openSpiritFromEval('"+s.id+"','mass')")+
     row('🕯️','قداس الخدام',EVAL_LBL('servMass',ev.servMass))+
     row('📖','درس الكتاب',EVAL_LBL('bible',ev.bible))+
     row('📕','القراءة الشخصية',EVAL_LBL('read',ev.read),
       'بيفهم اللي بيقراه: '+EVAL_LBL('understand',ev.understand)+(ev.readingNow?'<br>بيقرا دلوقتي: '+ev.readingNow:''))+
     row('📚','القراءات اللي بنبعتهاله',EVAL_LBL('readings',ev.readings),'بيقراها: '+EVAL_LBL('readFreq',ev.readFreq))+
     row('🤝','الخدمات',EVAL_LBL('services',ev.services))+
-    row('🙏','الصلاة',EVAL_LBL('prayerFreq',ev.prayerFreq),'النوع: '+EVAL_LBL('prayerType',ev.prayerType))+
-    row('🕊️','الاعتراف',EVAL_LBL('confFreq',ev.confFreq),ev.confLast?('آخر اعتراف: '+fmtDate(ev.confLast)):'آخر اعتراف: مش متسجل')+
+    row('🙏','الصلاة',EVAL_LBL('prayerFreq',ev.prayerFreq)+' <span style="color:var(--maroon);font-size:11.5px">· سجّل ›</span>','النوع: '+EVAL_LBL('prayerType',ev.prayerType)+' — اضغط للتسجيل',"openSpiritFromEval('"+s.id+"','pray')")+
+    row('🕊️','الاعتراف',EVAL_LBL('confFreq',ev.confFreq)+' <span style="color:var(--maroon);font-size:11.5px">· سجّل ›</span>',(ev.confLast?('آخر اعتراف: '+fmtDate(ev.confLast)):'آخر اعتراف: مش متسجل')+' — اضغط للتسجيل',"openSpiritFromEval('"+s.id+"','conf')")+
     row('✈️','الخلوات والمؤتمرات',EVAL_LBL('retreats',ev.retreats),e.acts.length?('حضر في الفترة: '+e.acts.join('، ')):'')+
     row('🎓','امتحان الترم الأول',(s.g1!=null?'<span dir="ltr">'+examTotal(s,1)+' / 100</span>':'لم يُعقد بعد')+' <span style="color:var(--maroon);font-size:12px">· تفصيل المواد ›</span>','',"openExamSheet('"+s.id+"',1)")+
     (function(){
@@ -1537,13 +1537,7 @@ function openProfile(id){
    '<b style="font-size:14px;display:block;margin:16px 0 0">الحضور والتقييم</b>'+
    '<div class="spirit" style="grid-template-columns:1fr 1fr">'+
    '<button class="sp" onclick="openAttend(\''+s.id+'\')"><div class="ic">✅</div><div class="t">الحضور</div><div class="v">'+attPct(s)+'٪</div><div class="t" style="margin-top:4px">سجل الجمعة</div></button>'+
-   '<button class="sp" onclick="openEval(\''+s.id+'\')"><div class="ic">📊</div><div class="t">التقييم</div><div class="v">ملخص الفترة</div><div class="t" style="margin-top:4px">كتاب · خدمة · صلاة</div></button>'+
-   '</div>'+
-   '<b style="font-size:14px;display:block;margin:16px 0 6px">المتابعة الروحية</b>'+
-   '<div class="spirit">'+
-   '<button class="sp" onclick="openSpirit(\''+s.id+'\',\'mass\')"><div class="ic">⛪</div><div class="t">القداس</div><div class="v">'+massCount(s)+' من ٨</div><div class="g"><span class="grade '+mg[1]+'">'+mg[0]+'</span></div><div class="t" style="margin-top:4px">'+(md>500?'مفيش تسجيل':'آخر قداس منذ '+md+' يوم')+'</div></button>'+
-   '<button class="sp" onclick="openSpirit(\''+s.id+'\',\'conf\')"><div class="ic">🕊️</div><div class="t">الاعتراف</div><div class="v">'+(cd===0?'النهاردة':'منذ '+cd+' يوم')+'</div><div class="g"><span class="grade '+cg[1]+'">'+cg[0]+'</span></div><div class="t" style="margin-top:4px">المتوقع: كل شهر</div></button>'+
-   '<button class="sp" onclick="openSpirit(\''+s.id+'\',\'pray\')"><div class="ic">🙏</div><div class="t">الصلاة اليومية</div><div class="v">'+(PRAYER[s.prayerMode]||PRAYER.none)+'</div><div class="g"><span class="grade '+pg[1]+'">'+pg[0]+'</span></div><div class="t" style="margin-top:4px">اضغط للتسجيل</div></button>'+
+   '<button class="sp" onclick="openEval(\''+s.id+'\')"><div class="ic">📊</div><div class="t">التقييم والمتابعة الروحية</div><div class="v">ملخص الفترة</div><div class="t" style="margin-top:4px">كتاب · صلاة · خدمة</div></button>'+
    '</div>'+
    '<b style="font-size:14px;display:block;margin:16px 0 4px">امتحان نهاية الترم الأول</b>'+
    '<button class="kv" style="width:100%;background:none;border:0;font-family:inherit;text-align:right;padding:8px 0;cursor:pointer" onclick="openExamSheet(\''+s.id+'\',1)">'+
@@ -1602,6 +1596,7 @@ function delSubject(i){
 }
 /* ---------- spiritual follow-up panels ---------- */
 function massNote(s){const c=massCount(s);return c>=7?'منتظم كل جمعة':c>=5?'مقبول — فيه جمع فاتته':c>=3?'محتاج متابعة':'غايب كتير'}
+function openSpiritFromEval(id,kind){const bk=backToProfile;openSpirit(id,kind);infoBack=function(){evalStu=id;backToProfile=bk;renderEval()}}
 function openSpirit(id,kind){
   backToProfile=keepBack();closeModal();closeAdd();
   const s=STUDENTS.find(x=>x.id===id);if(!s)return;
@@ -2015,7 +2010,13 @@ function saveNewAct(cat){
   ACTS[cat].push({id:'a'+Date.now().toString(36),ic:'📌',bg:'#f4ece0',n:n,d:($('na-desc').value||'').trim()||'—',date:($('na-date').value||'').trim()||'—',fee:fee,bookings:[],form:null});
   closeInfo();renderActs();toast('اتضاف النشاط ✅');
 }
-function closeInfo(){$('info-modal').classList.add('hidden');const bk=backToProfile;backToProfile=null;if(bk&&$('profile-modal').classList.contains('hidden'))openProfile(bk)}
+function closeInfo(){
+  $('info-modal').classList.add('hidden');
+  const bk=backToProfile;backToProfile=null;
+  if(bk&&$('profile-modal').classList.contains('hidden')){openProfile(bk);return}
+  const fb=infoBack;infoBack=null;
+  if(fb){fb();return}
+}
 /* ---------- servants ---------- */
 function studentCommit(s){return Math.round((GSCORE[gMass(s)[0]]+GSCORE[gConf(s)[0]]+GSCORE[gPrayer(s)[0]])/3)}
 function servantStats(id){
