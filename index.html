@@ -565,14 +565,18 @@ const ACTS={
  conf:[{id:'a6',ic:'🎤',bg:'#e8ecf7',n:'مؤتمر الخدام الإقليمي',d:'أنبا رويس — أسبوع كامل في الصيف',date:'يوليو',fee:900,bookings:[{stu:'m02',paid:true}]},
        {id:'a7',ic:'🙏',bg:'#e3f3ea',n:'مؤتمر الاحتفال بالعذراء',d:'٣ أيام — أغسطس، الكنيسة الأم',date:'أغسطس',fee:200,bookings:[]}]};
 const allActs=()=>ACTS.services.concat(ACTS.retreats,ACTS.conf);
-const stuSvcList=sid=>ACTS.services.filter(a=>a.bookings.some(b=>b.stu===sid)).map(a=>a.n);
-const stuRetList=sid=>ACTS.retreats.concat(ACTS.conf).filter(a=>a.bookings.some(b=>b.stu===sid)).map(a=>a.n);
+const stuActItems=(sid,kinds)=>kinds.reduce((acc,k)=>acc.concat(ACTS[k]),[]).filter(a=>a.bookings.some(b=>b.stu===sid))
+  .map(a=>{const b=a.bookings.find(x=>x.stu===sid);return {n:a.n,att:!!(b&&b.att)}});
+const stuSvcList=sid=>stuActItems(sid,['services']);
+const stuRetList=sid=>stuActItems(sid,['retreats','conf']);
+const actTxt=items=>items.map(i=>i.n+(i.att?' ✓ حضر':'')).join('، ');
 const PRIV={m09:'حالة خاصة — بيمر بظروف في البيت، محتاج متابعة هادية من غير ضغط.',
             m01:'بيتأخر عن الاجتماع بسبب الشغل يوم الجمعة — اتكلمت معاه.'};
 const canSeePriv=s=>isAmeen()||s.serv===me;
 const findAct=id=>allActs().find(a=>a.id===id);
 allActs().forEach(a=>{if(a.form===undefined)a.form=null});
 [['a1','m01'],['a1','m09'],['a2','m02'],['a2','m10'],['a3','m03'],['a3','m04']].forEach(function(r){const a=findAct(r[0]);if(a&&!a.bookings.some(b=>b.stu===r[1]))a.bookings.push({stu:r[1],paid:false})});
+[['a1','m09'],['a2','m10'],['a4','m01'],['a4','m02'],['a6','m02']].forEach(function(r){const a=findAct(r[0]);const b=a&&a.bookings.find(x=>x.stu===r[1]);if(b)b.att=true});
 [['a1',20,false],['a4',20,true],['a6',50,true]].forEach(r=>{const a=findAct(r[0]);if(a)a.form={open:true,capacity:r[1],paid:r[2],gender:'m'}});
 const GSCORE={'أ':100,'ب':80,'ج':60,'د':30};
 let role=null, me=null, curTerm=1, scanStream=null, scanTimer=null, editId=null, reqCtx=null, pendingPhoto=null;
@@ -1153,8 +1157,8 @@ function openEvalEdit(){
     sel('confFreq','🕊️ بيعترف كل قد إيه؟')+
     '<div class="card" style="padding:12px;margin:6px 0 12px;background:#fffdf5;border-color:#e4d3a8">'+
     '<div style="font-size:12px;font-weight:900;color:var(--maroon);margin-bottom:6px">بيتجاب لوحده من بيانات الخدمة</div>'+
-    '<div style="font-size:12px;line-height:1.9;color:#5c5147">🤝 <b>الخدمات:</b> '+(stuSvcList(s.id).join('، ')||'مش مسجل في خدمة')+
-    '<br>✈️ <b>الخلوات والمؤتمرات:</b> '+(stuRetList(s.id).join('، ')||'مش مسجل في خلوة أو مؤتمر')+'</div>'+
+    '<div style="font-size:12px;line-height:1.9;color:#5c5147">🤝 <b>الخدمات:</b> '+(actTxt(stuSvcList(s.id))||'مش مسجل في خدمة')+
+    '<br>✈️ <b>الخلوات والمؤتمرات:</b> '+(actTxt(stuRetList(s.id))||'مش مسجل في خلوة أو مؤتمر')+'</div>'+
     '<div style="font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.7">الخدمات من تسجيل الخدمات في الأنشطة، والخلوات والمؤتمرات من تسجيل الأنشطة.</div></div>'+
 
     '<label>ملاحظة المتابعة</label><input id="ev-note" placeholder="مثال: اتكلمنا في التليفون…">'+
@@ -1277,10 +1281,10 @@ function renderEval(){
     row('📕','القراءة الشخصية',EVAL_LBL('read',ev.read),
       'بيفهم اللي بيقراه: '+EVAL_LBL('understand',ev.understand)+(ev.readingNow?'<br>بيقرا دلوقتي: '+ev.readingNow:''))+
     row('📚','القراءات اللي بنبعتهاله',EVAL_LBL('readings',ev.readings),'بيقراها: '+EVAL_LBL('readFreq',ev.readFreq))+
-    row('🤝','الخدمات',(stuSvcList(s.id).join('، ')||'مش مسجل في خدمة'),'من تسجيل الخدمات في الأنشطة')+
+    row('🤝','الخدمات',(actTxt(stuSvcList(s.id))||'مش مسجل في خدمة'),'من تسجيل الخدمات في الأنشطة')+
     row('🙏','الصلاة',EVAL_LBL('prayerFreq',ev.prayerFreq)+' <span style="color:var(--maroon);font-size:11.5px">· سجّل ›</span>','النوع: '+EVAL_LBL('prayerType',ev.prayerType)+' — اضغط للتسجيل',"openSpiritFromEval('"+s.id+"','pray')")+
     row('🕊️','الاعتراف',EVAL_LBL('confFreq',ev.confFreq)+' <span style="color:var(--maroon);font-size:11.5px">· سجّل ›</span>',(ev.confLast?('آخر اعتراف: '+fmtDate(ev.confLast)):'آخر اعتراف: مش متسجل')+' — اضغط للتسجيل',"openSpiritFromEval('"+s.id+"','conf')")+
-    row('✈️','الخلوات والمؤتمرات',(stuRetList(s.id).join('، ')||'مش مسجل في خلوة أو مؤتمر'),e.acts.length?('حضر في الفترة: '+e.acts.join('، ')):'من تسجيل الأنشطة')+
+    row('✈️','الخلوات والمؤتمرات',(actTxt(stuRetList(s.id))||'مش مسجل في خلوة أو مؤتمر'),e.acts.length?('حضر في الفترة: '+e.acts.join('، ')):'من تسجيل الأنشطة')+
     row('🎓','امتحان الترم الأول',(s.g1!=null?'<span dir="ltr">'+examTotal(s,1)+' / 100</span>':'لم يُعقد بعد')+' <span style="color:var(--maroon);font-size:12px">· تفصيل المواد ›</span>','',"openExamSheet('"+s.id+"',1)")+
     '<div class="pchips" style="margin:18px 0 6px">'+periodChips(evalPeriod,'setEvalPeriod','toggleEvalRange')+'</div>'+
     (evalRangeOpen?rangePanel(evalPeriod,'eval','applyEvalRange'):'')+
@@ -1367,11 +1371,11 @@ function buildReportNode(s){
    line('القراءة الشخصية',EVAL_LBL('read',ev.read)+(ev.readingNow?' — بيقرا دلوقتي: '+ev.readingNow:''))+
    line('فاهم اللي بيقراه؟',EVAL_LBL('understand',ev.understand))+
    line('القراءات اللي بنبعتهاله',EVAL_LBL('readings',ev.readings)+' — بيقراها '+EVAL_LBL('readFreq',ev.readFreq))+
-   line('الخدمات',(stuSvcList(s.id).join('، ')||'مش مسجل في خدمة'))+
+   line('الخدمات',(actTxt(stuSvcList(s.id))||'مش مسجل في خدمة'))+
    line('الصلاة',EVAL_LBL('prayerFreq',ev.prayerFreq)+' — '+EVAL_LBL('prayerType',ev.prayerType))+
    line('الاعتراف',EVAL_LBL('confFreq',ev.confFreq)+(ev.confLast?(' — آخر اعتراف '+fmtDate(ev.confLast)):''))+
    (PDF_OPTS.examTotal?line('امتحان الترم الأول',(s.g1!=null?'<span dir="ltr">'+examTotal(s,1)+' / 100</span>':'لم يُعقد بعد')):'')+
-   line('الخلوات والمؤتمرات',(stuRetList(s.id).join('، ')||'مش مسجل')+(e.acts.length?' — حضر: '+e.acts.join('، '):''))+
+   line('الخلوات والمؤتمرات',(actTxt(stuRetList(s.id))||'مش مسجل')+(e.acts.length?' — حضر: '+e.acts.join('، '):''))+
    '</tbody></table>'+
    (PDF_OPTS.examParts?'<div class="pdf-atomic" style="font-size:13.5px;font-weight:900;color:#7b1e2b;margin:12px 0 6px">درجات المواد في امتحان الترم</div>'+
      '<table style="width:100%;border-collapse:collapse"><tbody>'+
@@ -1969,6 +1973,7 @@ function openAct(id){
       '<div style="margin-inline-start:auto;display:flex;gap:6px">'+
       '<button class="chk'+(b?' on':'')+'" title="حجز" onclick="toggleBook(\''+a.id+'\',\''+s.id+'\')">✓</button>'+
       '<button class="chk'+(b&&b.paid?' on':'')+'" title="دفع" onclick="togglePaid(\''+a.id+'\',\''+s.id+'\')">💵</button>'+
+      '<button class="chk'+(b&&b.att?' on':'')+'" title="حضر" onclick="toggleAtt(\''+a.id+'\',\''+s.id+'\')">🕊️</button>'+
       '</div></div>';
   }).join('')||'<p class="empty">مفيش مخدومين في القايمة</p>';
   const ext=a.bookings.filter(b=>b.ext);
@@ -1984,7 +1989,7 @@ function openAct(id){
     '<div class="stat" style="flex:1;padding:10px 6px"><div class="n" style="font-size:18px">'+booked+'</div><div class="l">حجزوا</div></div>'+
     '<div class="stat" style="flex:1;padding:10px 6px"><div class="n" style="font-size:18px">'+paid+'</div><div class="l">دفعوا</div></div>'+
     '<div class="stat" style="flex:1;padding:10px 6px"><div class="n" style="font-size:18px">'+(booked-paid)+'</div><div class="l">لسه ما دفعوش</div></div></div>'+
-    '<p style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px">✓ = محجوز، 💵 = دفع. الخادم يسجل مخدوميه، وتأكيد الدفع لأمين الخدمة.</p>'+
+    '<p style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px">✓ = محجوز، 💵 = دفع، 🕊️ = حضر. الخادم يسجل مخدوميه، وتأكيد الدفع لأمين الخدمة.</p>'+
     '<b style="font-size:14px;display:block;margin:0 0 8px">التسجيل — '+list.length+' مخدوم</b>'+
     '<div style="position:relative;margin-bottom:10px"><input id="act-q" oninput="filterActRows(this.value)" placeholder="دور باسم المخدوم…" style="width:100%;padding:11px 40px 11px 14px;border:1px solid var(--line);border-radius:14px;font-family:inherit;font-size:13.5px;background:#fff">'+
     '<span style="position:absolute;inset-inline-end:14px;top:11px;color:var(--muted);font-size:15px">🔍</span></div>'+
@@ -2008,6 +2013,15 @@ function filterActRows(q){
     while(x&&x.classList.contains('act-row')){ if(x.style.display!=='none')n++; x=x.nextElementSibling; }
     b.style.display=(q&&!n)?'none':'';
   });
+}
+function toggleAtt(aid,sid){
+  const a=findAct(aid);if(!a)return;
+  const b=a.bookings.find(x=>x.stu===sid);
+  if(!b){toast('لازم يكون محجوز الأول');return}
+  if(!isAmeen()&&!myStudents().some(s=>s.id===sid)){toast('مش مسموح');return}
+  b.att=!b.att;
+  openAct(aid);
+  toast(b.att?('اتسجل حضوره في '+a.n+' ✅'):'اتشال تسجيل الحضور');
 }
 function toggleBook(aid,sid){
   const a=findAct(aid),b=a.bookings.find(x=>x.stu===sid);
