@@ -1247,9 +1247,7 @@ function renderEval(){
   $('info-content').innerHTML=
     '<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button><h3>'+s.name+'</h3><div class="c">التقييم — '+CLS[s.cls]+'</div></div>'+
     '<div class="mbody">'+
-    '<div class="pchips" style="margin-bottom:6px">'+periodChips(evalPeriod,'setEvalPeriod','toggleEvalRange')+'</div>'+
-    (evalRangeOpen?rangePanel(evalPeriod,'eval','applyEvalRange'):'')+
-    '<p style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:14px">الفترة بتحدد سجل الحضور اللي في الـ PDF والأنشطة اللي حضرها.</p>'+
+    '<button class="btn gold big" style="width:100%;margin-bottom:14px" onclick="openEvalEdit()">✏️ تحديث التقييم</button>'+
     (function(){
       const hist=EVAL_HIST[s.id]||[];
       const tr=evTrend(hist);
@@ -1274,13 +1272,23 @@ function renderEval(){
     row('🕊️','الاعتراف',EVAL_LBL('confFreq',ev.confFreq)+' <span style="color:var(--maroon);font-size:11.5px">· سجّل ›</span>',(ev.confLast?('آخر اعتراف: '+fmtDate(ev.confLast)):'آخر اعتراف: مش متسجل')+' — اضغط للتسجيل',"openSpiritFromEval('"+s.id+"','conf')")+
     row('✈️','الخلوات والمؤتمرات',EVAL_LBL('retreats',ev.retreats),e.acts.length?('حضر في الفترة: '+e.acts.join('، ')):'')+
     row('🎓','امتحان الترم الأول',(s.g1!=null?'<span dir="ltr">'+examTotal(s,1)+' / 100</span>':'لم يُعقد بعد')+' <span style="color:var(--maroon);font-size:12px">· تفصيل المواد ›</span>','',"openExamSheet('"+s.id+"',1)")+
+    '<div class="pchips" style="margin:18px 0 6px">'+periodChips(evalPeriod,'setEvalPeriod','toggleEvalRange')+'</div>'+
+    (evalRangeOpen?rangePanel(evalPeriod,'eval','applyEvalRange'):'')+
+    '<p style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:6px">الفترة بتفلتر سجل المتابعة اللي تحت، ونفسها اللي بتحدد سجل الحضور في الـ PDF. آخر متابعة وملخص التقييم فوق بيوضحوا الحالة الحالية دايمًا.</p>'+
     (function(){
-      const hist=(EVAL_HIST[s.id]||[]);
-      if(!hist.length)return '';
-      return '<b style="font-size:14px;display:block;margin:18px 0 8px">سجل المتابعة</b>'+
-        hist.slice(0,8).map((h,i)=>{
-          const tr=evTrend(hist.slice(i));
-          const prev=hist[i+1];
+      const all=(EVAL_HIST[s.id]||[]);
+      const rng=selRange(evalPeriod);
+      const idxs=[];
+      all.forEach((h,i)=>{if(h.at>=rng.from&&h.at<=rng.to)idxs.push(i)});
+      const hist=idxs.slice(0,8).map(i=>({h:all[i],i:i}));
+      if(!all.length)return '';
+      return '<b style="font-size:14px;display:block;margin:14px 0 8px">سجل المتابعة</b>'+
+        (hist.length?'':'<p class="empty">مفيش متابعات في الفترة دي — جرّب فترة أوسع</p>')+
+        hist.map(o=>{
+          const h=o.h,i=o.i;
+          const tr=evTrend(all.slice(i));
+          const prev=all[i+1];
+          const gap=prev?Math.max(0,Math.round((new Date(h.at+'T00:00:00')-new Date(prev.at+'T00:00:00'))/86400000)):null;
           const diffs=evDiff(h.ev,prev?prev.ev:null);
           const body=!prev
             ? '<div style="font-size:11.5px;color:var(--muted);font-weight:800;margin-top:5px">أول تقييم — مفيش مقارنة</div>'
@@ -1290,13 +1298,13 @@ function renderEval(){
           return '<div style="border:1px solid var(--line);border-radius:14px;padding:11px;margin-bottom:9px;background:#fff">'+
             '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:12.5px">'+fmtDate(h.at)+'</b>'+
             '<span class="pill" style="background:'+tr.bg+';color:'+tr.fg+';font-size:10.5px">'+tr.lbl+'</span></div>'+
+            (gap!=null?'<div style="font-size:11px;color:var(--muted);font-weight:800;margin-top:4px">بعد '+gap+' يوم من المتابعة اللي فاتت</div>':'')+
             body+
             (h.note?'<div style="font-size:11.5px;color:#6b5f57;font-weight:700;margin-top:6px">📝 '+h.note+'</div>':'')+
             '</div>';
         }).join('');
     })()+
-    '<button class="btn" style="width:100%;margin-top:16px" onclick="openEvalEdit()">✏️ تحديث التقييم</button>'+
-    '<button class="btn ghost" style="width:100%;margin-top:9px" onclick="openPdfOpts()">⬇️ تحميل التقرير PDF</button>'+
+    '<button class="btn ghost" style="width:100%;margin-top:16px" onclick="openPdfOpts()">⬇️ تحميل التقرير PDF</button>'+
     '<p style="font-size:11px;color:var(--muted);line-height:1.7;margin-top:14px">التقرير بيضم سجل الحضور وملخص التقييم مع صورة المخدوم في أول صفحة.</p>'+
     '</div>';
   $('info-content').scrollTop=0;
