@@ -514,6 +514,123 @@ const SERVANTS=[
  {id:'s2',name:'بيشوي رامي',role:'servant',sex:'m',phone:'01110980002',photo:null,since:'خادم من ٢٠١٩',group:1},
  {id:'s3',name:'مريم كيرلس',role:'servant',sex:'f',phone:'01005540003',photo:null,since:'خادمة من ٢٠١٨',group:2},
  {id:'s4',name:'أبانوب صليب',role:'servant',sex:'m',phone:'01155660004',photo:null,since:'خادم من ٢٠٢١',group:2}];
+/* ---------- conference subscription payments ---------- */
+let PAY_CFG={instapay:'01000000000',instaName:'إعداد خدام — خدمة الشباب',wa:''};
+PAY_CFG.wa=(SERVANTS.find(x=>x.role==='ameen')||{}).phone||'';
+let formMethod='cash';
+const srvName=id=>{const x=SERVANTS.find(v=>v.id===id);return x?x.name:'—'};
+const methodLbl=m=>m==='instapay'?'إنستاباي':'كاش';
+function money(n){return (n||0).toLocaleString('en-US')}
+function payWalletOf(a){
+  const fee=a.fee||0,out={},insta={n:0,amt:0},unpaid={n:0,amt:0};
+  (a.bookings||[]).forEach(b=>{
+    if(!b.paid){unpaid.n++;unpaid.amt+=fee;return}
+    if((b.method||'cash')==='instapay'){insta.n++;insta.amt+=fee;return}
+    const k=b.by||'s1';
+    out[k]=out[k]||{n:0,amt:0};out[k].n++;out[k].amt+=fee;
+  });
+  return {fee:fee,cash:out,insta:insta,unpaid:unpaid};
+}
+function walletTotals(){
+  const res={cash:0,insta:0,unpaid:0,by:{}};
+  allActs().forEach(a=>{
+    if(!a.fee)return;
+    const w=payWalletOf(a);
+    res.insta+=w.insta.amt;res.unpaid+=w.unpaid.amt;
+    Object.keys(w.cash).forEach(k=>{
+      res.cash+=w.cash[k].amt;
+      res.by[k]=res.by[k]||{n:0,amt:0};
+      res.by[k].n+=w.cash[k].n;res.by[k].amt+=w.cash[k].amt;
+    });
+  });
+  return res;
+}
+function walletBlock(a){
+  if(!a.fee)return '';
+  const w=payWalletOf(a);
+  const keys=Object.keys(w.cash).filter(k=>isAmeen()||k===me);
+  const rows=keys.map(k=>{
+    const r=w.cash[k],sv=SERVANTS.find(x=>x.id===k)||{name:'—',group:1};
+    return '<div style="display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:6px">'+
+      '<div style="flex:1"><div style="font-size:13px;font-weight:900">'+sv.name+'</div>'+
+      '<div style="font-size:10.5px;color:var(--muted);font-weight:700">'+r.n+' مخدوم · '+groupLabel(sv.group)+'</div></div>'+
+      '<div dir="ltr" style="font-size:14px;font-weight:900;color:var(--maroon)">'+money(r.amt)+' ج</div></div>';
+  }).join('');
+  const mine=w.cash[me]||{n:0,amt:0};
+  return '<div class="card" style="padding:12px;margin:0 0 12px;background:#fffdf5;border-color:#e4d3a8">'+
+    '<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px"><span style="font-size:17px">💰</span><b style="font-size:13.5px;flex:1">تحصيل الاشتراكات</b>'+
+    (isAmeen()?'<button class="chk" style="width:30px;height:30px;font-size:13px" title="إعدادات الدفع" onclick="openPaySettings()">⚙️</button>':'')+'</div>'+
+    (isAmeen()?
+      ('<div style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-bottom:8px">الاشتراك '+a.fee+' ج للمخدوم — الكاش اللي مع كل خادم، والإنستاباي بيروح لحساب الخدمة.</div>'+rows+
+       '<div style="display:flex;gap:8px;margin-top:8px">'+
+       '<div style="flex:1;background:#fff;border:1px solid var(--line);border-radius:11px;padding:7px;text-align:center"><div dir="ltr" style="font-size:14px;font-weight:900;color:var(--maroon)">'+money(w.cash?Object.keys(w.cash).reduce((t,k)=>t+w.cash[k].amt,0):0)+'</div><div style="font-size:10px;color:var(--muted)">كاش مع الخدام</div></div>'+
+       '<div style="flex:1;background:#fff;border:1px solid var(--line);border-radius:11px;padding:7px;text-align:center"><div dir="ltr" style="font-size:14px;font-weight:900">'+money(w.insta.amt)+'</div><div style="font-size:10px;color:var(--muted)">إنستاباي</div></div>'+
+       '<div style="flex:1;background:#fff;border:1px solid var(--line);border-radius:11px;padding:7px;text-align:center"><div dir="ltr" style="font-size:14px;font-weight:900;color:#8a6d00">'+money(w.unpaid.amt)+'</div><div style="font-size:10px;color:var(--muted)">لسه ما دفعش</div></div></div>')
+      :('<div style="display:flex;gap:10px;align-items:center"><div style="flex:1"><div style="font-size:11px;color:var(--muted);font-weight:800">الكاش اللي معاك</div>'+
+         '<div dir="ltr" style="font-size:22px;font-weight:900;color:var(--maroon)">'+money(mine.amt)+' ج</div>'+
+         '<div style="font-size:11px;color:var(--muted)">'+mine.n+' مخدوم × '+a.fee+' ج</div></div>'+
+         '<div style="font-size:30px">💰</div></div>'))+
+    '</div>';
+}
+function paySheet(aid,sid){
+  const a=findAct(aid),s=STUDENTS.find(x=>x.id===sid);if(!a||!s)return;
+  if(!isAmeen()&&!myStudents().some(x=>x.id===sid)){toast('مش مسموح');return}
+  const b=a.bookings.find(x=>x.stu===sid);
+  const paid=!!(b&&b.paid);
+  $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="openAct(\'+aid+\')">✕</button><h3>تحصيل اشتراك '+s.name+'</h3>'+
+    '<div class="c">'+a.n+(a.fee?' — الاشتراك '+a.fee+' ج':'')+'</div></div>'+
+    '<div class="mbody">'+
+    (paid?('<div class="card" style="padding:11px;margin-bottom:10px;background:#e3f3ea;border-color:#bfe0cc"><b style="font-size:12.5px">مسجل دفع ✓</b><div style="font-size:11.5px;color:#1d5a33;margin-top:4px">'+methodLbl(b.method||'cash')+' — '+srvName(b.by||me)+(b.at?' — '+fmtDate(b.at):'')+'</div></div>'):'')+
+    '<button class="btn gold big" style="width:100%" onclick="markPaid(\'+aid+\',\'+sid+\',\'cash\')">استلمت كاش'+(a.fee?' ('+a.fee+' ج)':'')+'</button>'+
+    '<button class="btn ghost" style="width:100%;margin-top:9px;padding:13px" onclick="markPaid(\'+aid+\',\'+sid+\',\'instapay\')">اتحوّل إنستاباي</button>'+
+    (paid?'<button class="btn no" style="width:100%;margin-top:9px;padding:12px" onclick="unmarkPaid(\'+aid+\',\'+sid+\')">إلغاء تسجيل الدفع</button>':'')+
+    '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-top:12px">'+(isAmeen()?'تقدر تسجّل التحصيل لأي مخدوم.':'لما تسجّل التحصيل، الفلوس بتتحسب في كاشك انت.')+'</p></div>';
+  $('info-modal').classList.remove('hidden');
+}
+function markPaid(aid,sid,method){
+  const a=findAct(aid);if(!a)return;
+  if(!isAmeen()&&!myStudents().some(x=>x.id===sid)){toast('مش مسموح');return}
+  let b=a.bookings.find(x=>x.stu===sid);
+  if(!b){
+    const fs=formState(a);
+    if(fs&&fs.full){toast('العدد اكتمل — مفيش أماكن');return}
+    a.bookings.push({stu:sid,paid:false});b=a.bookings[a.bookings.length-1];
+  }
+  b.paid=true;b.method=method;b.by=me;b.at=todayISO();
+  openAct(aid);renderActs();
+  toast(method==='instapay'?'اتسجل إنستاباي ✅':('اتسجل الكاش ✅ — الفلوس في حسابك ('+money(a.fee||0)+' ج)'));
+}
+function unmarkPaid(aid,sid){
+  const a=findAct(aid);const b=a.bookings.find(x=>x.stu===sid);if(!a||!b)return;
+  if(!isAmeen()&&b.by!==me){toast('إلغاء دفع خادم تاني للأمين بس');return}
+  b.paid=false;delete b.method;delete b.by;delete b.at;
+  openAct(aid);renderActs();toast('اتشال تسجيل الدفع');
+}
+function waProof(aid){
+  const a=findAct(aid);if(!a)return;
+  const nm=($('pf-name')?($('pf-name').value||'').trim():'');
+  const txt='تحويل اشتراك '+a.n+(a.fee?' — '+a.fee+' ج':'')+(nm?' — '+nm:'')+' (صورة التحويل مرفقة)';
+  let n=(PAY_CFG.wa||'').replace(/\D/g,'');
+  if(n.charAt(0)==='0')n='20'+n.slice(1);
+  window.open('https://wa.me/'+n+'?text='+encodeURIComponent(txt),'_blank');
+}
+function openPaySettings(){
+  if(!isAmeen())return;
+  $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button><h3>⚙️ إعدادات الدفع</h3><div class="c">إنستاباي وواتساب التحويل</div></div>'+
+    '<div class="mbody add-form">'+
+    '<label>رقم أو عنوان إنستاباي</label><input id="ps-insta" value="'+escq(PAY_CFG.instapay)+'" placeholder="01000000000 أو name@instapay" style="direction:ltr;text-align:left">'+
+    '<label>اسم صاحب الحساب</label><input id="ps-name" value="'+escq(PAY_CFG.instaName)+'">'+
+    '<label>رقم واتساب استلام صور التحويل</label><input id="ps-wa" value="'+escq(PAY_CFG.wa)+'" inputmode="numeric" placeholder="01xxxxxxxxx" style="direction:ltr;text-align:left">'+
+    '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-top:10px">الأرقام دي بتظهر للمخدوم في استمارة التسجيل، وزر الواتساب بيفتح محادثة الرقم ده.</p>'+
+    '<button class="btn gold big" style="margin-top:14px" onclick="savePaySettings()">حفظ</button></div>';
+  $('info-modal').classList.remove('hidden');
+}
+function savePaySettings(){
+  PAY_CFG.instapay=($('ps-insta').value||'').trim();
+  PAY_CFG.instaName=($('ps-name').value||'').trim();
+  PAY_CFG.wa=($('ps-wa').value||'').trim();
+  closeInfo();toast('اتحفظت إعدادات الدفع ✅');
+}
 function mySex(){const s=SERVANTS.find(x=>x.id===me);return (s&&s.sex)||'m'}
 function mineLabel(){return mySex()==='f'?'بناتي في الخدمة':'ولادي في الخدمة'}
 const PRIESTS=['أبونا موسى هارون','أبونا روفائيل','أبونا مكسيموس عادل','أبونا دوماديوس','أبونا أنجيلوس','أبونا يسطس','أبونا دانيال','أبونا كيرلس','أبونا فيلوبتير','أبونا بشوي'];
@@ -627,9 +744,17 @@ const ACTS={
  services:[{id:'a1',ic:'🤝',bg:'#e3f3ea',n:'خدمة إخوة الرب',d:'كل سبت بعد الاجتماع — توزيع ومساندة الأسر',date:'كل سبت',fee:0,bookings:[]},
            {id:'a2',ic:'📦',bg:'#fdf3d7',n:'خدمة الكنيسة',d:'تجهيز قاعة الاجتماع وترتيب المكتبة',date:'كل جمعة',fee:0,bookings:[]},
            {id:'a3',ic:'🧒',bg:'#e8ecf7',n:'خدمة مدارس الأحد',d:'مساندة خدام الفصول الصغيرة',date:'كل أحد',fee:0,bookings:[]}],
- retreats:[{id:'a4',ic:'⛺',bg:'#f7ece2',n:'خلوة الكنيسة الشتوية',d:'٣ أيام — بيت التكريس، ١٥–١٧ يناير',date:'١٥–١٧ يناير',fee:350,bookings:[{stu:'m01',paid:true},{stu:'m02',paid:true},{stu:'m04',paid:false},{stu:'m07',paid:false}]},
+ retreats:[{id:'a4',ic:'⛺',bg:'#f7ece2',n:'خلوة الكنيسة الشتوية',d:'٣ أيام — بيت التكريس، ١٥–١٧ يناير',date:'١٥–١٧ يناير',fee:350,form:{capacity:40,paid:true,open:true},bookings:[
+            {stu:'m01',paid:true,by:'s2',method:'cash',at:'2026-11-14'},
+            {stu:'m02',paid:true,by:'s2',method:'instapay',at:'2026-11-15'},
+            {stu:'m04',paid:false},
+            {stu:'m07',paid:true,by:'s2',method:'cash',at:'2026-11-18'},
+            {stu:'m03',paid:true,by:'s3',method:'cash',at:'2026-11-16'},
+            {stu:'m05',paid:true,by:'s4',method:'cash',at:'2026-11-17'}]},
            {id:'a5',ic:'🔥',bg:'#fdf3d7',n:'خلوة الصوم الكبير',d:'يوم روحي — الكنيسة، أول سبت في الصوم',date:'أول سبت في الصوم',fee:60,bookings:[{stu:'m03',paid:false}]}],
- conf:[{id:'a6',ic:'🎤',bg:'#e8ecf7',n:'مؤتمر الخدام الإقليمي',d:'أنبا رويس — أسبوع كامل في الصيف',date:'يوليو',fee:900,bookings:[{stu:'m02',paid:true}]},
+ conf:[{id:'a6',ic:'🎤',bg:'#e8ecf7',n:'مؤتمر الخدام الإقليمي',d:'أنبا رويس — أسبوع كامل في الصيف',date:'يوليو',fee:900,bookings:[
+        {stu:'m02',paid:true,by:'s2',method:'cash',at:'2026-11-20'},
+        {stu:'m06',paid:true,by:'s4',method:'instapay',at:'2026-11-21'}]},
        {id:'a7',ic:'🙏',bg:'#e3f3ea',n:'مؤتمر الاحتفال بالعذراء',d:'٣ أيام — أغسطس، الكنيسة الأم',date:'أغسطس',fee:200,bookings:[]}]};
 const allActs=()=>ACTS.services.concat(ACTS.retreats,ACTS.conf);
 const stuActItems=(sid,kinds)=>kinds.reduce((acc,k)=>acc.concat(ACTS[k]),[]).filter(a=>a.bookings.some(b=>b.stu===sid))
@@ -2822,6 +2947,16 @@ function renderPublic(id){
       '<option value="966" data-len="9">🇸🇦 السعودية +966</option>'+
       '<option value="971" data-len="9">🇦🇪 الإمارات +971</option>'+
       '</select><input id="pf-phone" inputmode="numeric" placeholder="01xxxxxxxxx" maxlength="11" oninput="onlyDigits(this)"></div>'+
+      (a.fee?('<label>طريقة الدفع</label>'+
+        '<div style="display:flex;gap:8px;margin-bottom:4px">'+
+        '<button type="button" id="pf-m-cash" class="btn gold" style="flex:1;padding:11px;font-size:12.5px" onclick="pickMethod(\'cash\')">كاش مع الخادم</button>'+
+        '<button type="button" id="pf-m-insta" class="btn ghost" style="flex:1;padding:11px;font-size:12.5px" onclick="pickMethod(\'instapay\')">إنستاباي</button></div>'+
+        '<div id="pf-insta" style="display:none;border:1px solid #e4d3a8;border-radius:14px;padding:11px;background:#fffdf5;margin-top:8px">'+
+        '<div style="font-size:11.5px;color:var(--muted);font-weight:800">حوّل الاشتراك على إنستاباي</div>'+
+        '<div dir="ltr" style="font-size:17px;font-weight:900;color:var(--maroon);margin:4px 0">'+escq(PAY_CFG.instapay)+'</div>'+
+        '<div style="font-size:11.5px;color:var(--muted)">'+escq(PAY_CFG.instaName)+'</div>'+
+        '<button type="button" class="btn ghost" style="width:100%;margin-top:9px;padding:11px;font-size:12.5px" onclick="waProof(\''+a.id+'\')">ابعت صورة التحويل على واتساب</button>'+
+        '<div style="font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.7">الواتساب هيفتح على محادثة أمين الخدمة — ارفق صورة التحويل وابعتها.</div></div>'):'')+
       '<div class="ferr" id="pf-err"></div>'+
       '<button class="btn gold big" style="margin-top:14px" onclick="submitPublic(\''+a.id+'\')">تسجيل في الاستمارة</button>'+
       (a.fee?'<p style="font-size:11.5px;color:var(--muted);margin-top:9px;line-height:1.7">المكان بيتأكد بعد دفع الرسوم في الكنيسة.</p>':'')+
@@ -2830,6 +2965,15 @@ function renderPublic(id){
   p.innerHTML='<div class="ph"><img class="lg" src="icon-192.png" alt=""><h1>'+a.n+'</h1><div class="s">إعداد خدام — استمارة تسجيل</div></div>'+
     '<div class="pb">'+body+'</div>';
   emoji();
+}
+function pickMethod(m){
+  formMethod=m;
+  const c=$('pf-m-cash'),i=$('pf-m-insta'),box=$('pf-insta');
+  if(c&&i){
+    c.className='btn '+(m==='cash'?'gold':'ghost');
+    i.className='btn '+(m==='instapay'?'gold':'ghost');
+  }
+  if(box)box.style.display=(m==='instapay')?'block':'none';
 }
 function onlyArabic(el){el.value=el.value.replace(/[A-Za-z0-9]/g,'')}
 function onlyDigits(el){el.value=el.value.replace(/[^0-9]/g,'')}
@@ -2867,12 +3011,14 @@ function submitPublic(id){
   const phone='+'+cc+' '+digits;
   const fs=formState(a);
   if(fs&&fs.full){renderPublic(id);return}
-  a.bookings.push({id:'e'+Date.now().toString(36),ext:true,name:name,phone:phone,cc:cc,paid:false});
+  a.bookings.push({id:'e'+Date.now().toString(36),ext:true,name:name,phone:phone,cc:cc,paid:false,method:formMethod,claimed:formMethod==='instapay'});
   const f2=formState(a);
   $('public').innerHTML='<div class="ph"><div class="lg">✓</div><h1>اتسجلت</h1><div class="s">'+a.n+'</div></div>'+
     '<div class="pb"><div class="card" style="text-align:center"><div style="font-size:34px">✅</div>'+
     '<b style="display:block;margin-top:8px">شكرًا يا '+name.split(' ')[0]+'</b>'+
-    '<p style="font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.8">اسمك اتسجل في استمارة '+a.n+'.'+(a.fee?' المكان بيتأكد بعد دفع الرسوم.':'')+'</p>'+
+    '<p style="font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.8">اسمك اتسجل في استمارة '+a.n+'.'+
+      (a.fee?(formMethod==='instapay'?' حوّل '+a.fee+' ج على إنستاباي ('+PAY_CFG.instapay+') وابعت صورة التحويل على واتساب.':' رسوم الاشتراك '+a.fee+' ج — سلمها للخادم المسؤول.'):'')+'</p>'+
+    (a.fee&&formMethod==='instapay'?'<button type="button" class="btn ghost" style="width:100%;margin-top:12px;padding:12px" onclick="waProof(\''+a.id+'\')">ابعت صورة التحويل على واتساب</button>':'')+
     '</div></div>';
   emoji();
 }
@@ -2894,7 +3040,9 @@ function togglePaidExt(aid,bid){
   const a=findAct(aid),b=a.bookings.find(x=>x.id===bid);if(!b)return;
   const fs=formState(a);
   if(!b.paid&&fs&&fs.full){toast('العدد اكتمل — مفيش أماكن');return}
-  b.paid=!b.paid;openAct(aid);renderActs();
+  b.paid=!b.paid;
+  if(b.paid){b.by=me;b.at=todayISO();if(!b.method)b.method='cash'}else{delete b.method;delete b.by;delete b.at}
+  openAct(aid);renderActs();
 }
 function formState(a){
   if(!a.form)return null;
@@ -2925,18 +3073,20 @@ function openAct(id){
   const rows=list.map(s=>{
     const b=a.bookings.find(x=>x.stu===s.id);
     return '<div class="stu-row act-row" data-nm="'+s.name+'">'+avatarHTML(s)+
-      '<div><div class="nm">'+s.name+'</div><div class="mt">'+(b?(b.paid?'محجوز ودفع ✓':'محجوز — لسه ما دفعش'):'مش محجوز')+'</div></div>'+
+      '<div><div class="nm">'+s.name+'</div><div class="mt">'+(b?(b.paid?('دفع ✓ — '+methodLbl(b.method||'cash')+(b.by?' · '+srvName(b.by):'')):'محجوز — لسه ما دفعش'):'مش محجوز')+'</div></div>'+
       '<div style="margin-inline-start:auto;display:flex;gap:6px">'+
       '<button class="chk'+(b?' on':'')+'" title="حجز" onclick="toggleBook(\''+a.id+'\',\''+s.id+'\')">✓</button>'+
-      '<button class="chk'+(b&&b.paid?' on':'')+'" title="دفع" onclick="togglePaid(\''+a.id+'\',\''+s.id+'\')">💵</button>'+
+      '<button class="chk'+(b&&b.paid?' on':'')+'" title="تحصيل الاشتراك" onclick="paySheet(\''+a.id+'\',\''+s.id+'\')">💰</button>'+
       '<button class="chk'+(b&&b.att?' on':'')+'" title="حضر" onclick="toggleAtt(\''+a.id+'\',\''+s.id+'\')">🕊️</button>'+
       '</div></div>';
   }).join('')||'<p class="empty">مفيش مخدومين في القايمة</p>';
   const ext=a.bookings.filter(b=>b.ext);
   const extRows=ext.length?'<b class="act-sec" style="font-size:14px;display:block;margin:16px 0 8px">تسجيلات من اللينك ('+ext.length+')</b>'+
     ext.map(b=>'<div class="stu-row act-row" data-nm="'+(b.name||'')+'"><div class="avatar" style="background:#4a3a75">'+(b.name||'؟').charAt(0)+'</div>'+
-      '<div><div class="nm">'+b.name+'</div><div class="mt">'+(b.phone||'')+(b.cls?' · '+b.cls:'')+'</div></div>'+
-      '<button class="chk'+(b.paid?' on':'')+'" style="margin-inline-start:auto" onclick="togglePaidExt(\''+a.id+'\',\''+b.id+'\')">💵</button></div>').join(''):'';
+      '<div><div class="nm">'+b.name+'</div><div class="mt">'+(b.phone||'')+(b.cls?' · '+b.cls:'')+'</div>'+
+      '<div class="mt" style="margin-top:3px;color:'+(b.paid?'#1d7a3d':'#8a6d00')+';font-weight:800">'+
+      (b.paid?('دفع ✓ — '+methodLbl(b.method||'cash')):(b.method==='instapay'?'إنستاباي — مستني تأكيد':'لسه ما دفعش'))+'</div></div>'+
+      '<button class="chk'+(b.paid?' on':'')+'" style="margin-inline-start:auto" onclick="togglePaidExt(\''+a.id+'\',\''+b.id+'\')">💰</button></div>').join(''):'';
   $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button>'+
     '<div class="avatar" style="background:var(--gold);color:#3d2b00;width:84px;height:84px;font-size:34px;margin:0 auto 10px">'+a.ic+'</div>'+
     '<h3>'+a.n+'</h3><div class="c">'+a.date+(a.fee?' — رسوم '+a.fee+' ج':' — بدون رسوم')+'</div></div>'+
@@ -2945,7 +3095,8 @@ function openAct(id){
     '<div class="stat" style="flex:1;padding:10px 6px"><div class="n" style="font-size:18px">'+booked+'</div><div class="l">حجزوا</div></div>'+
     '<div class="stat" style="flex:1;padding:10px 6px"><div class="n" style="font-size:18px">'+paid+'</div><div class="l">دفعوا</div></div>'+
     '<div class="stat" style="flex:1;padding:10px 6px"><div class="n" style="font-size:18px">'+(booked-paid)+'</div><div class="l">لسه ما دفعوش</div></div></div>'+
-    '<p style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px">✓ = محجوز، 💵 = دفع، 🕊️ = حضر. الخادم يسجل مخدوميه، وتأكيد الدفع لأمين الخدمة.</p>'+
+    walletBlock(a)+
+    '<p style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px">✓ = محجوز، 💰 = تحصيل الاشتراك، 🕊️ = حضر. الخادم يسجل مخدوميه، وتأكيد الدفع لأمين الخدمة.</p>'+
     '<b style="font-size:14px;display:block;margin:0 0 8px">التسجيل — '+list.length+' مخدوم</b>'+
     '<div style="position:relative;margin-bottom:10px"><input id="act-q" oninput="filterActRows(this.value)" placeholder="دور باسم المخدوم…" style="width:100%;padding:11px 40px 11px 14px;border:1px solid var(--line);border-radius:14px;font-family:inherit;font-size:13.5px;background:#fff">'+
     '<span style="position:absolute;inset-inline-end:14px;top:11px;color:var(--muted);font-size:15px">🔍</span></div>'+
@@ -2992,18 +3143,7 @@ function toggleBook(aid,sid){
   }
   openAct(aid);renderActs();
 }
-function togglePaid(aid,sid){
-  if(!isAmeen()){toast('تسجيل الدفع لأمين الخدمة بس');return}
-  const a=findAct(aid);const b=a.bookings.find(x=>x.stu===sid);const fs=formState(a);
-  if(!b){
-    if(fs&&fs.full){toast('العدد اكتمل — مفيش أماكن');return}
-    a.bookings.push({stu:sid,paid:true});
-  }else{
-    if(!b.paid&&fs&&fs.full){toast('العدد اكتمل — مفيش أماكن');return}
-    b.paid=!b.paid;
-  }
-  openAct(aid);renderActs();
-}
+function togglePaid(aid,sid){paySheet(aid,sid)}
 function editForm(aid){
   const a=findAct(aid);if(!a||!isAmeen())return;
   const f=a.form||{capacity:20,paid:a.fee>0,open:true,gender:'m'};
