@@ -584,13 +584,13 @@ function paySheet(aid,sid){
   if(!isAmeen()&&!myStudents().some(x=>x.id===sid)){toast('مش مسموح');return}
   const b=a.bookings.find(x=>x.stu===sid);
   const paid=!!(b&&b.paid);
-  $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="openAct(\'+aid+\')">✕</button><h3>تحصيل اشتراك '+s.name+'</h3>'+
+  $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="openAct(\''+aid+'\')">✕</button><h3>تحصيل اشتراك '+s.name+'</h3>'+
     '<div class="c">'+a.n+(a.fee?' — الاشتراك '+a.fee+' ج':'')+'</div></div>'+
     '<div class="mbody">'+
     (paid?('<div class="card" style="padding:11px;margin-bottom:10px;background:#e3f3ea;border-color:#bfe0cc"><b style="font-size:12.5px">مسجل دفع ✓</b><div style="font-size:11.5px;color:#1d5a33;margin-top:4px">'+methodLbl(b.method||'cash')+(b.method==='instapay'?' (محفظة '+srvName(b.collector||PAY_CFG.collector)+')':'')+' — سجّلها '+srvName(b.by||me)+(b.at?' — '+fmtDate(b.at):'')+'</div></div>'):'')+
-    '<button class="btn gold big" style="width:100%" onclick="markPaid(\'+aid+\',\'+sid+\',\'cash\')">استلمت كاش'+(a.fee?' ('+a.fee+' ج)':'')+'</button>'+
-    '<button class="btn ghost" style="width:100%;margin-top:9px;padding:13px" onclick="payInsta(\'+aid+\',\'+sid+\')">اتحوّل إنستاباي</button>'+
-    (paid?'<button class="btn no" style="width:100%;margin-top:9px;padding:12px" onclick="unmarkPaid(\'+aid+\',\'+sid+\')">إلغاء تسجيل الدفع</button>':'')+
+    '<button class="btn gold big" style="width:100%" onclick="markPaid(\''+aid+'\',\''+sid+'\',\'cash\')">استلمت كاش'+(a.fee?' ('+a.fee+' ج)':'')+'</button>'+
+    '<button class="btn ghost" style="width:100%;margin-top:9px;padding:13px" onclick="payInsta(\''+aid+'\',\''+sid+'\')">اتحوّل إنستاباي</button>'+
+    (paid?'<button class="btn no" style="width:100%;margin-top:9px;padding:12px" onclick="unmarkPaid(\''+aid+'\',\''+sid+'\')">إلغاء تسجيل الدفع</button>':'')+
     '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-top:12px">'+(isAmeen()?'تقدر تسجّل التحصيل لأي مخدوم.':'لما تسجّل التحصيل، الفلوس بتتحسب في كاشك انت.')+'</p></div>';
   $('info-modal').classList.remove('hidden');
 }
@@ -621,7 +621,7 @@ function instaSheet(aid,sid){
   if(!isAmeen()&&!myStudents().some(x=>x.id===sid)){toast('مش مسموح');return}
   PROOF_TMP=null;
   const col=actCollector(a);
-  $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="paySheet(\'+aid+\',\'+sid+\')">✕</button><h3>تحويل إنستاباي</h3>'+
+  $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="paySheet(\''+aid+'\',\''+sid+'\')">✕</button><h3>تحويل إنستاباي</h3>'+
     '<div class="c">'+s.name+' — '+a.n+(a.fee?' · '+a.fee+' ج':'')+'</div></div>'+
     '<div class="mbody">'+
     '<div class="card" style="padding:11px;margin-bottom:12px;background:#fffdf5;border-color:#e4d3a8;font-size:11.5px;line-height:1.9">'+
@@ -629,7 +629,7 @@ function instaSheet(aid,sid){
     '<label style="font-size:12px;font-weight:900;display:block;margin-bottom:6px">صورة التحويل</label>'+
     '<input type="file" accept="image/*" onchange="pickProof(this)" style="width:100%;font-family:inherit;font-size:12px">'+
     '<div id="proof-prev"></div>'+
-    '<button class="btn gold big" style="width:100%;margin-top:14px" onclick="saveInsta(\'+aid+\',\'+sid+\')">تأكيد التحويل وإضافة المبلغ</button>'+
+    '<button class="btn gold big" style="width:100%;margin-top:14px" onclick="saveInsta(\''+aid+'\',\''+sid+'\')">تأكيد التحويل وإضافة المبلغ</button>'+
     '<p style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:10px">الصورة بتتخزن للتجربة بس وبتضيع مع إعادة تحميل الصفحة.</p></div>';
   $('info-modal').classList.remove('hidden');
 }
@@ -3164,37 +3164,48 @@ function openAct(id){
   }else if(isAmeen()){
     fcard='<button class="btn ghost" style="width:100%;margin-bottom:12px" onclick="editForm(\''+a.id+'\')">＋ إنشاء استمارة تسجيل</button>';
   }
-  const rows=list.map(s=>{
+  const isFee=!!a.fee;
+  const GRN='background:#1d7a3d;border-color:#1d7a3d;color:#fff';
+  const shown=isFee?list.filter(s=>a.bookings.some(x=>x.stu===s.id)):list;
+  const rows=shown.map(s=>{
     const b=a.bookings.find(x=>x.stu===s.id);
+    const meta=isFee?(b&&b.paid?('دفع ✓ — '+methodLbl(b.method||'cash')+(b.by?' · '+srvName(b.by):'')):'لسه ما دفعش'):(b&&b.att?'حضر':'');
+    let btns='';
+    if(isFee){
+      btns=(b&&b.paid)
+        ?'<button class="chk on" style="'+GRN+';width:auto;padding:0 10px" title="دفع" onclick="paySheet(\''+a.id+'\',\''+s.id+'\')">💰 ✓</button>'
+        :'<button class="btn gold" style="padding:8px 14px;font-size:12.5px" onclick="paySheet(\''+a.id+'\',\''+s.id+'\')">تحصيل</button>';
+    }else{
+      btns='<button class="chk'+(b&&b.att?' on':'')+'" style="'+(b&&b.att?GRN:'')+'" title="حضر" onclick="toggleAtt(\''+a.id+'\',\''+s.id+'\')">🕊️</button>';
+    }
     return '<div class="stu-row act-row" data-nm="'+s.name+'">'+avatarHTML(s)+
-      '<div><div class="nm">'+s.name+'</div><div class="mt">'+(b?(b.paid?('دفع ✓ — '+methodLbl(b.method||'cash')+(b.by?' · '+srvName(b.by):'')):'محجوز — لسه ما دفعش'):'مش محجوز')+'</div></div>'+
-      '<div style="margin-inline-start:auto;display:flex;gap:6px">'+
-      '<button class="chk'+(b?' on':'')+'" title="حجز" onclick="toggleBook(\''+a.id+'\',\''+s.id+'\')">✓</button>'+
-      '<button class="chk'+(b&&b.paid?' on':'')+'" title="تحصيل الاشتراك" onclick="paySheet(\''+a.id+'\',\''+s.id+'\')">💰</button>'+
-      '<button class="chk'+(b&&b.att?' on':'')+'" title="حضر" onclick="toggleAtt(\''+a.id+'\',\''+s.id+'\')">🕊️</button>'+
-      '</div></div>';
-  }).join('')||'<p class="empty">مفيش مخدومين في القايمة</p>';
+      '<div><div class="nm">'+s.name+'</div>'+(meta?'<div class="mt" style="'+(b&&b.paid?'color:#1d7a3d;font-weight:800':'')+'">'+meta+'</div>':'')+'</div>'+
+      '<div style="margin-inline-start:auto;display:flex;gap:6px">'+btns+'</div></div>';
+  }).join('')||'<p class="empty">'+(isFee?'لسه محدش اتسجل — ضيف مخدوم من تحت':'مفيش مخدومين في القايمة')+'</p>';
+  const addable=isFee?list.filter(s=>!a.bookings.some(x=>x.stu===s.id)):[];
+  const addBox=addable.length?'<details style="margin:10px 0"><summary style="font-size:12.5px;font-weight:900;color:var(--maroon);cursor:pointer">＋ تسجيل مخدوم تاني</summary><div style="margin-top:8px">'+
+    addable.map(s=>'<div class="stu-row act-row" data-nm="'+s.name+'">'+avatarHTML(s)+'<div><div class="nm">'+s.name+'</div></div><button class="btn ghost" style="margin-inline-start:auto;padding:7px 14px;font-size:12px" onclick="toggleBook(\''+a.id+'\',\''+s.id+'\')">تسجيل</button></div>').join('')+'</div></details>':'';
   const ext=a.bookings.filter(b=>b.ext);
   const extRows=ext.length?'<b class="act-sec" style="font-size:14px;display:block;margin:16px 0 8px">تسجيلات من اللينك ('+ext.length+')</b>'+
     ext.map(b=>'<div class="stu-row act-row" data-nm="'+(b.name||'')+'"><div class="avatar" style="background:#4a3a75">'+(b.name||'؟').charAt(0)+'</div>'+
       '<div><div class="nm">'+b.name+'</div><div class="mt">'+(b.phone||'')+(b.cls?' · '+b.cls:'')+'</div>'+
       '<div class="mt" style="margin-top:3px;color:'+(b.paid?'#1d7a3d':'#8a6d00')+';font-weight:800">'+
       (b.paid?('دفع ✓ — '+methodLbl(b.method||'cash')):(b.method==='instapay'?'إنستاباي — مستني تأكيد':'لسه ما دفعش'))+'</div></div>'+
-      '<button class="chk'+(b.paid?' on':'')+'" style="margin-inline-start:auto" onclick="togglePaidExt(\''+a.id+'\',\''+b.id+'\')">💰</button></div>').join(''):'';
+      (b.paid?'<button class="chk on" style="background:#1d7a3d;border-color:#1d7a3d;color:#fff;width:auto;padding:0 10px;margin-inline-start:auto" onclick="togglePaidExt(\''+a.id+'\',\''+b.id+'\')">💰 ✓</button>':'<button class="btn gold" style="margin-inline-start:auto;padding:8px 14px;font-size:12.5px" onclick="togglePaidExt(\''+a.id+'\',\''+b.id+'\')">تحصيل</button>')+'</div>').join(''):'';
   $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button>'+
     '<div class="avatar" style="background:var(--gold);color:#3d2b00;width:84px;height:84px;font-size:34px;margin:0 auto 10px">'+a.ic+'</div>'+
     '<h3>'+a.n+'</h3><div class="c">'+a.date+(a.fee?' — رسوم '+a.fee+' ج':' — بدون رسوم')+'</div></div>'+
     '<div class="mbody">'+fcard+
-    '<div style="display:flex;gap:9px;margin-bottom:10px">'+
+    (a.fee?(    '<div style="display:flex;gap:9px;margin-bottom:10px">'+
     '<div class="stat" style="flex:1;padding:10px 6px"><div class="n" style="font-size:18px">'+booked+'</div><div class="l">حجزوا</div></div>'+
     '<div class="stat" style="flex:1;padding:10px 6px"><div class="n" style="font-size:18px">'+paid+'</div><div class="l">دفعوا</div></div>'+
-    '<div class="stat" style="flex:1;padding:10px 6px"><div class="n" style="font-size:18px">'+(booked-paid)+'</div><div class="l">لسه ما دفعوش</div></div></div>'+
+    '<div class="stat" style="flex:1;padding:10px 6px"><div class="n" style="font-size:18px">'+(booked-paid)+'</div><div class="l">لسه ما دفعوش</div></div></div>'):'')+
     walletBlock(a)+
-    '<p style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px">✓ = محجوز، 💰 = تحصيل الاشتراك، 🕊️ = حضر. الخادم يسجل مخدوميه، وتأكيد الدفع لأمين الخدمة.</p>'+
+    '<p style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px">'+(a.fee?'💰 ✓ أخضر = اتدفع. «تحصيل» = لسه ما دفعش.':'🕊️ أخضر = حضر الخدمة.')+' '+(a.fee?'الخادم بيسجّل تحصيل مخدوميه.':'الخادم بيسجّل حضور مخدوميه.')+'</p>'+
     '<b style="font-size:14px;display:block;margin:0 0 8px">التسجيل — '+list.length+' مخدوم</b>'+
     '<div style="position:relative;margin-bottom:10px"><input id="act-q" oninput="filterActRows(this.value)" placeholder="دور باسم المخدوم…" style="width:100%;padding:11px 40px 11px 14px;border:1px solid var(--line);border-radius:14px;font-family:inherit;font-size:13.5px;background:#fff">'+
     '<span style="position:absolute;inset-inline-end:14px;top:11px;color:var(--muted);font-size:15px">🔍</span></div>'+
-    '<div id="act-list">'+rows+'</div>'+
+    '<div id="act-list">'+rows+'</div>'+addBox+
     '<div id="act-empty" class="empty" style="display:none">مفيش مخدوم بالاسم ده</div>'+extRows+'</div>';
   $('info-modal').classList.remove('hidden');emoji();
 }
@@ -3217,7 +3228,8 @@ function filterActRows(q){
 }
 function toggleAtt(aid,sid){
   const a=findAct(aid);if(!a)return;
-  const b=a.bookings.find(x=>x.stu===sid);
+  let b=a.bookings.find(x=>x.stu===sid);
+  if(!b&&!a.fee){b={stu:sid,paid:false};a.bookings.push(b)}
   if(!b){toast('لازم يكون محجوز الأول');return}
   if(!isAmeen()&&!myStudents().some(s=>s.id===sid)){toast('مش مسموح');return}
   b.att=!b.att;
