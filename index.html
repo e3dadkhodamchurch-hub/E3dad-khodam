@@ -265,6 +265,7 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
       <h2 class="sec" id="home-hello">أهلاً بيك 👋</h2>
       <div id="home-today"></div>
       <div class="grid stats" id="home-stats"></div>
+      <div id="home-evaldue"></div>
       <div class="card" style="margin-top:14px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px">
           <b style="font-size:15px">حضور اجتماع الجمعة</b><span class="pill warn" id="home-att-pill">لسه ما اتسجلش</span>
@@ -593,7 +594,7 @@ function enterApp(){
   $('att-mine').textContent=mineLabel();
   const ssf=$('stu-serv');if(ssf){const w=ssf.parentElement;if(w)w.style.display=isAmeen()?'':'none'}
   fillServFilter();
-  buildForced();seedAbsDemo();seedEval();buildNotices();renderBell();
+  buildForced();seedAbsDemo();seedEval();seedEvalHist();buildNotices();renderBell();
   renderHome();renderAtt();renderStudents();renderStudy();renderActs();renderServants();renderCal();renderToday();emoji();
 }
 function goTab(t,btn){
@@ -626,6 +627,7 @@ function renderHome(){
    (isAmeen()?'<div class="stat"><div class="n">'+SERVANTS.filter(s=>s.role==='servant').length+' + '+SERVANTS.filter(s=>s.role==='ameen').length+'</div><div class="l">خدام + أمناء خدمة</div></div>':'')+
    '<div class="stat"><div class="n">'+avg+'٪</div><div class="l">'+(isAmeen()?'متوسط الحضور العام':'متوسط حضور مخدومي')+'</div></div>'+
    '<div class="stat"><div class="n">'+subjN+'</div><div class="l">مادة دراسية في السنة</div></div>';
+  const hd=$('home-evaldue');if(hd)hd.innerHTML=dueCardHTML();
   if(isAmeen()){
     $('ameen-card').innerHTML='<b style="font-size:15px">صلاحيات أمين الخدمة</b>'+
      '<p style="font-size:13px;color:var(--muted);margin:6px 0 12px">إضافة مخدومين وتعديل كل البيانات، اعتماد طلبات الخدام، وإدارة مواد الدراسة.</p>'+
@@ -754,7 +756,8 @@ function renderStudents(){
   b.className='btn '+(isAmeen()?'gold':'ghost');
   $('stu-list').innerHTML=list.map(s=>
     '<button class="stu-card" onclick="openProfile(\''+s.id+'\')">'+avatarHTML(s)+
-    '<div style="text-align:right"><div class="nm">'+s.name+'</div><div class="mt">'+CLS[s.cls]+' — '+servName(s.serv)+(s.serv===me?' (مخدومك)':'')+'</div></div>'+
+    '<div style="text-align:right"><div class="nm">'+s.name+'</div><div class="mt">'+CLS[s.cls]+' — '+servName(s.serv)+(s.serv===me?' (مخدومك)':'')+'</div>'+
+    (evalDue(s)?'<span class="pill bad" style="margin-top:4px">التقييم متأخر</span>':'')+'</div>'+
     '<span class="arr">‹</span></button>'
   ).join('')||'<p class="empty">لا يوجد مخدوم بهذا الاسم</p>';
 }
@@ -959,6 +962,63 @@ function seedEval(){
   if(EVAL.m07){EVAL.m07.mass='monthly';EVAL.m07.bible='random';EVAL.m07.read='rare';EVAL.m07.understand='partly';EVAL.m07.services='sometimes';EVAL.m07.prayerType='agpeya';EVAL.m07.prayerFreq='some';EVAL.m07.confFreq='m3';EVAL.m07.retreats='sometimes'}
 }
 function evalOf(s){return EVAL[s.id]||(EVAL[s.id]={mass:'weekly',bible:'regular',read:'weekly',understand:'yes',readings:'church',services:'sometimes',servMass:'weekly',prayerType:'agpeya',prayerFreq:'some',confFreq:'m1',confLast:'',retreats:'sometimes',readingNow:''})}
+/* ---------- biweekly evaluation history ---------- */
+let EVAL_HIST={};
+const EVAL_KEYS=['mass','servMass','bible','read','understand','readings','services','prayerType','prayerFreq','confFreq','retreats'];
+function evFromQuality(k,q){
+  const a=EVAL_OPTS[k];
+  const idx=Math.min(a.length-1,Math.max(0,Math.round((1-q)*(a.length-1))));
+  return a[idx][0];
+}
+function evScore(ev){
+  const ks=['mass','servMass','bible','read','understand','services','prayerFreq','confFreq','retreats'];
+  let t=0;
+  ks.forEach(k=>{const a=EVAL_OPTS[k];const i=a.findIndex(o=>o[0]===ev[k]);t+=1-(i<0?0.5:i/(a.length-1))});
+  return Math.round(t/ks.length*100);
+}
+function evTrend(hist){
+  if(!hist||hist.length<2)return {k:'new',lbl:'أول تقييم',bg:'#eee',fg:'#6b5f57'};
+  const d=evScore(hist[0].ev)-evScore(hist[1].ev);
+  if(d>=8)return {k:'up',lbl:'بيتحسن',bg:'#e3f3ea',fg:'#1f6b45'};
+  if(d<=-8)return {k:'down',lbl:'بيتراجع',bg:'#fdeaea',fg:'#8d2020'};
+  return {k:'same',lbl:'زي ما هو',bg:'#fdf3d7',fg:'#8a6d00'};
+}
+function lastEvalDays(s){const h=EVAL_HIST[s.id];if(!h||!h.length)return 999;return daysSince(h[0].at)}
+function evalDue(s){return lastEvalDays(s)>14}
+function seedEvalHist(){
+  EVAL_HIST={};
+  const lastOpts=[2,5,9,12,15,19,24,30];
+  STUDENTS.forEach(s=>{
+    const base=0.4+seedRand(s.id+'q')*0.55;
+    const drift=(seedRand(s.id+'dr')-0.45)*0.55;
+    const lastDays=lastOpts[Math.floor(seedRand(s.id+'ld')*lastOpts.length)];
+    const n=3+Math.floor(seedRand(s.id+'hn')*2);
+    const hist=[];
+    for(let i=n-1;i>=0;i--){
+      const days=lastDays+i*14;
+      const prog=(n-1-i)/Math.max(1,n-1);
+      const q=Math.max(0.06,Math.min(0.98,base+drift*prog));
+      const ev={};
+      EVAL_KEYS.forEach(k=>{ev[k]=evFromQuality(k,q)});
+      ev.readingNow=(EVAL[s.id]&&EVAL[s.id].readingNow)||'';
+      hist.push({at:dAgo(days),ev:ev,note:''});
+    }
+    hist.reverse();
+    EVAL_HIST[s.id]=hist;
+    EVAL[s.id]=Object.assign({},hist[0].ev);
+  });
+  const notes={'m01':'كلّمته، وعد يبدأ يقرا كل يوم','m02':'ملتزم في درس الكتاب','m07':'مش بيرد على التليفون، هزوره','m05':'اتكلمنا عن الصلاة، محتاج متابعة'};
+  Object.keys(notes).forEach(id=>{if(EVAL_HIST[id]&&EVAL_HIST[id][0])EVAL_HIST[id][0].note=notes[id]});
+}
+function dueCardHTML(){
+  const list=myStudents().filter(s=>evalDue(s)).sort((a,b)=>lastEvalDays(b)-lastEvalDays(a));
+  if(!list.length)return '';
+  return '<div class="card" style="margin-top:14px"><b style="font-size:15px">📋 تقييمات متأخرة ('+list.length+')</b>'+
+    '<p style="font-size:12px;color:var(--muted);margin:6px 0 10px;line-height:1.7">المفروض الخادم يكلم مخدومه كل أسبوعين ويحدّث تقييمه.</p>'+
+    list.map(s=>'<button class="kv" style="width:100%;background:none;text-align:right" onclick="openEval(\''+s.id+'\')">'+
+      '<span class="k">'+s.name+'</span><span class="v">'+(isAmeen()?servName(s.serv)+' · ':'')+'منذ '+lastEvalDays(s)+' يوم ‹</span></button>').join('')+
+    '</div>';
+}
 function openEvalEdit(){
   const s=STUDENTS.find(x=>x.id===evalStu);if(!s)return;
   const ev=evalOf(s);
@@ -975,6 +1035,7 @@ function openEvalEdit(){
     '<label>🕊️ آخر اعتراف</label><input type="date" id="ev-confLast" value="'+(ev.confLast||'')+'">'+
     sel('confFreq','🕊️ بيعترف كل قد إيه؟')+
     sel('services','🤝 الخدمات')+sel('retreats','✈️ الخلوات والمؤتمرات')+
+    '<label>ملاحظة المتابعة</label><input id="ev-note" placeholder="مثال: اتكلمنا في التليفون…">'+
     '<button class="btn gold big" style="margin-top:16px" onclick="saveEvalEdit()">حفظ التقييم</button>'+
     '</div>';
   $('eval-modal').classList.remove('hidden');emoji();
@@ -988,6 +1049,10 @@ function saveEvalEdit(){
   });
   ev.readingNow=($('ev-readingNow').value||'').trim();
   ev.confLast=($('ev-confLast').value||'').trim();
+  const noteEl=$('ev-note');const note=noteEl?(noteEl.value||'').trim():'';
+  const snap={};EVAL_KEYS.forEach(k=>snap[k]=ev[k]);snap.readingNow=ev.readingNow;
+  EVAL_HIST[s.id]=EVAL_HIST[s.id]||[];
+  EVAL_HIST[s.id].unshift({at:todayISO(),ev:snap,note:note});
   closeEvalEdit();toast('اتحفظ التقييم ✅');
   if(!$('info-modal').classList.contains('hidden'))renderEval();
 }
@@ -1022,7 +1087,7 @@ function attLogRows(e,s){
       '<span class="pill '+st[1]+'">'+st[0]+'</span>'+extra+'</span></div>';
   }).join('')||'<p class="empty">مفيش اجتماعات في الفترة دي</p>';
 }
-function openAttend(id){evalStu=id;attPeriod=12;backToProfile=id;$('profile-modal').classList.add('hidden');renderAttendView()}
+function openAttend(id){evalStu=id;attPeriod=12;backToProfile=$('profile-modal').classList.contains('hidden')?null:id;$('profile-modal').classList.add('hidden');renderAttendView()}
 function setAttPeriod(m){attPeriod=m;attRangeOpen=false;renderAttendView()}
 function toggleAttRange(){attRangeOpen=!attRangeOpen;renderAttendView()}
 function applyAttRange(){
@@ -1052,7 +1117,7 @@ function renderAttendView(){
   $('info-content').scrollTop=0;
   $('info-modal').classList.remove('hidden');emoji();
 }
-function openEval(id){evalStu=id;evalPeriod=12;backToProfile=id;$('profile-modal').classList.add('hidden');renderEval()}
+function openEval(id){evalStu=id;evalPeriod=12;backToProfile=$('profile-modal').classList.contains('hidden')?null:id;$('profile-modal').classList.add('hidden');renderEval()}
 function setEvalPeriod(m){evalPeriod=m;evalRangeOpen=false;renderEval()}
 function toggleEvalRange(){evalRangeOpen=!evalRangeOpen;renderEval()}
 function applyEvalRange(){
@@ -1073,6 +1138,18 @@ function renderEval(){
     '<div class="pchips" style="margin-bottom:6px">'+periodChips(evalPeriod,'setEvalPeriod','toggleEvalRange')+'</div>'+
     (evalRangeOpen?rangePanel(evalPeriod,'eval','applyEvalRange'):'')+
     '<p style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:14px">الفترة بتحدد سجل الحضور اللي في الـ PDF والأنشطة اللي حضرها.</p>'+
+    (function(){
+      const hist=EVAL_HIST[s.id]||[];
+      const tr=evTrend(hist);
+      const d=lastEvalDays(s);
+      return '<div class="card" style="padding:12px;margin-bottom:12px">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'+
+        '<div><div style="font-size:12px;color:var(--muted);font-weight:800">آخر متابعة</div>'+
+        '<div style="font-size:14px;font-weight:900">'+(hist.length?fmtDate(hist[0].at):'مفيش')+(hist.length?' · منذ '+d+' يوم':'')+'</div></div>'+
+        '<span class="pill" style="background:'+tr.bg+';color:'+tr.fg+'">'+tr.lbl+'</span></div>'+
+        (d>14?'<div style="font-size:11.5px;color:#8d2020;font-weight:800;margin-top:8px">التقييم متأخر — المفروض يتحدث كل أسبوعين</div>':'')+
+        '</div>';
+    })()+
     '<b style="font-size:14px;display:block;margin:0 0 8px">ملخص التقييم</b>'+
     row('⛪','القداس',EVAL_LBL('mass',ev.mass))+
     row('🕯️','قداس الخدام',EVAL_LBL('servMass',ev.servMass))+
@@ -1085,7 +1162,18 @@ function renderEval(){
     row('🕊️','الاعتراف',EVAL_LBL('confFreq',ev.confFreq),ev.confLast?('آخر اعتراف: '+fmtDate(ev.confLast)):'آخر اعتراف: مش متسجل')+
     row('✈️','الخلوات والمؤتمرات',EVAL_LBL('retreats',ev.retreats),e.acts.length?('حضر في الفترة: '+e.acts.join('، ')):'')+
     row('🎓','امتحان الترم الأول',(s.g1!=null?s.g1+' / 50':'لم يُعقد بعد'))+
-    '<button class="btn" style="width:100%;margin-top:16px" onclick="openEvalEdit()">✏️ تعديل التقييم</button>'+
+    (function(){
+      const hist=(EVAL_HIST[s.id]||[]);
+      if(!hist.length)return '';
+      return '<b style="font-size:14px;display:block;margin:18px 0 8px">سجل المتابعة</b>'+
+        hist.slice(0,8).map((h,i)=>{
+          const tr=evTrend(hist.slice(i));
+          return '<div class="kv"><span class="k">'+fmtDate(h.at)+'</span>'+
+            '<span class="v" style="flex:1;text-align:left"><span class="pill" style="background:'+tr.bg+';color:'+tr.fg+';font-size:10.5px">'+tr.lbl+'</span>'+
+            '<div style="font-size:11px;color:var(--muted);font-weight:700;margin-top:3px;line-height:1.6">'+EVAL_LBL('mass',h.ev.mass)+' · '+EVAL_LBL('prayerFreq',h.ev.prayerFreq)+' · '+EVAL_LBL('read',h.ev.read)+(h.note?'<br>'+h.note:'')+'</div></span></div>';
+        }).join('');
+    })()+
+    '<button class="btn" style="width:100%;margin-top:16px" onclick="openEvalEdit()">✏️ تحديث التقييم</button>'+
     '<button class="btn ghost" style="width:100%;margin-top:9px" onclick="downloadEvalPDF()">⬇️ تحميل التقرير PDF</button>'+
     '<p style="font-size:11px;color:var(--muted);line-height:1.7;margin-top:14px">التقرير بيضم سجل الحضور وملخص التقييم مع صورة المخدوم في أول صفحة.</p>'+
     '</div>';
