@@ -861,7 +861,7 @@ function evalStats(s,sel){
     mass:mass,weeks:weeks,servMass:servMass,pray:pray,prayDays:spanDays,bible:bible,serv:serv,acts:acts,confIn:confIn,confDays:confDays};
 }
 /* ---------- absence follow-up (notices + reasons) ---------- */
-const ABS_REASONS=[['noanswer','لم يرد عليا'],['sick','مريض'],['exams','امتحانات'],['travel','سفر'],['follow','بيتابع معايا'],['death','حالة وفاة'],['other','سبب تاني']];
+const ABS_REASONS=[['noanswer','لم يرد عليا'],['sick','مريض'],['exams','امتحانات'],['travel','سفر'],['death','حالة وفاة'],['other','سبب تاني']];
 const ABS_KEY=(stu,date)=>stu+'|'+date;
 let ABS={},NOTICES=[],notifSeq=0;
 function fmtDate(iso){return new Date(iso+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long'})}
@@ -882,7 +882,7 @@ function seedAbsDemo(){
   STUDENTS.forEach(s=>{
     evalStats(s,12).rows.filter(r=>r.st==='absent').forEach(r=>{
       if(seedRand(s.id+r.date+'rs')<0.55){
-        const opts=['sick','exams','travel','noanswer','follow','death'];
+        const opts=['sick','exams','travel','noanswer','death'];
         const rk=opts[Math.floor(seedRand(s.id+r.date+'rz')*opts.length)%opts.length];
         ABS[ABS_KEY(s.id,r.date)]={r:rk,by:s.serv};
         if(rk==='noanswer'&&CALLBACKS.length<2&&!CALLBACKS.some(c=>c.stu===s.id))CALLBACKS.push({stu:s.id,date:r.date,by:s.serv,due:Date.now(),lbl:'النهاردة'});
