@@ -700,18 +700,17 @@ function waNum(s){
 function waSendQR(id){
   const s=STUDENTS.find(x=>x.id===id);if(!s)return;
   const n=waNum(s);if(!n){toast('مفيش رقم تليفون للمخدوم ده');return}
-  const txt='هذا الكود خاص بالمخدوم: '+s.name;
   const cv=qrCanvasFor(s);
   cv.toBlob(async function(blob){
     try{
       const file=new File([blob],'qr-'+s.name+'.png',{type:'image/png'});
       if(navigator.canShare&&navigator.canShare({files:[file]})){
-        await navigator.share({files:[file],text:txt,title:txt});
+        await navigator.share({files:[file]});
         return;
       }
     }catch(e){}
     try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qr-'+s.name+'.png';document.body.appendChild(a);a.click();a.remove();}catch(e){}
-    window.open('https://wa.me/'+n+'?text='+encodeURIComponent(txt),'_blank');
+    window.open('https://wa.me/'+n,'_blank');
     toast('صورة الكود اتنزلت — ابعتها في الواتساب 📎');
   },'image/png');
 }
