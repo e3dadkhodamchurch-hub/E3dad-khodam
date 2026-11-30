@@ -1036,7 +1036,8 @@ const EVAL_OPTS={
  bible:[['regular','منتظم'],['sometimes','أحيانًا'],['random','مش منتظم']],
  read:[['daily','كل يوم'],['every2','كل يومين'],['weekly','كل أسبوع'],['rare','نادرًا'],['random','مش منتظم']],
  understand:[['yes','فاهم'],['partly','فاهم بعضه'],['no','مش فاهم']],
- readings:[['church','قراءات الكنيسة'],['own','قراءة خاصة'],['both','الاتنين'],['none','مفيش']],
+ readings:[['regular','مواظب على قراءتها'],['sometimes','بعض الأحيان بيقرا'],['notreg','مش مواظب'],['none','مش بيقراها خالص']],
+ readFreq:[['weekly','كل أسبوع'],['biweekly','كل أسبوعين'],['monthly','كل شهر'],['rare','أوقات متباعدة']],
  services:[['regular','منتظم'],['sometimes','أحيانًا'],['rare','نادرًا'],['none','مش بيخدم']],
  servMass:[['weekly','كل أسبوع'],['biweekly','كل أسبوعين'],['monthly','كل شهر'],['rare','نادرًا'],['none','مش بيحضر']],
  prayerType:[['agpeya','بالأجبية'],['free','صلاة حرة'],['both','الاتنين'],['none','مش بيصلي']],
@@ -1044,13 +1045,22 @@ const EVAL_OPTS={
  confFreq:[['m1','كل شهر'],['m2','كل شهرين'],['m3','كل ٣ شهور'],['m6','كل ٦ شهور'],['year','مرة في السنة'],['random','مش منتظم']],
  retreats:[['regular','بيحضر دايمًا'],['sometimes','أحيانًا'],['none','مش بيحضر'],['notyet','لسه محضرش']]};
 const EVAL_LBL=(k,v)=>{const o=(EVAL_OPTS[k]||[]).find(x=>x[0]===v);return o?o[1]:'—'};
+const EVAL_ITEMS=[['mass','القداس'],['servMass','قداس الخدام'],['bible','درس الكتاب'],['read','القراءة الشخصية'],
+ ['understand','فهم اللي بيقراه'],['readings','القراءات اللي بنبعتهاله'],['readFreq','بيقرواها كل قد إيه'],
+ ['services','الخدمات'],['prayerType','نوع الصلاة'],['prayerFreq','الصلاة'],['confFreq','الاعتراف'],['retreats','الخلوات والمؤتمرات']];
+function evDiff(cur,prev){
+  if(!prev)return [];
+  const out=[];
+  EVAL_ITEMS.forEach(([k,l])=>{if((cur[k]||'')!==(prev[k]||''))out.push({l:l,o:EVAL_LBL(k,prev[k]),n:EVAL_LBL(k,cur[k])})});
+  return out;
+}
 let EVAL={};
 function seedEval(){
   EVAL={};
   const pick=(k,r)=>{const a=EVAL_OPTS[k];return a[Math.floor(r*a.length)%a.length][0]};
   STUDENTS.forEach(s=>{
     EVAL[s.id]={mass:pick('mass',seedRand(s.id+'e1')),bible:pick('bible',seedRand(s.id+'e2')),read:pick('read',seedRand(s.id+'e3')),
-      understand:pick('understand',seedRand(s.id+'e4')),readings:pick('readings',seedRand(s.id+'e5')),services:pick('services',seedRand(s.id+'e6')),
+      understand:pick('understand',seedRand(s.id+'e4')),readings:pick('readings',seedRand(s.id+'e5')),readFreq:pick('readFreq',seedRand(s.id+'e5b')),services:pick('services',seedRand(s.id+'e6')),
       servMass:pick('servMass',seedRand(s.id+'e7')),prayerType:pick('prayerType',seedRand(s.id+'e8')),prayerFreq:pick('prayerFreq',seedRand(s.id+'e8b')),
       confFreq:pick('confFreq',seedRand(s.id+'e9')),confLast:s.lastConf||'',
       retreats:pick('retreats',seedRand(s.id+'e10')),readingNow:''};
@@ -1059,10 +1069,10 @@ function seedEval(){
   Object.keys(rn).forEach(id=>{if(EVAL[id])EVAL[id].readingNow=rn[id]});
   if(EVAL.m07){EVAL.m07.mass='monthly';EVAL.m07.bible='random';EVAL.m07.read='rare';EVAL.m07.understand='partly';EVAL.m07.services='sometimes';EVAL.m07.prayerType='agpeya';EVAL.m07.prayerFreq='some';EVAL.m07.confFreq='m3';EVAL.m07.retreats='sometimes'}
 }
-function evalOf(s){return EVAL[s.id]||(EVAL[s.id]={mass:'weekly',bible:'regular',read:'weekly',understand:'yes',readings:'church',services:'sometimes',servMass:'weekly',prayerType:'agpeya',prayerFreq:'some',confFreq:'m1',confLast:'',retreats:'sometimes',readingNow:''})}
+function evalOf(s){return EVAL[s.id]||(EVAL[s.id]={mass:'weekly',bible:'regular',read:'weekly',understand:'yes',readings:'regular',readFreq:'weekly',services:'sometimes',servMass:'weekly',prayerType:'agpeya',prayerFreq:'some',confFreq:'m1',confLast:'',retreats:'sometimes',readingNow:''})}
 /* ---------- biweekly evaluation history ---------- */
 let EVAL_HIST={};
-const EVAL_KEYS=['mass','servMass','bible','read','understand','readings','services','prayerType','prayerFreq','confFreq','retreats'];
+const EVAL_KEYS=['mass','servMass','bible','read','understand','readings','readFreq','services','prayerType','prayerFreq','confFreq','retreats'];
 function evFromQuality(k,q){
   const a=EVAL_OPTS[k];
   const idx=Math.min(a.length-1,Math.max(0,Math.round((1-q)*(a.length-1))));
@@ -1127,7 +1137,7 @@ function openEvalEdit(){
     '<div class="mbody add-form">'+
     sel('mass','⛪ القداس')+sel('servMass','🕯️ قداس الخدام')+
     sel('bible','📖 درس الكتاب')+sel('read','📕 القراءة الشخصية')+
-    sel('understand','هل فاهم اللي بيقراه؟')+sel('readings','بيقرا إيه؟')+
+    sel('understand','هل فاهم اللي بيقراه؟')+sel('readings','📚 القراءات اللي بنبعتهاله — مواظب عليها؟')+sel('readFreq','📚 بيقراها كل قد إيه؟')+
     '<label>بيقرا دلوقتي (لمتابعته)</label><input id="ev-readingNow" value="'+(ev.readingNow||'')+'" placeholder="مثال: إنجيل مرقس">'+
     sel('prayerType','🙏 نوع الصلاة')+sel('prayerFreq','🙏 بيصلي قد إيه؟')+
     '<label>🕊️ آخر اعتراف</label><input type="date" id="ev-confLast" value="'+(ev.confLast||'')+'">'+
@@ -1142,7 +1152,7 @@ function closeEvalEdit(){$('eval-modal').classList.add('hidden')}
 function saveEvalEdit(){
   const s=STUDENTS.find(x=>x.id===evalStu);if(!s)return;
   const ev=evalOf(s);
-  ['mass','servMass','bible','read','understand','readings','services','prayerType','prayerFreq','confFreq','retreats'].forEach(k=>{
+  ['mass','servMass','bible','read','understand','readings','readFreq','services','prayerType','prayerFreq','confFreq','retreats'].forEach(k=>{
     const el=$('ev-'+k);if(el)ev[k]=el.value;
   });
   ev.readingNow=($('ev-readingNow').value||'').trim();
@@ -1254,7 +1264,7 @@ function renderEval(){
     row('📖','درس الكتاب',EVAL_LBL('bible',ev.bible))+
     row('📕','القراءة الشخصية',EVAL_LBL('read',ev.read),
       'بيفهم اللي بيقراه: '+EVAL_LBL('understand',ev.understand)+(ev.readingNow?'<br>بيقرا دلوقتي: '+ev.readingNow:''))+
-    row('📚','القراءات اللي بيتبعها',EVAL_LBL('readings',ev.readings))+
+    row('📚','القراءات اللي بنبعتهاله',EVAL_LBL('readings',ev.readings),'بيقراها: '+EVAL_LBL('readFreq',ev.readFreq))+
     row('🤝','الخدمات',EVAL_LBL('services',ev.services))+
     row('🙏','الصلاة',EVAL_LBL('prayerFreq',ev.prayerFreq),'النوع: '+EVAL_LBL('prayerType',ev.prayerType))+
     row('🕊️','الاعتراف',EVAL_LBL('confFreq',ev.confFreq),ev.confLast?('آخر اعتراف: '+fmtDate(ev.confLast)):'آخر اعتراف: مش متسجل')+
@@ -1266,9 +1276,19 @@ function renderEval(){
       return '<b style="font-size:14px;display:block;margin:18px 0 8px">سجل المتابعة</b>'+
         hist.slice(0,8).map((h,i)=>{
           const tr=evTrend(hist.slice(i));
-          return '<div class="kv"><span class="k">'+fmtDate(h.at)+'</span>'+
-            '<span class="v" style="flex:1;text-align:left"><span class="pill" style="background:'+tr.bg+';color:'+tr.fg+';font-size:10.5px">'+tr.lbl+'</span>'+
-            '<div style="font-size:11px;color:var(--muted);font-weight:700;margin-top:3px;line-height:1.6">'+EVAL_LBL('mass',h.ev.mass)+' · '+EVAL_LBL('prayerFreq',h.ev.prayerFreq)+' · '+EVAL_LBL('read',h.ev.read)+(h.note?'<br>'+h.note:'')+'</div></span></div>';
+          const prev=hist[i+1];
+          const diffs=evDiff(h.ev,prev?prev.ev:null);
+          const body=!prev
+            ? '<div style="font-size:11.5px;color:var(--muted);font-weight:800;margin-top:5px">أول تقييم — مفيش مقارنة</div>'
+            : (diffs.length
+                ? diffs.map(d=>'<div class="chg"><b>'+d.l+'</b><span class="vals"><span class="o">'+d.o+'</span><span class="nw">'+d.n+'</span></span></div>').join('')
+                : '<div style="font-size:11.5px;color:var(--muted);font-weight:800;margin-top:5px">مفيش تغيير عن المرة اللي فاتت</div>');
+          return '<div style="border:1px solid var(--line);border-radius:14px;padding:11px;margin-bottom:9px;background:#fff">'+
+            '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:12.5px">'+fmtDate(h.at)+'</b>'+
+            '<span class="pill" style="background:'+tr.bg+';color:'+tr.fg+';font-size:10.5px">'+tr.lbl+'</span></div>'+
+            body+
+            (h.note?'<div style="font-size:11.5px;color:#6b5f57;font-weight:700;margin-top:6px">📝 '+h.note+'</div>':'')+
+            '</div>';
         }).join('');
     })()+
     '<button class="btn" style="width:100%;margin-top:16px" onclick="openEvalEdit()">✏️ تحديث التقييم</button>'+
@@ -1324,7 +1344,7 @@ function buildReportNode(s){
    line('درس الكتاب',EVAL_LBL('bible',ev.bible))+
    line('القراءة الشخصية',EVAL_LBL('read',ev.read)+(ev.readingNow?' — بيقرا دلوقتي: '+ev.readingNow:''))+
    line('فاهم اللي بيقراه؟',EVAL_LBL('understand',ev.understand))+
-   line('القراءات اللي بيتبعها',EVAL_LBL('readings',ev.readings))+
+   line('القراءات اللي بنبعتهاله',EVAL_LBL('readings',ev.readings)+' — بيقراها '+EVAL_LBL('readFreq',ev.readFreq))+
    line('الخدمات',EVAL_LBL('services',ev.services))+
    line('الصلاة',EVAL_LBL('prayerFreq',ev.prayerFreq)+' — '+EVAL_LBL('prayerType',ev.prayerType))+
    line('الاعتراف',EVAL_LBL('confFreq',ev.confFreq)+(ev.confLast?(' — آخر اعتراف '+fmtDate(ev.confLast)):''))+
