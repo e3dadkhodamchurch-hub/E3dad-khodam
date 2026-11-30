@@ -583,7 +583,7 @@ function openStuActs(sid){
       '<span style="font-size:11.5px;color:var(--muted);font-weight:800">'+(i.d||'—')+'</span>'+
       (i.att?' <span style="color:#1d7a3d;font-weight:900;font-size:11.5px">✓ حضر</span>':' <span style="color:#8a6d00;font-weight:800;font-size:11.5px">مسجل</span>')+
       '</span></div>').join('')):'';
-  $('info-content').innerHTML='<div class="mhead" style="padding:22px"><button class="mclose" onclick="closeInfo();openProfile(\''+sid+'\')">✕</button>'+
+  $('info-content').innerHTML='<div class="mhead" style="padding:22px"><button class="mclose" onclick="sheetClose(\''+sid+'\')">✕</button>'+
     '<h3 style="font-size:18px">الخدمات والخلوات</h3><div class="c">'+s.name+'</div></div>'+
     '<div class="mbody">'+sec('🤝 الخدمات',stuSvcList(sid))+sec('✈️ الخلوات والمؤتمرات',stuRetList(sid))+
     '<p style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:16px">بتتجاب من تسجيلات الأنشطة. «✓ حضر» معناها الخادم سجل حضوره بعد النشاط.</p></div>';
@@ -1306,6 +1306,7 @@ function saveEvalEdit(){
 }
 function attPct(s){const e=evalStats(s,12);return e.pct}
 let attPeriod=12,attRangeOpen=false,backToProfile=null,profId=null,infoBack=null;
+let sheetReturn=null,evalScrollTop=0,srvId=null;
 function periodChips(sel,fn,openFn){
   const isRange=(typeof sel!=='number');
   let h=PERIODS.map(p=>'<button class="'+(sel===p[0]?'on':'')+'" onclick="'+fn+'('+p[0]+')">'+p[1]+'</button>').join('');
@@ -1375,6 +1376,14 @@ function keepScroll(fn){
   const ch=sc.querySelector('.pchips');
   if(ch)ch.scrollIntoView({block:'nearest'});
 }
+function modalScrollEl(){return Array.from(document.querySelectorAll('.modal')).find(e=>e.scrollHeight>e.clientHeight+5)}
+function openFromEval(){
+  const sc=modalScrollEl();evalScrollTop=sc?sc.scrollTop:0;
+  const id=evalStu;
+  sheetReturn=function(){sheetReturn=null;infoBack=null;evalStu=id;backToProfile=id;renderEval();
+    const s2=modalScrollEl();if(s2)s2.scrollTop=evalScrollTop;};
+}
+function sheetClose(id){const fb=sheetReturn;sheetReturn=null;if(fb){fb();return}closeInfo();if(id)openProfile(id)}
 function setEvalPeriod(m){evalPeriod=m;evalRangeOpen=false;keepScroll(renderEval)}
 function toggleEvalRange(){evalRangeOpen=!evalRangeOpen;keepScroll(renderEval)}
 function applyEvalRange(){
@@ -1412,10 +1421,10 @@ function renderEval(){
     row('📕','القراءة الشخصية',EVAL_LBL('read',ev.read),
       'بيفهم اللي بيقراه: '+EVAL_LBL('understand',ev.understand)+(ev.readingNow?'<br>بيقرا دلوقتي: '+ev.readingNow:''))+
     row('📚','القراءات اللي بنبعتهاله',EVAL_LBL('readings',ev.readings),'بيقراها: '+EVAL_LBL('readFreq',ev.readFreq))+
-    row('🤝','الخدمات والخلوات',actSummary(s.id)+' <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>','',"openStuActs('"+s.id+"')")+
-    row('🙏','الصلاة',EVAL_LBL('prayerFreq',ev.prayerFreq)+' <span style="color:var(--maroon);font-size:11.5px">· سجّل ›</span>','النوع: '+EVAL_LBL('prayerType',ev.prayerType)+' — اضغط للتسجيل',"openSpiritFromEval('"+s.id+"','pray')")+
-    row('🕊️','الاعتراف',EVAL_LBL('confFreq',ev.confFreq)+' <span style="color:var(--maroon);font-size:11.5px">· سجّل ›</span>',(ev.confLast?('آخر اعتراف: '+fmtDate(ev.confLast)):'آخر اعتراف: مش متسجل')+' — اضغط للتسجيل',"openSpiritFromEval('"+s.id+"','conf')")+
-    row('🎓','امتحان الترم الأول',(s.g1!=null?'<span dir="ltr">'+examTotal(s,1)+' / 100</span>':'لم يُعقد بعد')+' <span style="color:var(--maroon);font-size:12px">· تفصيل المواد ›</span>','',"openExamSheet('"+s.id+"',1)")+
+    row('🤝','الخدمات والخلوات',actSummary(s.id)+' <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>','',"openFromEval();openStuActs('"+s.id+"')")+
+    row('🙏','الصلاة',EVAL_LBL('prayerFreq',ev.prayerFreq)+' <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>','النوع: '+EVAL_LBL('prayerType',ev.prayerType)+' — اضغط للتسجيل',"openSpiritFromEval('"+s.id+"','pray')")+
+    row('🕊️','الاعتراف',EVAL_LBL('confFreq',ev.confFreq)+' <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>',(ev.confLast?('آخر اعتراف: '+fmtDate(ev.confLast)):'آخر اعتراف: مش متسجل')+' — اضغط للتسجيل',"openSpiritFromEval('"+s.id+"','conf')")+
+    row('🎓','امتحان الترم الأول',(s.g1!=null?'<span dir="ltr">'+examTotal(s,1)+' / 100</span>':'لم يُعقد بعد')+' <span style="color:var(--maroon);font-size:12px">· تفصيل المواد ›</span>','',"openFromEval();openExamSheet('"+s.id+"',1)")+
     '<div class="pchips" style="margin:18px 0 6px">'+periodChips(evalPeriod,'setEvalPeriod','toggleEvalRange')+'</div>'+
     (evalRangeOpen?rangePanel(evalPeriod,'eval','applyEvalRange'):'')+
     '<p style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:6px">الفترة بتفلتر سجل المتابعة اللي تحت، ونفسها اللي بتحدد سجل الحضور في الـ PDF. آخر متابعة وملخص التقييم فوق بيوضحوا الحالة الحالية دايمًا.</p>'+
@@ -1626,7 +1635,7 @@ function openExamSheet(stuId,ti){
   const tot=rows.reduce((a,r)=>a+(r.score||0),0),max=rows.reduce((a,r)=>a+r.max,0);
   const title=s?s.name:(ti===1?'متوسط الدفعة — الترم الأول':'الترم التاني');
   $('exam-content').innerHTML=
-   '<div class="mhead" style="padding:20px"><button class="mclose" onclick="closeExam()">✕</button><h3 style="font-size:18px">تفصيل امتحان الترم</h3>'+
+   '<div class="mhead" style="padding:20px"><button class="mclose" onclick="sheetClose(EXAM_STU)">✕</button><h3 style="font-size:18px">تفصيل امتحان الترم</h3>'+
    '<div class="c">'+title+'</div></div>'+
    '<div class="mbody">'+
    (done?'<div class="card" style="padding:14px;margin-bottom:14px;display:flex;align-items:center;gap:12px">'+
@@ -1772,7 +1781,7 @@ function delSubject(i){
 }
 /* ---------- spiritual follow-up panels ---------- */
 function massNote(s){const c=massCount(s);return c>=7?'منتظم كل جمعة':c>=5?'مقبول — فيه جمع فاتته':c>=3?'محتاج متابعة':'غايب كتير'}
-function openSpiritFromEval(id,kind){const bk=backToProfile;openSpirit(id,kind);infoBack=function(){evalStu=id;backToProfile=bk;renderEval()}}
+function openSpiritFromEval(id,kind){openFromEval();openSpirit(id,kind)}
 function openSpirit(id,kind){
   backToProfile=keepBack();closeModal();closeAdd();
   const s=STUDENTS.find(x=>x.id===id);if(!s)return;
@@ -1791,15 +1800,22 @@ function openSpirit(id,kind){
       '<p style="font-size:13px;margin-top:12px">'+massCount(s)+' من ٨ — <b>'+massNote(s)+'</b> · التقييم <span class="grade '+gMass(s)[1]+'">'+gMass(s)[0]+'</span></p>';
   }else if(kind==='conf'){
     const cd=daysSince(s.lastConf);
-    h='<label>تاريخ آخر اعتراف</label><input type="date" id="sp-conf" value="'+(s.lastConf||'')+'" '+(ro?'disabled':'')+'>'+
-      (ro?'':'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+
+    h='<b style="display:block;font-size:14px;margin-bottom:8px">الحالة الحالية</b>'+
+      '<div class="kv"><span class="k">🕊️ آخر اعتراف</span><span class="v" style="flex:1;text-align:left">'+(s.lastConf?fmtDate(s.lastConf):'مش متسجل')+
+        '<div style="font-size:11px;color:var(--muted);font-weight:700;margin-top:2px">'+(cd===0?'النهاردة':'منذ '+cd+' يوم')+'</div></span></div>'+
+      '<div class="kv"><span class="k">📊 التقييم</span><span class="v" style="flex:1;text-align:left"><span class="grade '+gConf(s)[1]+'">'+gConf(s)[0]+'</span></span></div>'+
+      (ro?'':'<b style="display:block;font-size:14px;margin:16px 0 8px">تسجيل اعتراف</b>'+
+        '<label>تاريخ الاعتراف</label><input type="date" id="sp-conf" value="'+(s.lastConf||'')+'">'+
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+
         [['منذ يومين',2],['منذ أسبوع',7],['منذ أسبوعين',14],['منذ شهر',30],['منذ شهرين',60]].map(x=>'<button class="segbtn" onclick="setConfQuick(\''+id+'\','+x[1]+')">'+x[0]+'</button>').join('')+
-        '</div><button class="btn gold big" style="margin-top:14px" onclick="setConf(\''+id+'\')">حفظ التاريخ</button>')+
-      '<p style="font-size:13px;margin-top:12px">آخر اعتراف: <b>'+(cd===0?'النهاردة':'منذ '+cd+' يوم')+'</b> · التقييم <span class="grade '+gConf(s)[1]+'">'+gConf(s)[0]+'</span></p>';
+        '</div><button class="btn gold big" style="margin-top:14px" onclick="setConf(\''+id+'\')">حفظ التاريخ</button>');
   }else{
     const opts=[['daily','يصلي كل يوم'],['agpeya','بالأجبية'],['free','صلاة حرة'],['regular','غير منتظم'],['none','لا يصلي']];
-    h='<div style="display:flex;gap:8px;flex-wrap:wrap">'+opts.map(o=>'<button class="segbtn'+(s.prayerMode===o[0]?' on':'')+'" '+(ro?'disabled':'')+' onclick="setPray(\''+id+'\',\''+o[0]+'\')">'+o[1]+'</button>').join('')+'</div>'+
-      '<p style="font-size:13px;margin-top:12px">المسجّل: <b>'+(PRAYER[s.prayerMode]||PRAYER.none)+'</b> · التقييم <span class="grade '+gPrayer(s)[1]+'">'+gPrayer(s)[0]+'</span></p>';
+    h='<b style="display:block;font-size:14px;margin-bottom:8px">الحالة الحالية</b>'+
+      '<div class="kv"><span class="k">🙏 الصلاة</span><span class="v" style="flex:1;text-align:left">'+(PRAYER[s.prayerMode]||PRAYER.none)+'</span></div>'+
+      '<div class="kv"><span class="k">📊 التقييم</span><span class="v" style="flex:1;text-align:left"><span class="grade '+gPrayer(s)[1]+'">'+gPrayer(s)[0]+'</span></span></div>'+
+      (ro?'':'<b style="display:block;font-size:14px;margin:16px 0 8px">تحديث الصلاة</b>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">'+opts.map(o=>'<button class="segbtn'+(s.prayerMode===o[0]?' on':'')+'" onclick="setPray(\''+id+'\',\''+o[0]+'\')">'+o[1]+'</button>').join('')+'</div>');
   }
   const titles={mass:'القداس — تسجيل الحضور',conf:'الاعتراف',pray:'الصلاة اليومية'};
   $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button><h3>'+s.name+'</h3><div class="c">'+titles[kind]+'</div></div>'+
@@ -2219,10 +2235,10 @@ function saveNewAct(cat){
 }
 function closeInfo(){
   $('info-modal').classList.add('hidden');
+  const fb=sheetReturn||infoBack;sheetReturn=null;infoBack=null;
+  if(fb){fb();return}
   const bk=backToProfile;backToProfile=null;
   if(bk&&$('profile-modal').classList.contains('hidden')){openProfile(bk);return}
-  const fb=infoBack;infoBack=null;
-  if(fb){fb();return}
 }
 /* ---------- servants ---------- */
 function studentCommit(s){return Math.round((GSCORE[gMass(s)[0]]+GSCORE[gConf(s)[0]]+GSCORE[gPrayer(s)[0]])/3)}
@@ -2262,6 +2278,35 @@ function saveServant(){
   SERVANTS.push({id:id,name:name,role:role,sex:sex,phone:phone,photo:null,since:'خادم جديد'});
   renderServants();fillServFilter();renderStudents();renderHome();toast('اتضاف '+name+' ✅');
 }
+function openAssign(sid){
+  if(!isAmeen()){toast('توزيع المخدومين لأمين الخدمة بس');return}
+  const free=STUDENTS.filter(s=>s.serv!==sid);
+  const row=x=>'<div class="stu-row">'+avatarHTML(x)+'<div><div class="nm">'+x.name+'</div><div class="mt">'+(x.serv?('مسؤول حاليًا: '+servName(x.serv)):'بدون خادم')+'</div></div>'+
+    '<button class="btn ghost" style="margin-inline-start:auto;padding:7px 12px;font-size:12px" onclick="assignStu(\''+x.id+'\',\''+sid+'\')">ضيفه</button></div>';
+  $('info-content').innerHTML='<div class="mhead" style="padding:22px"><button class="mclose" onclick="openServant(\''+sid+'\')">✕</button>'+
+    '<h3 style="font-size:18px">ضيف مخدومين</h3><div class="c">للخادم: '+servName(sid)+'</div></div>'+
+    '<div class="mbody">'+(free.length?free.map(row).join(''):'<p class="empty">كل المخدومين مسجلين عند الخادم ده</p>')+'</div>';
+  $('info-modal').classList.remove('hidden');emoji();
+}
+function assignStu(stuId,sid){
+  if(!isAmeen()){toast('مش مسموح');return}
+  const s=STUDENTS.find(x=>x.id===stuId);if(!s)return;
+  s.serv=sid;openAssign(sid);renderStudents();renderServants();renderHome();toast('اتضاف لـ '+servName(sid)+' ✅');
+}
+function unassignStu(stuId){
+  if(!isAmeen()){toast('مش مسموح');return}
+  const s=STUDENTS.find(x=>x.id===stuId);if(!s)return;
+  const old=s.serv;s.serv=null;
+  openServant(srvId||profId);renderStudents();renderServants();renderHome();
+  toast('اتشال من '+servName(old)+' — بقى بدون خادم');
+}
+function moveStu(stuId,newSid){
+  if(!isAmeen()){toast('مش مسموح');return}
+  const s=STUDENTS.find(x=>x.id===stuId);if(!s)return;
+  const old=s.serv;s.serv=newSid||null;
+  openServant(srvId||profId);renderStudents();renderServants();renderHome();
+  toast(newSid?('اتنقل لـ '+servName(newSid)+' ✅'):'بقى بدون خادم');
+}
 function renderServants(){
   const q=(($('srv-search')||{}).value||'').trim();
   const list=SERVANTS.filter(s=>!q||s.name.includes(q));
@@ -2273,13 +2318,17 @@ function renderServants(){
   }).join('')||'<p class="empty">مفيش خادم بالاسم ده</p>';
 }
 function openServant(id){
-  backToProfile=keepBack();closeModal();closeAdd();
+  srvId=id;backToProfile=keepBack();closeModal();closeAdd();
   const s=SERVANTS.find(x=>x.id===id),st=servantStats(id);
   const rows=st.list.map(x=>{
     const c=studentCommit(x);
     const g=c>=85?['ممتاز','g-a']:c>=70?['ملتزم','g-b']:c>=50?['متوسط','g-c']:['محتاج متابعة','g-d'];
+    const mgr=isAmeen()?('<div style="display:flex;align-items:center;gap:6px;margin-inline-start:auto">'+
+      '<select onchange="moveStu(\''+x.id+'\',this.value)" style="font-size:11px;padding:6px;max-width:104px;border-radius:10px;border:1px solid var(--line);font-family:inherit">'+
+      '<option value="">بدون خادم</option>'+SERVANTS.map(sv=>'<option value="'+sv.id+'"'+(sv.id===id?' selected':'')+'>'+sv.name+'</option>').join('')+'</select>'+
+      '<button class="chk" title="شيله من الخادم" onclick="unassignStu(\''+x.id+'\')" style="font-size:13px">✕</button></div>'):'';
     return '<div class="stu-row">'+avatarHTML(x)+'<div><div class="nm">'+x.name+'</div><div class="mt">حضور '+x.att+'٪ — قداس '+gMass(x)[0]+' · اعتراف '+gConf(x)[0]+' · صلاة '+gPrayer(x)[0]+'</div></div>'+
-      '<span class="grade '+g[1]+'" style="margin-inline-start:auto">'+g[0]+'</span></div>';
+      (mgr||'<span class="grade '+g[1]+'" style="margin-inline-start:auto">'+g[0]+'</span>')+'</div>';
   }).join('')||'<p class="empty">مفيش مخدومين مسؤول عنهم</p>';
   $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button>'+
     avatarHTML(s,'background:'+avColor(s)+';border:3px solid var(--gold);width:84px;height:84px;font-size:30px;margin:0 auto 10px')+
@@ -2289,7 +2338,9 @@ function openServant(id){
     '<div class="stat" style="padding:12px 6px"><div class="n" style="font-size:20px">'+st.att+'٪</div><div class="l">متوسط الحضور</div></div>'+
     '<div class="stat" style="padding:12px 6px"><div class="n" style="font-size:20px">'+st.commit+'٪</div><div class="l">نسبة الالتزام</div></div></div>'+
     '<div class="kv"><span class="k">📞 التليفون</span><a class="v" href="tel:'+s.phone+'" style="direction:ltr">'+s.phone+'</a></div>'+
-    '<b style="font-size:14px;display:block;margin:16px 0 8px">مخدومينه — '+st.n+'، منهم '+st.strong+' ملتزم</b>'+rows+'</div>';
+    '<b style="font-size:14px;display:block;margin:16px 0 8px">مخدومينه — '+st.n+'، منهم '+st.strong+' ملتزم</b>'+rows+
+    (isAmeen()?'<button class="btn gold" style="width:100%;margin-top:6px" onclick="openAssign(\''+id+'\')">＋ ضيف مخدومين للخادم ده</button>':
+      '<p style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.7">توزيع المخدومين على الخدام بيعمله أمين الخدمة.</p>')+'</div>';
   $('info-modal').classList.remove('hidden');emoji();
 }
 function emoji(){if(window.twemoji)twemoji.parse(document.body,{base:'https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/',folder:'svg',ext:'.svg'})}
