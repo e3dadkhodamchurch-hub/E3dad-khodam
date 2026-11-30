@@ -510,10 +510,10 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
 <script src="jspdf.umd.min.js"></script>
 <script>
 const SERVANTS=[
- {id:'s1',name:'ماركو عادل',role:'ameen',sex:'m',phone:'01223450001',photo:null,since:'خادم من ٢٠١٦'},
- {id:'s2',name:'بيشوي رامي',role:'servant',sex:'m',phone:'01110980002',photo:null,since:'خادم من ٢٠١٩'},
- {id:'s3',name:'مريم كيرلس',role:'servant',sex:'f',phone:'01005540003',photo:null,since:'خادمة من ٢٠١٨'},
- {id:'s4',name:'أبانوب صليب',role:'servant',sex:'m',phone:'01155660004',photo:null,since:'خادم من ٢٠٢١'}];
+ {id:'s1',name:'ماركو عادل',role:'ameen',sex:'m',phone:'01223450001',photo:null,since:'خادم من ٢٠١٦',group:1},
+ {id:'s2',name:'بيشوي رامي',role:'servant',sex:'m',phone:'01110980002',photo:null,since:'خادم من ٢٠١٩',group:1},
+ {id:'s3',name:'مريم كيرلس',role:'servant',sex:'f',phone:'01005540003',photo:null,since:'خادمة من ٢٠١٨',group:2},
+ {id:'s4',name:'أبانوب صليب',role:'servant',sex:'m',phone:'01155660004',photo:null,since:'خادم من ٢٠٢١',group:2}];
 function mySex(){const s=SERVANTS.find(x=>x.id===me);return (s&&s.sex)||'m'}
 function mineLabel(){return mySex()==='f'?'بناتي في الخدمة':'ولادي في الخدمة'}
 const PRIESTS=['أبونا موسى هارون','أبونا روفائيل','أبونا مكسيموس عادل','أبونا دوماديوس','أبونا أنجيلوس','أبونا يسطس','أبونا دانيال','أبونا كيرلس','أبونا فيلوبتير','أبونا بشوي'];
@@ -567,8 +567,10 @@ const PRAYER={daily:'كل يوم',agpeya:'بالأجبية',free:'صلاة حر�
  STUDENTS.forEach(s=>{if(!s.stage)s.stage=(s.cls>=6?'uni':'school')});
  STUDENTS.forEach(s=>{if(!s.advYear)s.advYear=String(acadYear())});
  {const y=STUDENTS.find(x=>x.id==='m05');if(y&&y.stage==='school')y.cls=5;}
- const y1=['m03','m07','m09','m10'];
+ const y1=['m01','m02','m07','m09','m10'];
  STUDENTS.forEach(s=>{s.progYear=y1.indexOf(s.id)>=0?1:2;s.pstatus=s.pstatus||'active';s.gradService=s.gradService||'';});
+ {const gs={'m01':'s2','m02':'s2','m07':'s2','m09':'s2','m10':'s2','m03':'s3','m04':'s3','m08':'s3','m05':'s4','m06':'s4'};
+  Object.keys(gs).forEach(id=>{const s=STUDENTS.find(x=>x.id===id);if(s)s.serv=gs[id];});}
  {const g=STUDENTS.find(x=>x.id==='m06');if(g){g.pstatus='graduated';g.gradService='خدمة الشباب — كنيسة مارمينا';}}}
 STUDENTS.forEach(s=>{if(!s.sex)s.sex='m'});
 const TERMS={
@@ -811,7 +813,10 @@ const servName=id=>(SERVANTS.find(s=>s.id===id)||{}).name||'—';
 const avColor=s=>AV_C[(s.name.charCodeAt(0)+s.name.length)%AV_C.length];
 const initials=s=>s.name.trim().charAt(0);
 const isAmeen=()=>role==='ameen';
-const myStudents=()=>isAmeen()?STUDENTS:STUDENTS.filter(s=>s.serv===me);
+function myGroup(){const s=SERVANTS.find(x=>x.id===me);return (s&&s.group)||1}
+function groupLabel(g){return g===1?'سنة أولى':'سنة تانية'}
+function groupStudents(g){return STUDENTS.filter(s=>!isGrad(s)&&progYearOf(s)===g)}
+const myStudents=()=>isAmeen()?STUDENTS:groupStudents(myGroup());
 const canEdit=s=>isAmeen()||s.serv===me;
 const MIN_DAYS={weekly:7,biweekly:14,monthly:30};
 const MIN_LBL={weekly:'أسبوعيًا',biweekly:'كل أسبوعين',monthly:'شهريًا'};
@@ -1095,8 +1100,9 @@ function applyResults(){
       else{s.pstatus='graduated';s.gradService=r.svc||s.gradService||'';grad++}
     }
   });
-  closeResults();renderHome();renderStudents();renderAtt();
-  toast('اتعتمدت النتائج — '+up+' لسنة تانية · '+grad+' اتخرجوا');
+  const moves=syncServantGroups();
+  closeResults();renderHome();renderStudents();renderAtt();renderServants();
+  toast('اتعتمدت النتائج — '+up+' لسنة تانية · '+grad+' اتخرجوا'+(moves.length?' · اتحرّك '+moves.length+' خادم':''));
 }
 /* ---------- ترقية السنة الدراسية ---------- */
 function acadYear(d){
@@ -1183,8 +1189,9 @@ function applyAdvance(){
     }
     s.advYear=y;
   });
-  closeAdvance();renderHome();renderStudents();renderAtt();
-  toast('اتعملت ترقية السنة ✅');
+  const mv=syncServantGroups();
+  closeAdvance();renderHome();renderStudents();renderAtt();renderServants();
+  toast('اتعملت ترقية السنة ✅'+(mv.length?' — واتحرّك '+mv.length+' خادم مع مجموعته':''));
 }
 function advBannerHTML(){
   const n=advDueList().length;
@@ -1201,7 +1208,8 @@ function renderHome(){
   const subjN=TERMS[1].subjects.length+TERMS[2].subjects.length;
   $('home-stats').innerHTML=
    '<div class="stat tap" onclick="goStudents()"><span class="go">اعرض ›</span><div class="n">'+list.length+'</div><div class="l">'+(isAmeen()?'كل المخدومين':'مخدوم')+'</div></div>'+
-   (isAmeen()?'<div class="stat"><div class="n">'+SERVANTS.filter(s=>s.role==='servant').length+' + '+SERVANTS.filter(s=>s.role==='ameen').length+'</div><div class="l">خدام + أمناء خدمة</div></div>':'')+
+   (isAmeen()?'<div class="stat"><div class="n">'+SERVANTS.filter(s=>s.role==='servant').length+' + '+SERVANTS.filter(s=>s.role==='ameen').length+'</div><div class="l">خدام + أمناء خدمة</div></div>'
+     :'<div class="stat"><div class="n" style="font-size:19px">'+groupLabel(myGroup())+'</div><div class="l">مجموعتي</div></div>')+
    '<div class="stat"><div class="n">'+avg+'٪</div><div class="l">'+(isAmeen()?'متوسط الحضور العام':('متوسط حضور '+mineLabel()))+'</div></div>';
   const hd=$('home-evaldue');if(hd)hd.innerHTML=advBannerHTML()+dueCardHTML();
   if(isAmeen()){
@@ -1251,7 +1259,7 @@ function renderAtt(){
     (SETTINGS.demoOpen?'<br><span style="color:#8a6d00">وضع تجربة: التسجيل شغال برّه الميعاد.</span>':'')+
     (isAmeen()?'<br><button class="btn ghost" style="padding:6px 12px;font-size:12px;margin-top:9px" onclick="openSettings()">تعديل مواعيد المحاضرة</button>':'');
   const sf=$('att-serv').value||'',q=(($('att-search')||{}).value||'').trim();
-  let list=STUDENTS.filter(s=>!sf||s.serv===sf);
+  let list=(isAmeen()?STUDENTS:groupStudents(myGroup())).filter(s=>!sf||s.serv===sf);
   if(q)list=list.filter(s=>s.name.includes(q));
   if(onlyMine)list=list.filter(s=>s.serv===me);
   list=sortedStudents(list);
@@ -1328,10 +1336,11 @@ function setStuYear(y){stuYear=y;renderStudents()}
 function renderStudents(){
   const q=($('stu-search').value||'').trim(),sf=(($('stu-serv')||{}).value||'');
   const tabs=$('stu-tabs');
-  if(tabs)tabs.innerHTML=[[1,'سنة أولى'],[2,'سنة تانية'],['grad','متخرجين']].map(t=>
-    '<button class="'+(stuYear===t[0]?'on':'')+'" onclick="setStuYear('+(typeof t[0]==='string'?'\''+t[0]+'\'':t[0])+')">'+t[1]+'</button>').join('');
+  if(!isAmeen())stuYear=myGroup();
+  if(tabs)tabs.innerHTML=(isAmeen()?[[1,'سنة أولى'],[2,'سنة تانية'],['grad','متخرجين']]:[[myGroup(),'مجموعتي — '+groupLabel(myGroup())]]).map(t=>
+    '<button class="'+(stuYear===t[0]?'on':'')+'" '+(isAmeen()?'onclick="setStuYear('+(typeof t[0]==='string'?'\''+t[0]+'\'':t[0])+')"':'style="cursor:default"')+'>'+t[1]+'</button>').join('');
   const inYear=s=>stuYear==='grad'?isGrad(s):(!isGrad(s)&&progYearOf(s)===stuYear);
-  const all=STUDENTS.filter(s=>(isAmeen()||s.serv===me)&&(!sf||s.serv===sf)&&inYear(s));
+  const all=(isAmeen()?STUDENTS:groupStudents(myGroup())).filter(s=>(!sf||s.serv===sf)&&inYear(s));
   const list=sortedStudents(all.filter(s=>!q||s.name.includes(q)));
   $('stu-count').textContent=(isAmeen()?'مخدومين — ':'مخدوم — ')+all.length;
   const aa=$('stu-admin-actions');
@@ -1743,7 +1752,7 @@ function saveEvalEdit(){
 }
 function attPct(s){const e=evalStats(s,12);return e.pct}
 let attPeriod=12,attRangeOpen=false,backToProfile=null,profId=null,infoBack=null;
-let sheetReturn=null,evalScrollTop=0,srvId=null,srvNewSex='m',srvNewRole='servant';
+let sheetReturn=null,evalScrollTop=0,srvId=null,srvNewSex='m',srvNewRole='servant',srvNewGroup=1;
 function periodChips(sel,fn,openFn){
   const isRange=(typeof sel!=='number');
   let h=PERIODS.map(p=>'<button class="'+(sel===p[0]?'on':'')+'" onclick="'+fn+'('+p[0]+')">'+p[1]+'</button>').join('');
@@ -2141,7 +2150,7 @@ function openPdfOpts(){
    '<label class="opt-row"><input type="checkbox" id="po-total" '+(PDF_OPTS.examTotal?'checked':'')+' style="width:20px;height:20px;accent-color:#7b1e2b"><span>امتحان الترم — المجموع الكلي</span></label>'+
    '<label class="opt-row"><input type="checkbox" id="po-parts" '+(PDF_OPTS.examParts?'checked':'')+' style="width:20px;height:20px;accent-color:#7b1e2b"><span>امتحان الترم — درجة كل مادة</span></label>'+
    '<label class="opt-row" style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px"><input type="checkbox" id="po-follow" '+(PDF_OPTS.follow?'checked':'')+' onchange="toggleFollowOpt(this.checked)" style="width:20px;height:20px;accent-color:#7b1e2b"><span>المتابعة الروحية بس — من غير حضور ولا درجات</span></label>'+
-   '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin:6px 0 14px">سجل الحضور وملخص التقييم بيتحطوا دايمًا. الاختيارين الأولانيين للامتحان بس. لو علّمت "المتابعة بس" الـ PDF يطلع ملخص التقييم وسجل المتابعة لوحدهم، من غير حضور ولا درجات.</p>'+
+   '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin:6px 0 14px">الاختيارين الأولانيين بيضيفوا درجات الامتحان للتقرير العادي. لو علّمت "المتابعة بس" يطلع تقرير متابعة لوحده للفترة اللي مختارها — من غير درجات امتحان.</p>'+
    '<button class="btn gold big" style="width:100%" onclick="downloadFromOpts()">⬇️ حمّل الـ PDF</button>'+
    '</div>';
   $('pdf-modal').classList.remove('hidden');emoji();
@@ -3026,15 +3035,16 @@ function closeInfo(){
 function studentCommit(s){return Math.round((massScore(s)+gScore('conf',s)+gScore('pray',s))/15*100)}
 function servantStats(id){
   const list=STUDENTS.filter(s=>s.serv===id);
-  if(!list.length)return {n:0,att:0,commit:0,strong:0,list:list};
-  return {n:list.length,list:list,
-    att:Math.round(list.reduce((a,s)=>a+s.att,0)/list.length),
-    commit:Math.round(list.reduce((a,s)=>a+studentCommit(s),0)/list.length),
-    strong:list.filter(s=>studentCommit(s)>=75).length};
+  const act=list.filter(s=>!isGrad(s));
+  if(!act.length)return {n:0,att:0,commit:0,strong:0,list:list};
+  return {n:act.length,list:list,
+    att:Math.round(act.reduce((a,s)=>a+s.att,0)/act.length),
+    commit:Math.round(act.reduce((a,s)=>a+studentCommit(s),0)/act.length),
+    strong:act.filter(s=>studentCommit(s)>=75).length};
 }
 function openAddServant(){
   if(!isAmeen()){toast('إضافة الخدام لأمين الخدمة بس');return}
-  srvNewSex='m';srvNewRole='servant';
+  srvNewSex='m';srvNewRole='servant';srvNewGroup=1;
   $('srv-list').insertAdjacentHTML('afterbegin',
     '<div class="card add-form" id="srv-add" style="margin-bottom:10px">'+
     '<label>اسم الخادم (ثلاثي بالعربي)</label>'+
@@ -3046,9 +3056,13 @@ function openAddServant(){
       '<button type="button" class="segbtn on" id="svx-m" onclick="svPick(\'sex\',\'m\')">خادم (ولد)</button>'+
       '<button type="button" class="segbtn" id="svx-f" onclick="svPick(\'sex\',\'f\')">خادمة (بنت)</button></div>'+
     '<label>الدور</label>'+
-    '<div class="seg2" style="margin-bottom:12px">'+
+    '<div class="seg2">'+
       '<button type="button" class="segbtn on" id="svr-servant" onclick="svPick(\'role\',\'servant\')">خادم</button>'+
       '<button type="button" class="segbtn" id="svr-ameen" onclick="svPick(\'role\',\'ameen\')">أمين خدمة</button></div>'+
+    '<label>المجموعة</label>'+
+    '<div class="seg2" style="margin-bottom:12px">'+
+      '<button type="button" class="segbtn on" id="svg-1" onclick="svPick(\'group\',\'1\')">سنة أولى</button>'+
+      '<button type="button" class="segbtn" id="svg-2" onclick="svPick(\'group\',\'2\')">سنة تانية</button></div>'+
     '<div style="display:flex;gap:8px"><button class="btn gold" style="flex:1" onclick="saveServant()">حفظ الخادم</button>'+
     '<button class="btn ghost" onclick="renderServants()">إلغاء</button></div></div>');
   emoji();
@@ -3056,6 +3070,7 @@ function openAddServant(){
 }
 function svPick(k,v){
   if(k==='sex'){srvNewSex=v;const a=$('svx-m'),b=$('svx-f');if(a)a.classList.toggle('on',v==='m');if(b)b.classList.toggle('on',v==='f');}
+  else if(k==='group'){srvNewGroup=Number(v)===2?2:1;const a=$('svg-1'),b=$('svg-2');if(a)a.classList.toggle('on',srvNewGroup===1);if(b)b.classList.toggle('on',srvNewGroup===2);}
   else{srvNewRole=v;const a=$('svr-servant'),b=$('svr-ameen');if(a)a.classList.toggle('on',v==='servant');if(b)b.classList.toggle('on',v==='ameen');}
 }
 function saveServant(){
@@ -3068,17 +3083,47 @@ function saveServant(){
   if(!arNameOk(name)){toast('الاسم بالحروف العربية بس، وثلاثي');return}
   if(!phOk(raw)){toast('رقم الموبايل لازم 10 أرقام بعد 0 — مثال 1012345678');return}
   const id='s'+(SERVANTS.reduce((m,x)=>Math.max(m,parseInt(String(x.id).replace(/\D/g,''))||0),0)+1);
-  SERVANTS.push({id:id,name:name,role:role,sex:sex,phone:phone,photo:null,since:'خادم جديد'});
+  SERVANTS.push({id:id,name:name,role:role,sex:sex,phone:phone,photo:null,since:'خادم جديد',group:srvNewGroup});
   renderServants();fillServFilter();renderStudents();renderHome();toast('اتضاف '+name+' ✅');
+}
+function setServGroup(id,g){
+  if(!isAmeen()){toast('تغيير المجموعة لأمين الخدمة');return}
+  const sv=SERVANTS.find(x=>x.id===id);if(!sv)return;
+  sv.group=Number(g)===2?2:1;sv.groupConfirm=false;
+  openServant(id);renderServants();renderStudents();renderAtt();renderHome();
+  toast('المجموعة بقت '+groupLabel(sv.group));
+}
+function confirmServGroup(id){
+  const sv=SERVANTS.find(x=>x.id===id);if(!sv)return;
+  sv.groupConfirm=false;openServant(id);renderServants();
+  toast('اتأكدت المجموعة ✅');
+}
+function syncServantGroups(){
+  const moves=[];
+  SERVANTS.forEach(sv=>{
+    if(sv.role!=='servant')return;
+    const kids=STUDENTS.filter(s=>s.serv===sv.id);
+    if(!kids.length)return;
+    const active=kids.filter(s=>!isGrad(s));
+    if(!active.length){
+      if(Number(sv.group)!==1){sv.group=1;sv.groupConfirm=true;moves.push({name:sv.name,to:1,restart:true})}
+      return;
+    }
+    const g=progYearOf(active[0]);
+    if(Number(sv.group)!==g){sv.group=g;sv.groupConfirm=false;moves.push({name:sv.name,to:g,restart:false})}
+  });
+  return moves;
 }
 function openAssign(sid){
   if(!isAmeen()){toast('توزيع المخدومين لأمين الخدمة بس');return}
-  const free=STUDENTS.filter(s=>s.serv!==sid);
+  const sv=SERVANTS.find(x=>x.id===sid);
+  const g=sv?Number(sv.group||1):1;
+  const free=STUDENTS.filter(s=>s.serv!==sid&&!isGrad(s)&&progYearOf(s)===g);
   const row=x=>'<div class="stu-row">'+avatarHTML(x)+'<div><div class="nm">'+x.name+'</div><div class="mt">'+(x.serv?('مسؤول حاليًا: '+servName(x.serv)):'بدون خادم')+'</div></div>'+
     '<button class="btn ghost" style="margin-inline-start:auto;padding:7px 12px;font-size:12px" onclick="assignStu(\''+x.id+'\',\''+sid+'\')">ضيفه</button></div>';
   $('info-content').innerHTML='<div class="mhead" style="padding:22px"><button class="mclose" onclick="openServant(\''+sid+'\')">✕</button>'+
-    '<h3 style="font-size:18px">ضيف مخدومين</h3><div class="c">للخادم: '+servName(sid)+'</div></div>'+
-    '<div class="mbody">'+(free.length?free.map(row).join(''):'<p class="empty">كل المخدومين مسجلين عند الخادم ده</p>')+'</div>';
+    '<h3 style="font-size:18px">ضيف مخدومين</h3><div class="c">للخادم: '+servName(sid)+' — '+groupLabel(g)+'</div></div>'+
+    '<div class="mbody">'+(free.length?free.map(row).join(''):'<p class="empty">مفيش مخدومين متاحين في مجموعة '+groupLabel(g)+'</p>')+'</div>';
   $('info-modal').classList.remove('hidden');emoji();
 }
 function assignStu(stuId,sid){
@@ -3107,7 +3152,8 @@ function renderServants(){
     const st=servantStats(s.id);
     return '<button class="stu-card" onclick="openServant(\''+s.id+'\')">'+avatarHTML(s)+
       '<div style="text-align:right"><div class="nm">'+s.name+(s.role==='ameen'?' <span class="pill ok" style="font-size:10px">أمين خدمة</span>':'')+'</div>'+
-      '<div class="mt">'+st.n+' مخدوم — التزام '+st.commit+'٪</div></div><span class="arr">‹</span></button>';
+      '<div class="mt">'+st.n+' مخدوم — التزام '+st.commit+'٪'+(s.role==='servant'?' · '+groupLabel(s.group||1):'')+'</div>'+
+      (s.groupConfirm?'<span class="pill warn" style="margin-top:5px;font-size:10px">محتاج تأكيد المجموعة</span>':'')+'</div><span class="arr">‹</span></button>';
   }).join('')||'<p class="empty">مفيش خادم بالاسم ده</p>';
 }
 function openServant(id){
@@ -3120,6 +3166,8 @@ function openServant(id){
       '<select onchange="moveStu(\''+x.id+'\',this.value)" style="font-size:11px;padding:6px;max-width:104px;border-radius:10px;border:1px solid var(--line);font-family:inherit">'+
       '<option value="">بدون خادم</option>'+SERVANTS.map(sv=>'<option value="'+sv.id+'"'+(sv.id===id?' selected':'')+'>'+sv.name+'</option>').join('')+'</select>'+
       '<button class="chk" title="شيله من الخادم" onclick="unassignStu(\''+x.id+'\')" style="font-size:13px">✕</button></div>'):'';
+    if(isGrad(x))return '<div class="stu-row">'+avatarHTML(x)+'<div><div class="nm">'+x.name+'</div><div class="mt">'+(x.gradService?'الخدمة: '+x.gradService:'اتخرج')+'</div></div>'+
+      '<span class="pill" style="margin-inline-start:auto;background:#eee7d8;color:#6b5f57">متخرج</span></div>';
     return '<div class="stu-row">'+avatarHTML(x)+'<div><div class="nm">'+x.name+'</div><div class="mt">حضور '+x.att+'٪ — قداس '+gScore('mass',x)+' · اعتراف '+gScore('conf',x)+' · صلاة '+gScore('pray',x)+'</div></div>'+
       (mgr||'<span class="grade '+g[1]+'" style="margin-inline-start:auto">'+g[0]+'</span>')+'</div>';
   }).join('')||'<p class="empty">مفيش مخدومين مسؤول عنهم</p>';
@@ -3131,7 +3179,15 @@ function openServant(id){
     '<div class="stat" style="padding:12px 6px"><div class="n" style="font-size:20px">'+st.att+'٪</div><div class="l">متوسط الحضور</div></div>'+
     '<div class="stat" style="padding:12px 6px"><div class="n" style="font-size:20px">'+st.commit+'٪</div><div class="l">نسبة الالتزام</div></div></div>'+
     '<div class="kv"><span class="k">📞 التليفون</span><a class="v" href="tel:'+s.phone+'" style="direction:ltr">'+s.phone+'</a></div>'+
-    '<b style="font-size:14px;display:block;margin:16px 0 8px">مخدومينه — '+st.n+'، منهم '+st.strong+' ملتزم</b>'+rows+
+    (s.role==='servant'?('<div class="kv"><span class="k">👥 المجموعة</span>'+
+      (isAmeen()?'<select onchange="setServGroup(\''+s.id+'\',this.value)" style="flex:1;font-size:12px;padding:7px;border-radius:10px;border:1px solid var(--line);font-family:inherit;text-align:right">'+
+        '<option value="1"'+(Number(s.group||1)===1?' selected':'')+'>سنة أولى</option>'+
+        '<option value="2"'+(Number(s.group||1)===2?' selected':'')+'>سنة تانية</option></select>'
+        :'<span class="v">'+groupLabel(s.group||1)+'</span>')+'</div>'+
+      (s.groupConfirm?'<div class="card" style="border-color:#e4d3a8;background:#fffdf5;padding:11px;margin:10px 0"><b style="font-size:12.5px">🔄 المجموعة خلصت واتخرجت</b>'+
+        '<p style="font-size:11.5px;color:var(--muted);line-height:1.7;margin:5px 0 8px">الخادم ده رجع لمجموعة سنة أولى جديدة. أكّد التعيين.</p>'+
+        (isAmeen()?'<button class="btn gold" style="width:100%;padding:9px;font-size:12.5px" onclick="confirmServGroup(\''+s.id+'\')">تمام — سنة أولى</button>':'')+'</div>':'')):'')+
+    '<b style="font-size:14px;display:block;margin:16px 0 8px">مخدومينه — '+st.list.filter(x=>!isGrad(x)).length+'، منهم '+st.strong+' ملتزم</b>'+rows+
     (isAmeen()?'<button class="btn gold" style="width:100%;margin-top:6px" onclick="openAssign(\''+id+'\')">＋ ضيف مخدومين للخادم ده</button>':
       '<p style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.7">توزيع المخدومين على الخدام بيعمله أمين الخدمة.</p>')+'</div>';
   $('info-modal').classList.remove('hidden');emoji();
