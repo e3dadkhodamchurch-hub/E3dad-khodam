@@ -326,6 +326,7 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
         <span class="att-date" id="stu-count"></span>
         <button class="btn gold" id="btn-add-stu" onclick="openAdd()" style="padding:9px 15px;font-size:13px">＋ إضافة مخدوم</button>
       </div>
+      <button class="btn gold" id="zip-btn" style="width:100%;margin:0 0 10px" onclick="downloadAllQR()">⬇️ تحميل أكواد المخدومين (ZIP)</button>
       <input class="search" id="stu-search" placeholder="🔍 دوّر باسم المخدوم…" oninput="renderStudents()">
       <div class="filters">
         <select id="stu-serv" onchange="renderStudents()"></select>
@@ -354,7 +355,7 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
 
     <section id="tab-srv" class="hidden">
       <h2 class="sec">الخدام</h2>
-      <button class="btn gold" id="zip-btn" style="width:100%;margin:0 0 10px" onclick="downloadAllQR()">⬇️ تحميل كل أكواد المخدومين (ZIP)</button>
+      <button class="btn gold" id="btn-add-srv" style="width:100%;margin:0 0 10px" onclick="openAddServant()">＋ إضافة خادم جديد</button>
       <input class="search" id="srv-search" placeholder="🔍 دوّر باسم الخادم…" oninput="renderServants()">
       <div class="grid stu-grid" id="srv-list"></div>
     </section>
@@ -687,19 +688,21 @@ async function downloadAllQR(){
   toast('بيتجهز الـ ZIP…');
   try{
     const files=[];
+    const mine=isAmeen()?null:myStudents();
     for(let i=0;i<SERVANTS.length;i++){
       const sv=SERVANTS[i];
-      const kids=STUDENTS.filter(s=>s.serv===sv.id);
+      const kids=STUDENTS.filter(s=>s.serv===sv.id&&(!mine||mine.some(m=>m.id===s.id)));
       for(let j=0;j<kids.length;j++){
-        files.push({name:sv.name+'/'+kids[j].name+'.png',data:await canvasBytes(qrCanvasFor(kids[j]))});
+        files.push({name:(mine?'':sv.name+'/')+kids[j].name+'.png',data:await canvasBytes(qrCanvasFor(kids[j]))});
       }
     }
+    if(!files.length){toast('مفيش مخدومين عندك');return}
     const blob=new Blob([zipStore(files)],{type:'application/zip'});
     const a=document.createElement('a');
     a.href=URL.createObjectURL(blob);
-    a.download='أكواد المخدومين — '+QR_YEAR.replace('/','-')+'.zip';
+    a.download=(isAmeen()?'أكواد المخدومين — ':'أكواد مخدوميّ — ')+QR_YEAR.replace('/','-')+'.zip';
     document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>toast('اتحمل الـ ZIP — '+files.length+' كود في '+SERVANTS.length+' فولدر'),700);
+    setTimeout(()=>toast('اتحمل الـ ZIP — '+files.length+' كود'),700);
   }catch(e){toast('مش قدرنا نجهز الـ ZIP')}
 }
 function scanStatus(){
@@ -742,7 +745,9 @@ function enterApp(){
   $('screen-login').classList.add('hidden');
   $('app').classList.remove('hidden');
   const hr=$('hdr-role');if(hr)hr.textContent=isAmeen()?'أمين خدمة':'خادم';
-  const zb=$('zip-btn');if(zb)zb.classList.toggle('hidden',!isAmeen());
+  const zb=$('zip-btn');
+  if(zb){zb.textContent=isAmeen()?'⬇️ تحميل كل أكواد المخدومين (ZIP)':'⬇️ تحميل أكواد مخدوميّ (ZIP)';zb.classList.remove('hidden')}
+  const sb=$('btn-add-srv');if(sb)sb.classList.toggle('hidden',!isAmeen());
   $('hdr-sub').textContent='أهلاً '+servName(me);
   $('home-hello').textContent='أهلاً '+servName(me)+' 👋';
   $('ameen-card').classList.toggle('hidden',!isAmeen());
@@ -2228,6 +2233,34 @@ function servantStats(id){
     att:Math.round(list.reduce((a,s)=>a+s.att,0)/list.length),
     commit:Math.round(list.reduce((a,s)=>a+studentCommit(s),0)/list.length),
     strong:list.filter(s=>studentCommit(s)>=75).length};
+}
+function openAddServant(){
+  if(!isAmeen()){toast('إضافة الخدام لأمين الخدمة بس');return}
+  $('srv-list').insertAdjacentHTML('afterbegin',
+    '<div class="card" id="srv-add" style="margin-bottom:10px">'+
+    '<label style="display:block;font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:5px">اسم الخادم (ثلاثي بالعربي)</label>'+
+    '<input class="search" id="srv-new-name" placeholder="مثال: بيشوي رامي فؤاد" style="margin-bottom:8px">'+
+    '<label style="display:block;font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:5px">التليفون</label>'+
+    '<input class="search" id="srv-new-phone" placeholder="01xxxxxxxxx" dir="ltr" style="margin-bottom:8px">'+
+    '<label style="display:block;font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:5px">النوع</label>'+
+    '<select id="srv-new-sex" style="margin-bottom:8px"><option value="m">خادم (ولد)</option><option value="f">خادمة (بنت)</option></select>'+
+    '<label style="display:block;font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:5px">الدور</label>'+
+    '<select id="srv-new-role" style="margin-bottom:10px"><option value="servant">خادم</option><option value="ameen">أمين خدمة</option></select>'+
+    '<div style="display:flex;gap:8px"><button class="btn gold" style="flex:1" onclick="saveServant()">حفظ الخادم</button>'+
+    '<button class="btn ghost" onclick="renderServants()">إلغاء</button></div></div>');
+  const n=$('srv-new-name');if(n)n.focus();
+}
+function saveServant(){
+  if(!isAmeen())return;
+  const name=(($('srv-new-name')||{}).value||'').trim();
+  const phone=(($('srv-new-phone')||{}).value||'').replace(/[^0-9]/g,'');
+  const sex=(($('srv-new-sex')||{}).value||'m');
+  const role=(($('srv-new-role')||{}).value||'servant');
+  if(!arNameOk(name)){toast('الاسم بالحروف العربية بس، وثلاثي');return}
+  if(!phoneOk('20',phone)){toast('رقم الموبايل المصري لازم ١١ رقم ويبدأ بـ ٠١');return}
+  const id='s'+(SERVANTS.reduce((m,x)=>Math.max(m,parseInt(String(x.id).replace(/\D/g,''))||0),0)+1);
+  SERVANTS.push({id:id,name:name,role:role,sex:sex,phone:phone,photo:null,since:'خادم جديد'});
+  renderServants();fillServFilter();renderStudents();renderHome();toast('اتضاف '+name+' ✅');
 }
 function renderServants(){
   const q=(($('srv-search')||{}).value||'').trim();
