@@ -1780,7 +1780,8 @@ function openProfile(id){
 }
 function privCardHTML(s){
   const n=PRIV[s.id]||'';
-  return '<b style="font-size:14px;display:block;margin:16px 0 6px">🔒 ملاحظة خاصة</b>'+
+  return '<b style="font-size:14px;display:block;margin:16px 0 2px">🔒 ملاحظة خاصة</b>'+
+    '<div dir="ltr" style="text-align:left;font-size:11px;color:var(--muted);font-weight:700;margin:0 0 8px">(Private note about this kid — only you and the service leader can see it)</div>'+
     '<div class="card" style="padding:12px;background:#fffdf5;border-color:#e4d3a8">'+
     '<div id="priv-view" style="font-size:12.5px;line-height:1.9;color:#5c5147">'+
     (n?n:'<span style="color:var(--muted)">مفيش ملاحظة — اللي تكتبه هنا مش بيشوفه غيرك وغير أمين الخدمة.</span>')+'</div>'+
