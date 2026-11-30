@@ -1580,6 +1580,7 @@ function buildReportNode(s){
        examTotal(s,1)+' / '+examMax(s,1)+'</span></td></tr>'+
      '</tbody></table>':'')+
    '<div style="margin-top:12px;font-size:10px;color:#8b8078;line-height:1.7">بيانات تجريبية للعرض — الحضور والتقييم هيتسجلوا فعليًا لما يبقى فيه سيرفر.</div>';
+  latinDigits(node);
   return node;
 }
 async function downloadEvalPDF(){
