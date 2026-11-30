@@ -2388,7 +2388,7 @@ function openServant(id){
       '<select onchange="moveStu(\''+x.id+'\',this.value)" style="font-size:11px;padding:6px;max-width:104px;border-radius:10px;border:1px solid var(--line);font-family:inherit">'+
       '<option value="">بدون خادم</option>'+SERVANTS.map(sv=>'<option value="'+sv.id+'"'+(sv.id===id?' selected':'')+'>'+sv.name+'</option>').join('')+'</select>'+
       '<button class="chk" title="شيله من الخادم" onclick="unassignStu(\''+x.id+'\')" style="font-size:13px">✕</button></div>'):'';
-    return '<div class="stu-row">'+avatarHTML(x)+'<div><div class="nm">'+x.name+'</div><div class="mt">حضور '+x.att+'٪ — قداس '+gMass(x)[0]+' · اعتراف '+gConf(x)[0]+' · صلاة '+gPrayer(x)[0]+'</div></div>'+
+    return '<div class="stu-row">'+avatarHTML(x)+'<div><div class="nm">'+x.name+'</div><div class="mt">حضور '+x.att+'٪ — قداس '+gLbl('mass',gMass(x)[0])+' · اعتراف '+gLbl('conf',gConf(x)[0])+' · صلاة '+gLbl('pray',gPrayer(x)[0])+'</div></div>'+
       (mgr||'<span class="grade '+g[1]+'" style="margin-inline-start:auto">'+g[0]+'</span>')+'</div>';
   }).join('')||'<p class="empty">مفيش مخدومين مسؤول عنهم</p>';
   $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button>'+
