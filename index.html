@@ -932,35 +932,41 @@ function openResults(){
 }
 function closeResults(){$('res-modal').classList.add('hidden')}
 function renderResults(){
+  const bar=(lbl,v)=>'<div style="flex:1;text-align:center">'+
+    '<div dir="ltr" style="height:7px;border-radius:5px;background:#eee5d6;overflow:hidden"><div style="height:100%;width:'+(v==null?0:Math.max(0,Math.min(100,v)))+'%;background:'+(v==null?'#dcd3c4':(v>=PASS_MARK?'#2e7d4f':'#8d2020'))+'"></div></div>'+
+    '<div style="font-size:10px;color:var(--muted);font-weight:800;margin-top:5px">'+lbl+'</div>'+
+    '<div style="font-size:12.5px;font-weight:900;margin-top:1px">'+(v==null?'—':v+'%')+'</div></div>';
   const rows=resRows.map(r=>{
     const s=STUDENTS.find(x=>x.id===r.id);if(!s)return '';
     const t1=termPct(s,1),t2=termPct(s,2),c=cumPct(s),f=followPct(s);
     const v=r.ov||yearVerdict(s);
-    const col=v==='pass'?'#e3f3ea;color:#1f6b45':(v==='repeat'?'#fdeaea;color:#8d2020':'#f0ece4;color:#6b5f57');
-    const willBe=v==='pass'?(progYearOf(s)===1?'سنة تانية':'يتخرج — خدمة تانية'):(v==='repeat'?'يفضل في سنة '+progYearOf(s):'—');
-    return '<div class="card" style="padding:11px;margin-bottom:9px">'+
-      '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:13px">'+s.name+'</b>'+
-      '<span style="font-size:11px;color:var(--muted);font-weight:800">سنة '+progYearOf(s)+'</span></div>'+
-      '<div style="display:flex;gap:8px;margin-top:7px;font-size:11.5px;font-weight:800;color:#5c5147;flex-wrap:wrap">'+
-        '<span>الترم الأول: '+(t1==null?'—':t1+'%')+'</span><span>الترم التاني: '+(t2==null?'—':t2+'%')+'</span>'+
-        '<span>التراكمي: '+(c==null?'—':c+'%')+'</span><span>المتابعة: '+f+'%</span></div>'+
-      '<div style="display:flex;align-items:center;gap:8px;margin-top:8px">'+
-        '<span class="pill" style="background:'+col+'">'+VERDICT_LBL[v]+'</span>'+
-        '<span style="flex:1;font-size:11px;color:var(--muted);font-weight:800">'+willBe+'</span>'+
-        '<button class="segbtn" onclick="cycleVerdict(\''+r.id+'\')">تغيير</button></div>'+
-      ((v==='pass'&&progYearOf(s)===2)?'<div style="margin-top:8px"><input id="res-svc-'+r.id+'" value="'+(r.svc||'')+'" placeholder="الخدمة اللي نزلها" style="width:100%;padding:8px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:12px" oninput="setSvc(\''+r.id+'\',this.value)"></div>':'')+
+    const badge=v==='pass'?'<span style="background:#e3f3ea;color:#1f6b45;font-size:13px;font-weight:900;padding:6px 14px;border-radius:20px">✓ ناجح'+(progYearOf(s)===1?' → سنة 2':' → متخرج')+'</span>'
+      :(v==='repeat'?'<span style="background:#fdeaea;color:#8d2020;font-size:13px;font-weight:900;padding:6px 14px;border-radius:20px">↺ يعيد السنة</span>'
+      :'<span style="background:#f0ece4;color:#6b5f57;font-size:12.5px;font-weight:900;padding:6px 14px;border-radius:20px">لسه</span>');
+    const grad=(v==='pass'&&progYearOf(s)===2);
+    return '<div class="card" style="padding:14px;margin-bottom:10px">'+
+      '<div style="display:flex;align-items:center;gap:8px">'+
+        '<div style="flex:1"><div style="font-size:14.5px;font-weight:900;line-height:1.35">'+s.name+'</div>'+
+        '<div style="font-size:11px;color:var(--muted);font-weight:800;margin-top:2px">سنة '+progYearOf(s)+'</div></div>'+
+        badge+
+        '<button onclick="cycleVerdict(\''+r.id+'\')" style="width:38px;height:38px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;padding:0" title="تغيير الحكم">✎</button></div>'+
+      '<div style="display:flex;gap:9px;margin-top:12px">'+bar('الترم 1',t1)+bar('الترم 2',t2)+bar('تراكمي',c)+bar('متابعة',f)+'</div>'+
+      (grad?'<label style="display:block;margin-top:14px;font-size:11.5px;font-weight:900;color:var(--maroon)">الخدمة اللي نزلها</label>'+
+        '<input id="res-svc-'+r.id+'" value="'+(r.svc||'')+'" placeholder="اكتب اسم الخدمة" style="width:100%;margin-top:5px;padding:11px;border:1.5px solid var(--line);border-radius:12px;font-family:inherit;font-size:13px;background:#fff" oninput="setSvc(\''+r.id+'\',this.value)">':'')+
       '</div>';
   }).join('');
   $('res-content').innerHTML=
     '<div class="mhead"><button class="mclose" onclick="closeResults()">✕</button><h3>نتائج آخر السنة</h3><div class="c">النجاح من '+PASS_MARK+'%</div></div>'+
-    '<div class="mbody">'+
-    '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-bottom:10px">كل ترم بيتقاس لوحده، والتراكمي على الترمين، والمتابعة الروحية نسبة كمان. الأمين يقدر يغيّر الحكم قبل الاعتماد.</p>'+
-    '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-size:12px;font-weight:800">نسبة النجاح</span>'+
-    '<input id="res-pass" type="number" min="1" max="100" value="'+PASS_MARK+'" style="width:80px;padding:7px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:13px" onchange="setPassMark(this.value)">'+
-    '<span style="font-size:12px;font-weight:800">%</span></div>'+
+    '<div class="mbody" style="padding-bottom:0">'+
+    '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">'+
+      '<span style="flex:1;font-size:12px;font-weight:800;color:var(--muted)">نسبة النجاح</span>'+
+      '<input id="res-pass" type="number" min="1" max="100" value="'+PASS_MARK+'" style="width:64px;padding:7px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:13px;text-align:center" onchange="setPassMark(this.value)">'+
+      '<span style="font-size:12px;font-weight:800;color:var(--muted)">%</span></div>'+
     (rows||'<p class="empty">مفيش مخدومين</p>')+
-    '<button class="btn gold big" style="width:100%;margin-top:8px" onclick="applyResults()">اعتماد النتائج</button>'+
-    '</div>';
+    '<div style="height:8px"></div>'+
+    '</div>'+
+    '<div style="position:sticky;bottom:0;background:linear-gradient(180deg,rgba(250,246,239,.75),var(--cream) 40%);padding:12px 16px 16px;border-top:1px solid var(--line)">'+
+      '<button class="btn gold big" style="width:100%" onclick="applyResults()">اعتماد النتائج</button></div>';
   emoji();
 }
 function setSvc(id,v){const r=resRows.find(x=>x.id===id);if(r)r.svc=v}
