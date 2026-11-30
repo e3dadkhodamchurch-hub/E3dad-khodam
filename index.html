@@ -787,6 +787,28 @@ function gScore(kind,s){
   const g=kind==='conf'?gConf(s):gPrayer(s);
   return GNUM[g[0]]||1;
 }
+function scCls(n){return n>=5?'g-a':n>=4?'g-b':n>=3?'g-c':'g-d'}
+function confScoreAt(lastDate,atDate){
+  if(!lastDate)return 1;
+  const n=Math.round((new Date(atDate+'T00:00:00')-new Date(lastDate+'T00:00:00'))/86400000);
+  return n<=30?5:n<=45?4:n<=60?3:2;
+}
+function prayScoreOf(ev){
+  const t=ev.prayerType,f=ev.prayerFreq;
+  if(t==='none'||f==='none')return 1;
+  if(f==='daily'||f==='twice')return 5;
+  if(t==='agpeya'||t==='both')return 5;
+  if(t==='free')return 4;
+  return 3;
+}
+function prayerModeFromEval(ev){
+  const t=ev.prayerType,f=ev.prayerFreq;
+  if(t==='none'||f==='none')return 'none';
+  if(f==='daily'||f==='twice')return 'daily';
+  if(t==='agpeya'||t==='both')return 'agpeya';
+  if(t==='free')return 'free';
+  return 'regular';
+}
 function gMass(s){const n=massScore(s);return n>=5?['أ','g-a']:n>=4?['ب','g-b']:n>=3?['ج','g-c']:['د','g-d']}
 function gConf(s){const d=daysSince(s.lastConf);return d<=30?['أ','g-a']:d<=45?['ب','g-b']:d<=60?['ج','g-c']:['د','g-d']}
 function gPrayer(s){const m=s.prayerMode||'none';return m==='daily'||m==='agpeya'?['أ','g-a']:m==='free'?['ب','g-b']:m==='regular'?['ج','g-c']:['د','g-d']}
@@ -817,7 +839,7 @@ function enterApp(){
   $('att-mine').textContent=mineLabel();
   const ssf=$('stu-serv');if(ssf){const w=ssf.parentElement;if(w)w.style.display=isAmeen()?'':'none'}
   fillServFilter();
-  buildForced();seedAbsDemo();seedEval();seedEvalHist();buildNotices();renderBell();try{const df=demoExamFile(1,0);if(df)EXAM_FILES['1|0']=df}catch(e){}
+  buildForced();seedAbsDemo();seedEval();seedEvalHist();syncPrayerModes();buildNotices();renderBell();try{const df=demoExamFile(1,0);if(df)EXAM_FILES['1|0']=df}catch(e){}
   renderHome();renderAtt();renderStudents();renderStudy();renderActs();renderServants();renderCal();renderToday();emoji();
 }
 function goTab(t,btn){
@@ -1289,6 +1311,7 @@ function evTrend(hist){
 }
 function lastEvalDays(s){const h=EVAL_HIST[s.id];if(!h||!h.length)return 999;return daysSince(h[0].at)}
 function evalDue(s){return lastEvalDays(s)>14}
+function syncPrayerModes(){STUDENTS.forEach(s=>{const ev=EVAL[s.id];if(ev)s.prayerMode=prayerModeFromEval(ev)})}
 function seedEvalHist(){
   EVAL_HIST={};
   const lastOpts=[2,5,9,12,15,19,24,30];
@@ -1305,9 +1328,13 @@ function seedEvalHist(){
       const ev={};
       EVAL_KEYS.forEach(k=>{ev[k]=evFromQuality(k,q)});
       ev.readingNow=(EVAL[s.id]&&EVAL[s.id].readingNow)||'';
+      const gapMap={m1:25,m2:50,m3:80,m6:150,year:300,random:45};
+      const gap=(gapMap[ev.confFreq]||45)+Math.round((seedRand(s.id+'cf'+i)-0.5)*18);
+      ev.confLast=dAgo(Math.max(3,days+Math.max(5,gap)));
       hist.push({at:dAgo(days),ev:ev,note:''});
     }
     hist.reverse();
+    if(hist[0])hist[0].ev.confLast=s.lastConf||hist[0].ev.confLast||'';
     EVAL_HIST[s.id]=hist;
     EVAL[s.id]=Object.assign({},hist[0].ev);
   });
@@ -1358,8 +1385,10 @@ function saveEvalEdit(){
   });
   ev.readingNow=($('ev-readingNow').value||'').trim();
   ev.confLast=($('ev-confLast').value||'').trim();
+  if(ev.confLast)s.lastConf=ev.confLast;
+  s.prayerMode=prayerModeFromEval(ev);
   const noteEl=$('ev-note');const note=noteEl?(noteEl.value||'').trim():'';
-  const snap={};EVAL_KEYS.forEach(k=>snap[k]=ev[k]);snap.readingNow=ev.readingNow;
+  const snap={};EVAL_KEYS.forEach(k=>snap[k]=ev[k]);snap.readingNow=ev.readingNow;snap.confLast=ev.confLast;
   EVAL_HIST[s.id]=EVAL_HIST[s.id]||[];
   EVAL_HIST[s.id].unshift({at:todayISO(),ev:snap,note:note});
   closeEvalEdit();toast('اتحفظ التقييم ✅');
@@ -2004,24 +2033,45 @@ function openSpirit(id,kind){
       '<p style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:12px">التردد بيتسجل من زرار «تحديث التقييم». الدرجة من 5: <b>5</b> كل أسبوع · <b>4</b> كل أسبوعين · <b>3</b> كل 3 أسابيع · <b>2</b> كل شهر · <b>1</b> نادرًا · <b>0</b> مش منتظم.</p>';
   }else if(kind==='conf'){
     const cd=daysSince(s.lastConf);
+    const hist=(EVAL_HIST[s.id]||[]);
+    const rows=hist.slice(0,8).map((x,k)=>{
+      const d=(x.ev&&x.ev.confLast)||'';
+      const n=confScoreAt(d,x.at);
+      const pv=hist[k+1];
+      const pd=pv?((pv.ev&&pv.ev.confLast)||''):null;
+      let chg='';
+      if(pd!=null){const pn=confScoreAt(pd,pv.at);chg=n>pn?'<span style="color:#1f6b45">▲ زادت '+(n-pn)+'</span>':(n<pn?'<span style="color:#8d2020">▼ قلت '+(pn-n)+'</span>':'بدون تغيير عن اللي فات')}
+      return '<div class="kv"><span class="k">'+fmtDate(x.at)+'</span><span class="v" style="flex:1;text-align:left">'+
+        '<span class="grade '+scCls(n)+'">'+n+' من 5</span> <span style="font-size:12px;font-weight:800">'+(d?('آخر اعتراف '+fmtDate(d)):'مش متسجل')+'</span>'+
+        (chg?'<div style="font-size:11px;color:var(--muted);font-weight:700;margin-top:2px">'+chg+'</div>':'')+'</span></div>';
+    }).join('');
     h='<b style="display:block;font-size:14px;margin-bottom:8px">الحالة الحالية</b>'+
       '<div class="kv"><span class="k">🕊️ آخر اعتراف</span><span class="v" style="flex:1;text-align:left">'+(s.lastConf?fmtDate(s.lastConf):'مش متسجل')+
-        '<div style="font-size:11px;color:var(--muted);font-weight:700;margin-top:2px">'+(cd===0?'النهاردة':'منذ '+cd+' يوم')+'</div></span></div>'+
-      '<div class="kv"><span class="k">📊 التقييم</span><span class="v" style="flex:1;text-align:left"><span class="grade '+gConf(s)[1]+'">'+gLbl('conf',gConf(s)[0])+'</span></span></div>'+
-      (ro?'':'<b style="display:block;font-size:14px;margin:16px 0 8px">تسجيل اعتراف</b>'+
-        '<label>تاريخ الاعتراف</label><input type="date" id="sp-conf" value="'+(s.lastConf||'')+'">'+
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+
-        [['منذ يومين',2],['منذ أسبوع',7],['منذ أسبوعين',14],['منذ شهر',30],['منذ شهرين',60]].map(x=>'<button class="segbtn" onclick="setConfQuick(\''+id+'\','+x[1]+')">'+x[0]+'</button>').join('')+
-        '</div><button class="btn gold big" style="margin-top:14px" onclick="setConf(\''+id+'\')">حفظ التاريخ</button>')+
-      '<p style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:12px">الدرجة من 5: <b>5</b> آخر اعتراف خلال 30 يوم · <b>4</b> من 31 لـ 45 يوم · <b>3</b> من 46 لـ 60 يوم · <b>2</b> أكتر من 60 يوم · <b>1</b> مفيش تاريخ اعتراف.</p>';
+        '<div style="font-size:11px;color:var(--muted);font-weight:700;margin-top:2px">'+(s.lastConf?(cd===0?'النهاردة':'منذ '+cd+' يوم'):'')+'</div></span></div>'+
+      '<div class="kv"><span class="k">📊 التقييم</span><span class="v" style="flex:1;text-align:left"><span class="grade '+gConf(s)[1]+'">'+gScore('conf',s)+' من 5</span></span></div>'+
+      '<b style="display:block;font-size:14px;margin:16px 0 8px">تاريخ الاعتراف</b>'+
+      (rows||'<p class="empty">مفيش تقييمات مسجلة لسه</p>')+
+      '<p style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:12px">تاريخ الاعتراف بيتسجل من زرار «تحديث التقييم». الدرجة من 5: <b>5</b> آخر اعتراف خلال 30 يوم · <b>4</b> من 31 لـ 45 يوم · <b>3</b> من 46 لـ 60 يوم · <b>2</b> أكتر من 60 يوم · <b>1</b> مفيش تاريخ اعتراف.</p>';
   }else{
-    const opts=[['daily','يصلي كل يوم'],['agpeya','بالأجبية'],['free','صلاة حرة'],['regular','غير منتظم'],['none','لا يصلي']];
+    const ev=evalOf(s);
+    const hist=(EVAL_HIST[s.id]||[]);
+    const rows=hist.slice(0,8).map((x,k)=>{
+      const e2=x.ev||{};
+      const n=prayScoreOf(e2);
+      const pv=hist[k+1];
+      let chg='';
+      if(pv){const pn=prayScoreOf(pv.ev||{});chg=n>pn?'<span style="color:#1f6b45">▲ زادت '+(n-pn)+'</span>':(n<pn?'<span style="color:#8d2020">▼ قلت '+(pn-n)+'</span>':'بدون تغيير عن اللي فات')}
+      return '<div class="kv"><span class="k">'+fmtDate(x.at)+'</span><span class="v" style="flex:1;text-align:left">'+
+        '<span class="grade '+scCls(n)+'">'+n+' من 5</span> <span style="font-size:12px;font-weight:800">'+EVAL_LBL('prayerType',e2.prayerType)+' · '+EVAL_LBL('prayerFreq',e2.prayerFreq)+'</span>'+
+        (chg?'<div style="font-size:11px;color:var(--muted);font-weight:700;margin-top:2px">'+chg+'</div>':'')+'</span></div>';
+    }).join('');
     h='<b style="display:block;font-size:14px;margin-bottom:8px">الحالة الحالية</b>'+
-      '<div class="kv"><span class="k">🙏 الصلاة</span><span class="v" style="flex:1;text-align:left">'+(PRAYER[s.prayerMode]||PRAYER.none)+'</span></div>'+
-      '<div class="kv"><span class="k">📊 التقييم</span><span class="v" style="flex:1;text-align:left"><span class="grade '+gPrayer(s)[1]+'">'+gLbl('pray',gPrayer(s)[0])+'</span></span></div>'+
-      (ro?'':'<b style="display:block;font-size:14px;margin:16px 0 8px">تحديث الصلاة</b>'+
-        '<div style="display:flex;gap:8px;flex-wrap:wrap">'+opts.map(o=>'<button class="segbtn'+(s.prayerMode===o[0]?' on':'')+'" onclick="setPray(\''+id+'\',\''+o[0]+'\')">'+o[1]+'</button>').join('')+'</div>')+
-      '<p style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:12px">الدرجة من 5: <b>5</b> بيصلي كل يوم أو بالأجبية · <b>4</b> صلاة حرة · <b>3</b> غير منتظم · <b>1</b> لا يصلي.</p>';
+      '<div class="kv"><span class="k">🙏 نوع الصلاة</span><span class="v" style="flex:1;text-align:left">'+EVAL_LBL('prayerType',ev.prayerType)+'</span></div>'+
+      '<div class="kv"><span class="k">🙏 بيصلي قد إيه</span><span class="v" style="flex:1;text-align:left">'+EVAL_LBL('prayerFreq',ev.prayerFreq)+'</span></div>'+
+      '<div class="kv"><span class="k">📊 التقييم</span><span class="v" style="flex:1;text-align:left"><span class="grade '+gPrayer(s)[1]+'">'+gScore('pray',s)+' من 5</span></span></div>'+
+      '<b style="display:block;font-size:14px;margin:16px 0 8px">تاريخ الصلاة</b>'+
+      (rows||'<p class="empty">مفيش تقييمات مسجلة لسه</p>')+
+      '<p style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:12px">الصلاة بتتسجل من زرار «تحديث التقييم». الدرجة من 5: <b>5</b> بيصلي كل يوم أو بالأجبية · <b>4</b> صلاة حرة · <b>3</b> غير منتظم · <b>1</b> لا يصلي.</p>';
   }
   const titles={mass:'القداس',conf:'الاعتراف',pray:'الصلاة اليومية'};
   $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button><h3>'+s.name+'</h3><div class="c">'+titles[kind]+'</div></div>'+
@@ -2029,9 +2079,6 @@ function openSpirit(id,kind){
   $('info-modal').classList.remove('hidden');emoji();
 }
 function setMass(id,i){const s=STUDENTS.find(x=>x.id===id);s.massLog[i]=!s.massLog[i];openSpirit(id,'mass')}
-function setConfQuick(id,d){const s=STUDENTS.find(x=>x.id===id);s.lastConf=dAgo(d);openSpirit(id,'conf')}
-function setConf(id){const v=$('sp-conf').value;const s=STUDENTS.find(x=>x.id===id);if(v)s.lastConf=v;openSpirit(id,'conf');toast('اتحفظ تاريخ الاعتراف ✅')}
-function setPray(id,m){const s=STUDENTS.find(x=>x.id===id);s.prayerMode=m;openSpirit(id,'pray');toast('اتسجلت الصلاة ✅')}
 /* ---------- subjects: syllabus topics ---------- */
 function openSubject(i){
   backToProfile=keepBack();closeModal();closeAdd();
