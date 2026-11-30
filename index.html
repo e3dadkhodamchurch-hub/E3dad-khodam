@@ -407,9 +407,17 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
         <input type="file" id="f-photo" accept="image/*" onchange="pickPhoto(this)">
       </div>
       <label>الاسم بالكامل <span class="lock hidden" id="lk-name">مقفول — أمين الخدمة فقط</span></label><input id="f-name" placeholder="مثال: مينا أشرف فؤاد" oninput="onlyArabic(this)">
-      <label>الصف / الفصل <span class="reqtag" id="rt-cls">بموافقة الأمين</span></label><select id="f-cls"><option>الصف الأول الإعدادي</option><option>الصف الثاني الإعدادي</option><option>الصف الثالث الإعدادي</option><option>الصف الأول الثانوي</option><option>جامعي</option></select>
-      <label>الجامعة <span class="reqtag" id="rt-uni">بموافقة الأمين</span></label><input id="f-uni" placeholder="مثال: جامعة عين شمس">
-      <label>الكلية / التخصص <span class="reqtag" id="rt-major">بموافقة الأمين</span></label><input id="f-major" placeholder="مثال: هندسة — اتصالات">
+      <label>المرحلة <span class="reqtag" id="rt-stage">بموافقة الأمين</span></label>
+      <div class="segrow" id="f-stage-row" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+        <button type="button" class="segbtn" data-stage="school" onclick="setStage('school')">مدرسة</button>
+        <button type="button" class="segbtn" data-stage="uni" onclick="setStage('uni')">جامعة</button>
+        <button type="button" class="segbtn" data-stage="grad" onclick="setStage('grad')">خريج</button>
+      </div>
+      <div id="f-w-cls"><label>الصف / الفصل <span class="reqtag" id="rt-cls">بموافقة الأمين</span></label><select id="f-cls"><option>الصف الأول الإعدادي</option><option>الصف الثاني الإعدادي</option><option>الصف الثالث الإعدادي</option><option>الصف الأول الثانوي</option></select></div>
+      <div id="f-w-uni"><label>الجامعة <span class="reqtag" id="rt-uni">بموافقة الأمين</span></label><input id="f-uni" placeholder="مثال: جامعة عين شمس"></div>
+      <div id="f-w-major"><label>الكلية / التخصص <span class="reqtag" id="rt-major">بموافقة الأمين</span></label><input id="f-major" placeholder="مثال: هندسة — اتصالات"></div>
+      <div id="f-w-uniyear"><label>السنة الدراسية <span class="reqtag" id="rt-uniyear">بموافقة الأمين</span></label><select id="f-uniyear"></select></div>
+      <div id="f-w-work"><label>مكان الشغل <span class="reqtag" id="rt-work">بموافقة الأمين</span></label><input id="f-work" placeholder="مثال: شركة اتصالات — الدعم الفني"></div>
       <label>رقم التليفون <span class="reqtag now" id="rt-phone">يتعدل فورًا</span></label><div class="phone-row"><span class="cc-fixed">🇪🇬 +20</span><input id="f-phone" placeholder="10xxxxxxxx" inputmode="numeric" maxlength="10" oninput="onlyDigits(this)"></div>
       <label>أب الاعتراف <span class="reqtag" id="rt-conf">بموافقة الأمين</span></label><div id="f-conf-wrap"></div>
       <label>العنوان <span class="reqtag" id="rt-addr">بموافقة الأمين</span></label><input id="f-addr" placeholder="المنطقة / الشارع">
@@ -525,6 +533,10 @@ const REQUESTS=[
  .forEach(r=>{const s=STUDENTS.find(x=>x.id===r[0]);if(!s)return;s.massLog=r[1].map(Boolean);s.prayerMode=r[2]});
 const PRAYER={daily:'كل يوم',agpeya:'بالأجبية',free:'صلاة حرة',regular:'غير منتظم',none:'لا يصلي'};
 ['m03','m04','m08','m10'].forEach(id=>{const s=STUDENTS.find(x=>x.id===id);if(s)s.sex='f'});
+{const uy={m01:'3',m04:'2',m08:'4'};
+ Object.keys(uy).forEach(id=>{const s=STUDENTS.find(x=>x.id===id);if(s){s.stage='uni';s.uniYear=uy[id]}});
+ const g=STUDENTS.find(x=>x.id==='m06');if(g){g.stage='grad';g.work='شركة اتصالات — الدعم الفني'}
+ STUDENTS.forEach(s=>{if(!s.stage)s.stage=(s.cls>=4?'uni':'school')});}
 STUDENTS.forEach(s=>{if(!s.sex)s.sex='m'});
 const TERMS={
  1:{subjects:[
@@ -1759,7 +1771,25 @@ function openExamSheet(stuId,ti){
 function closeExam(){$('exam-modal').classList.add('hidden')}
 const EDIT_LBL={cls:'الصف / الفصل',uni:'الجامعة',major:'الكلية / التخصص',conf:'أب الاعتراف',addr:'العنوان',phone:'التليفون',name:'الاسم',serv:'الخادم المسؤول'};
 function pendEdit(stu){return REQUESTS.find(r=>r.type==='edit'&&r.stu===stu&&r.status==='pending')||null}
-function chgVal(k,v){return k==='cls'?(CLS[v]||v):(v||'—')}
+const UNI_YEARS=[['1','سنة أولى'],['2','سنة تانية'],['3','سنة تالتة'],['4','سنة رابعة'],['5','سنة خامسة'],['6','سنة سادسة'],['7','سنة سابعة']];
+const UNI_YEAR_LBL=v=>{const o=UNI_YEARS.find(x=>x[0]===String(v));return o?o[1]:''};
+const STAGE_LBL={school:'مدرسة',uni:'جامعة',grad:'خريج'};
+function stageOf(s){return s.stage||((s.cls>=4)?'uni':'school')}
+function stageLine(s){
+  const st=stageOf(s);
+  if(st==='school')return CLS[s.cls]||'';
+  if(st==='grad')return 'خريج'+(s.work?(' — بيشتغل في '+s.work):'');
+  return (s.uniYear?(UNI_YEAR_LBL(s.uniYear)+' — '):'')+(s.uni||'جامعي');
+}
+let formStage='school';
+function setStage(st){
+  formStage=st;
+  Array.from(document.querySelectorAll('#f-stage-row .segbtn')).forEach(b=>b.classList.toggle('on',b.getAttribute('data-stage')===st));
+  const show=(id,on)=>{const el=$(id);if(el)el.style.display=on?'':'none'};
+  show('f-w-cls',st==='school');show('f-w-uni',st!=='school');
+  show('f-w-major',st!=='school');show('f-w-uniyear',st==='uni');show('f-w-work',st==='grad');
+}
+function chgVal(k,v){return k==='cls'?(CLS[v]||v):k==='stage'?(STAGE_LBL[v]||v):k==='uniYear'?(UNI_YEAR_LBL(v)||v):(v||'—')}
 function pendTag(p,k){
   if(!p||!p.changes||!(k in p.changes))return '';
   return '<span class="pend">⏳ في انتظار موافقة الأمين</span><span class="newv">المقترح: '+chgVal(k,p.changes[k])+'</span>';
@@ -1891,19 +1921,24 @@ function openProfile(id){
   const pc=(s.prayer7||[]).filter(Boolean).length;
   const md=lastMassDays(s),cd=daysSince(s.lastConf);
   const pe=pendEdit(s.id);
+  const stg=stageOf(s);
+  const stageRows=
+    (stg==='school'?'':'<div class="kv"><span class="k">🎓 الجامعة</span><span class="v">'+(s.uni||'—')+pendTag(pe,'uni')+'</span></div>'+
+      '<div class="kv"><span class="k">📚 الكلية / التخصص</span><span class="v">'+(s.major||'—')+pendTag(pe,'major')+'</span></div>')+
+    (stg==='uni'?'<div class="kv"><span class="k">📅 السنة الدراسية</span><span class="v">'+(UNI_YEAR_LBL(s.uniYear)||'—')+'</span></div>':'')+
+    (stg==='grad'?'<div class="kv"><span class="k">💼 مكان الشغل</span><span class="v">'+(s.work||'—')+pendTag(pe,'work')+'</span></div>':'');
   $('profile-content').innerHTML=
    '<div class="mhead"><button class="mclose" onclick="closeModal()">✕</button>'+
    '<div style="position:relative;width:84px;margin:0 auto 10px">'+
      avatarHTML(s,'background:'+avColor(s)+';border:3px solid var(--gold);width:84px;height:84px;font-size:30px;margin:0')+
      (canEdit(s)?'<button onclick="openPhotoSheet(\''+s.id+'\')" title="تغيير الصورة" style="position:absolute;bottom:-4px;left:-4px;width:30px;height:30px;border-radius:50%;background:var(--gold);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;padding:0">📷</button>':'')+
    '</div>'+
-   '<h3>'+s.name+'</h3><div class="c">'+CLS[s.cls]+pendTag(pe,'cls')+'</div></div>'+
+   '<h3>'+s.name+'</h3><div class="c">'+stageLine(s)+pendTag(pe,'cls')+'</div></div>'+
    '<div class="mbody">'+
    (pe&&isAmeen()?'<div class="pendbar">⏳ فيه طلب تعديل من '+servName(pe.by)+' مستني موافقتك — من الإشعارات أو من «طلبات من الخدام» في الرئيسية.</div>':'')+
    (pe&&!isAmeen()?'<div class="pendbar">⏳ طلب تعديل البيانات اتبعت لأمين الخدمة — بيتطبق بعد موافقته.</div>':'')+
    '<div class="kv"><span class="k">📞 التليفون</span><a class="v" href="tel:'+s.phone+'" style="direction:ltr">'+s.phone+'</a></div>'+
-   '<div class="kv"><span class="k">🎓 الجامعة</span><span class="v">'+(s.uni||'—')+pendTag(pe,'uni')+'</span></div>'+
-   '<div class="kv"><span class="k">📚 الكلية / التخصص</span><span class="v">'+(s.major||'—')+pendTag(pe,'major')+'</span></div>'+
+   stageRows+
    '<div class="kv"><span class="k">✝️ أب الاعتراف</span><span class="v">'+s.conf+pendTag(pe,'conf')+'</span></div>'+
    '<div class="kv"><span class="k">📍 العنوان</span><span class="v">'+s.addr+pendTag(pe,'addr')+'</span></div>'+
    '<div class="kv"><span class="k">🙋 الخادم المسؤول</span><span class="v">'+servName(s.serv)+'</span></div>'+
@@ -2765,6 +2800,8 @@ function openAdd(){
   editId=null;pendingPhoto=null;pendingPhotoFile=null;
   $('form-title').textContent='إضافة مخدوم جديد';
   $('f-name').value='';$('f-cls').selectedIndex=0;$('f-uni').value='';$('f-major').value='';
+  $('f-uniyear').innerHTML=UNI_YEARS.map(y=>'<option value="'+y[0]+'">'+y[1]+'</option>').join('');$('f-uniyear').value='1';
+  $('f-work').value='';setStage('school');
   $('f-phone').value='';$('f-conf-wrap').innerHTML=confSelectHTML('f-conf','');$('f-addr').value='';
   fillServSelect(me);
   setPhotoPreview();lockFields(false);
@@ -2776,8 +2813,11 @@ function openEdit(id){
   if(!s||!canEdit(s)){toast('مالكش صلاحية تعديل المخدوم ده');return}
   editId=id;pendingPhoto=s.photo||null;pendingPhotoFile=null;
   $('form-title').textContent='تعديل بيانات '+s.name.split(' ')[0];
-  $('f-name').value=s.name;$('f-cls').selectedIndex=s.cls;
+  $('f-name').value=s.name;$('f-cls').selectedIndex=Math.min(s.cls,3);
   $('f-uni').value=s.uni||'';$('f-major').value=s.major||'';
+  $('f-uniyear').innerHTML=UNI_YEARS.map(y=>'<option value="'+y[0]+'">'+y[1]+'</option>').join('');
+  $('f-uniyear').value=String(s.uniYear||'1');$('f-work').value=s.work||'';
+  setStage(stageOf(s));
   $('f-phone').value=phLocal(s.phone);$('f-conf-wrap').innerHTML=confSelectHTML('f-conf',s.conf);$('f-addr').value=s.addr;
   fillServSelect(s.serv);
   setPhotoPreview();lockFields(!isAmeen());
@@ -2789,13 +2829,16 @@ function saveStudent(){
   const name=$('f-name').value.trim();
   if(!name){toast('اكتب اسم المخدوم الأول');return}
   if(($('f-phone').value||'').replace(/\D/g,'')&&!phOk($('f-phone').value)){toast('رقم الموبايل لازم 10 أرقام بعد 0 — مثال 1012345678');return}
-  const data={name:name,cls:$('f-cls').selectedIndex,uni:$('f-uni').value.trim(),major:$('f-major').value.trim(),
+  const st=formStage;
+  const data={name:name,cls:(st==='school'?$('f-cls').selectedIndex:4),stage:st,
+    uni:(st==='school'?'':$('f-uni').value.trim()),major:(st==='school'?'':$('f-major').value.trim()),
+    uniYear:(st==='uni'?$('f-uniyear').value:''),work:(st==='grad'?$('f-work').value.trim():''),
     phone:phStore($('f-phone').value)||'—',conf:confRead('f-conf'),addr:$('f-addr').value.trim()||'—',
     serv:$('f-serv').value};
   if(editId&&!isAmeen()){
     const s=STUDENTS.find(x=>x.id===editId);
     const ch={},old={};
-    ['cls','uni','major','conf','addr'].forEach(k=>{
+    ['cls','stage','uni','major','uniYear','work','conf','addr'].forEach(k=>{
       if(String(data[k])!==String(s[k])){ch[k]=data[k];old[k]=s[k]}
     });
     const phoneChanged=data.phone!==s.phone;
