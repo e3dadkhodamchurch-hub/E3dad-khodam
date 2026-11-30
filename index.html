@@ -1583,8 +1583,7 @@ function openProfile(id){
    (canEdit(s)?'<button class="btn" onclick="openEdit(\''+s.id+'\')">✏️ تعديل البيانات</button>':'')+
    (!isAmeen()?'<button class="btn ghost" onclick="openReq(\'edit\',\''+s.id+'\')">📨 طلب تغيير الاسم / المسؤول</button>':'')+
    '</div>'+
-   '<div class="qr-box">'+qr.createImgTag(4,8)+'<div class="cap">كود حضور المخدوم — الخادم يمسحه لتسجيل الحضور</div>'+
-   '<button class="btn gold" style="margin-top:12px" onclick="markPresent(\''+s.id+'\')">تسجيل حضوره النهاردة</button></div>'+
+   '<div class="qr-box">'+qr.createImgTag(4,8)+'</div>'+
    '</div>';
   $('profile-modal').classList.remove('hidden');emoji();
 }
