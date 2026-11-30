@@ -1249,8 +1249,17 @@ function renderAttendView(){
   $('info-modal').classList.remove('hidden');emoji();
 }
 function openEval(id){infoBack=null;evalStu=id;evalPeriod=12;backToProfile=$('profile-modal').classList.contains('hidden')?null:id;$('profile-modal').classList.add('hidden');renderEval()}
-function setEvalPeriod(m){evalPeriod=m;evalRangeOpen=false;renderEval()}
-function toggleEvalRange(){evalRangeOpen=!evalRangeOpen;renderEval()}
+function keepScroll(fn){
+  const sc=Array.from(document.querySelectorAll('.modal')).find(e=>e.scrollHeight>e.clientHeight+5);
+  const top=sc?sc.scrollTop:0;
+  fn();
+  if(!sc)return;
+  sc.scrollTop=top;
+  const ch=sc.querySelector('.pchips');
+  if(ch)ch.scrollIntoView({block:'nearest'});
+}
+function setEvalPeriod(m){evalPeriod=m;evalRangeOpen=false;keepScroll(renderEval)}
+function toggleEvalRange(){evalRangeOpen=!evalRangeOpen;keepScroll(renderEval)}
 function applyEvalRange(){
   const f=$('eval-from').value,t=$('eval-to').value;
   if(!f||!t){toast('اختار التاريخين');return}
