@@ -717,7 +717,7 @@ function renderAtt(){
   $('att-list').innerHTML=list.map(s=>{
     const v=st[s.id];
     return '<div class="stu-row">'+avatarHTML(s)+
-      '<div style="flex:1"><div class="nm" style="font-size:15px;font-weight:900">'+s.name+'</div>'+
+      '<div style="flex:1"><div class="nm" style="font-size:15px;font-weight:900">'+s.name+'</div><div class="mt" style="font-size:11.5px">الخادم المسؤول: '+servName(s.serv)+'</div>'+
       '<div class="seg"><button class="'+(v==='ok'?'on-ok':'')+'" onclick="setStatus(\''+s.id+'\',\'ok\')">حاضر</button>'+
       '<button class="'+(v==='late'?'on-late':'')+'" onclick="setStatus(\''+s.id+'\',\'late\')">متأخر</button>'+
       '<button class="'+(v==='absent'?'on-abs':'')+'" onclick="setStatus(\''+s.id+'\',\'absent\')">غايب</button>'+
