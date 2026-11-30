@@ -566,19 +566,34 @@ const ACTS={
        {id:'a7',ic:'🙏',bg:'#e3f3ea',n:'مؤتمر الاحتفال بالعذراء',d:'٣ أيام — أغسطس، الكنيسة الأم',date:'أغسطس',fee:200,bookings:[]}]};
 const allActs=()=>ACTS.services.concat(ACTS.retreats,ACTS.conf);
 const stuActItems=(sid,kinds)=>kinds.reduce((acc,k)=>acc.concat(ACTS[k]),[]).filter(a=>a.bookings.some(b=>b.stu===sid))
-  .map(a=>{const b=a.bookings.find(x=>x.stu===sid);return {n:a.n,att:!!(b&&b.att)}});
+  .map(a=>{const b=a.bookings.find(x=>x.stu===sid);return {n:a.n,d:a.date||'',att:!!(b&&b.att)}});
 const stuSvcList=sid=>stuActItems(sid,['services']);
 const stuRetList=sid=>stuActItems(sid,['retreats','conf']);
-const actTxt=items=>items.map(i=>i.n+(i.att?' ✓ حضر':'')).join('، ');
+const actTxt=items=>items.map(i=>i.n+(i.d?' — '+i.d:'')+(i.att?' ✓ حضر':'')).join('، ');
 const PRIV={m09:'حالة خاصة — بيمر بظروف في البيت، محتاج متابعة هادية من غير ضغط.',
             m01:'بيتأخر عن الاجتماع بسبب الشغل يوم الجمعة — اتكلمت معاه.'};
 const canSeePriv=s=>isAmeen()||s.serv===me;
 const findAct=id=>allActs().find(a=>a.id===id);
 allActs().forEach(a=>{if(a.form===undefined)a.form=null});
-[['a1','m01'],['a1','m09'],['a2','m02'],['a2','m10'],['a3','m03'],['a3','m04']].forEach(function(r){const a=findAct(r[0]);if(a&&!a.bookings.some(b=>b.stu===r[1]))a.bookings.push({stu:r[1],paid:false})});
-[['a1','m09'],['a2','m10'],['a4','m01'],['a4','m02'],['a6','m02']].forEach(function(r){const a=findAct(r[0]);const b=a&&a.bookings.find(x=>x.stu===r[1]);if(b)b.att=true});
+[['a1','m01'],['a1','m09'],['a2','m02'],['a2','m10'],['a3','m03'],['a3','m04'],['a2','m01'],['a3','m01'],['a6','m01']].forEach(function(r){const a=findAct(r[0]);if(a&&!a.bookings.some(b=>b.stu===r[1]))a.bookings.push({stu:r[1],paid:false})});
+[['a1','m09'],['a2','m10'],['a4','m01'],['a4','m02'],['a6','m02'],['a2','m01'],['a6','m01']].forEach(function(r){const a=findAct(r[0]);const b=a&&a.bookings.find(x=>x.stu===r[1]);if(b)b.att=true});
 [['a1',20,false],['a4',20,true],['a6',50,true]].forEach(r=>{const a=findAct(r[0]);if(a)a.form={open:true,capacity:r[1],paid:r[2],gender:'m'}});
 const GSCORE={'أ':100,'ب':80,'ج':60,'د':30};
+/* أكواد QR: توكن عشوائي لكل مخدوم، بيتغير مع بداية سنة الخدمة */
+const QR_YEAR='2026/2027';
+function qrRand(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let o='';const buf=new Uint8Array(12);
+  if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(buf);else for(let i=0;i<12;i++)buf[i]=Math.floor(Math.random()*256);
+  for(let i=0;i<buf.length;i++)o+=a[buf[i]%a.length];return o}
+let QRT=(function(){
+  try{const j=JSON.parse(localStorage.getItem('ek-qrt')||'null');
+    if(j&&j.year===QR_YEAR&&j.tok)return j}catch(e){}
+  const j={year:QR_YEAR,tok:{}};
+  return j;
+})();
+STUDENTS.forEach(s=>{if(!QRT.tok[s.id])QRT.tok[s.id]=qrRand()});
+try{localStorage.setItem('ek-qrt',JSON.stringify(QRT))}catch(e){}
+const qrPayload=s=>'EK1|'+QRT.tok[s.id];
+const stuByTok=t=>{const e=Object.keys(QRT.tok).find(k=>QRT.tok[k]===t);return e||null};
 let role=null, me=null, curTerm=1, scanStream=null, scanTimer=null, editId=null, reqCtx=null, pendingPhoto=null;
 const SETTINGS={day:'الجمعة',demoOpen:true,lec2From:'15:00',lec:{
   1:{start:'14:15',A:'14:20',B:'14:45',started:true},
@@ -1551,7 +1566,7 @@ function openProfile(id){
   profId=id;
   closeInfo();closeAdd();
   const s=STUDENTS.find(x=>x.id===id);if(!s)return;
-  const qr=qrcode(0,'M');qr.addData('EDAD-KHODAM:'+s.id);qr.make();
+  const qr=qrcode(0,'M');qr.addData(qrPayload(s));qr.make();
   const mg=gMass(s),cg=gConf(s),pg=gPrayer(s);
   const pc=(s.prayer7||[]).filter(Boolean).length;
   const md=lastMassDays(s),cd=daysSince(s.lastConf);
@@ -2172,8 +2187,8 @@ function scanFrame(){
   const ctx=c.getContext('2d');ctx.drawImage(v,0,0);
   const img=ctx.getImageData(0,0,c.width,c.height);
   const code=jsQR(img.data,c.width,c.height);
-  if(code&&code.data.startsWith('EDAD-KHODAM:')){
-    const id=code.data.split(':')[1];
+  if(code&&code.data.indexOf('EK1|')===0){
+    const id=stuByTok(code.data.slice(4));
     const s=STUDENTS.find(x=>x.id===id);
     if(s){
       const r=scanStatus();
