@@ -1430,7 +1430,7 @@ function examParts(s,ti){
 }
 function examTotal(s,ti){const ps=examParts(s,ti);return ps.length?ps.reduce((a,p)=>a+(p.score||0),0):null}
 function examMax(s,ti){const ps=examParts(s,ti);return ps.reduce((a,p)=>a+p.max,0)}
-let EXAM_TXT='',EXAM_STU=null,EXAM_FILES={};
+let EXAM_STU=null,EXAM_FILES={};
 let PDF_OPTS={examTotal:true,examParts:false};
 function examKey(ti,i){return ti+'|'+i}
 function demoExamFile(ti,i){
@@ -1500,17 +1500,10 @@ function openExamSheet(stuId,ti){
        })()+
        '</div>';
    }).join('')+
-   '<button class="btn ghost" style="width:100%;margin-top:6px" onclick="copyExamTopics('+ti+')">📋 انسخ مواضيع الامتحان</button>'+
    '</div>';
-  EXAM_TXT='مواضيع امتحان '+e.n+':\n'+rows.map((r,i)=>(i+1)+'. '+r.n+' — '+r.topic+' (من '+r.max+')').join('\n')+(done?'\nالمجموع: '+tot+' من '+max:'');
   $('exam-modal').classList.remove('hidden');emoji();
 }
 function closeExam(){$('exam-modal').classList.add('hidden')}
-function copyExamTopics(ti){
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(EXAM_TXT).then(()=>toast('اتنسخت المواضيع 📋'),()=>toast('النسخ مش متاح — علّم على النص بايدك'));
-  }else toast('النسخ مش متاح — علّم على النص بايدك');
-}
 const EDIT_LBL={cls:'الصف / الفصل',uni:'الجامعة',major:'الكلية / التخصص',conf:'أب الاعتراف',addr:'العنوان',phone:'التليفون',name:'الاسم',serv:'الخادم المسؤول'};
 function pendEdit(stu){return REQUESTS.find(r=>r.type==='edit'&&r.stu===stu&&r.status==='pending')||null}
 function chgVal(k,v){return k==='cls'?(CLS[v]||v):(v||'—')}
