@@ -1155,7 +1155,7 @@ function saveEvalEdit(){
   if(!$('info-modal').classList.contains('hidden'))renderEval();
 }
 function attPct(s){const e=evalStats(s,12);return e.pct}
-let attPeriod=12,attRangeOpen=false,backToProfile=null;
+let attPeriod=12,attRangeOpen=false,backToProfile=null,profId=null;
 function periodChips(sel,fn,openFn){
   const isRange=(typeof sel!=='number');
   let h=PERIODS.map(p=>'<button class="'+(sel===p[0]?'on':'')+'" onclick="'+fn+'('+p[0]+')">'+p[1]+'</button>').join('');
@@ -1443,7 +1443,9 @@ function pendTag(p,k){
   if(!p||!p.changes||!(k in p.changes))return '';
   return '<span class="pend">⏳ في انتظار موافقة الأمين</span><span class="newv">المقترح: '+chgVal(k,p.changes[k])+'</span>';
 }
+function keepBack(){return (!$('profile-modal').classList.contains('hidden'))?profId:null}
 function openProfile(id){
+  profId=id;
   closeInfo();closeAdd();
   const s=STUDENTS.find(x=>x.id===id);if(!s)return;
   const qr=qrcode(0,'M');qr.addData('EDAD-KHODAM:'+s.id);qr.make();
@@ -1533,7 +1535,7 @@ function delSubject(i){
 /* ---------- spiritual follow-up panels ---------- */
 function massNote(s){const c=massCount(s);return c>=7?'منتظم كل جمعة':c>=5?'مقبول — فيه جمع فاتته':c>=3?'محتاج متابعة':'غايب كتير'}
 function openSpirit(id,kind){
-  closeModal();closeAdd();
+  backToProfile=keepBack();closeModal();closeAdd();
   const s=STUDENTS.find(x=>x.id===id);if(!s)return;
   const ro=!canEdit(s);
   let h='';
@@ -1571,7 +1573,7 @@ function setConf(id){const v=$('sp-conf').value;const s=STUDENTS.find(x=>x.id===
 function setPray(id,m){const s=STUDENTS.find(x=>x.id===id);s.prayerMode=m;openSpirit(id,'pray');toast('اتسجلت الصلاة ✅')}
 /* ---------- subjects: syllabus topics ---------- */
 function openSubject(i){
-  closeModal();closeAdd();
+  backToProfile=keepBack();closeModal();closeAdd();
   const sj=TERMS[curTerm].subjects[i];if(!sj)return;
   sj.topics=sj.topics||[];
   const rows=sj.topics.map((t,k)=>'<div class="topic"><span class="n">'+(k+1)+'</span><span style="flex:1">'+t+'</span>'+
@@ -1678,7 +1680,7 @@ function delSession(date){
 function typeOpts(cur){return Object.keys(TYPES).map(k=>'<option value="'+k+'"'+(k===cur?' selected':'')+'>'+TYPES[k]+'</option>').join('')}
 function escq(t){return (t||'').replace(/"/g,'&quot;')}
 function openSession(date){
-  closeModal();closeAdd();
+  backToProfile=keepBack();closeModal();closeAdd();
   const s=SESS(date);if(!s)return;
   if(!isAmeen()){
     $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button><h3>اجتماع '+dateLbl(s.date)+'</h3><div class="c">'+ST_LBL[s.status]+'</div></div>'+
@@ -1834,7 +1836,7 @@ function formState(a){
   return {f:a.form,booked:booked,paid:paid,used:used,left:Math.max(0,a.form.capacity-used),full:used>=a.form.capacity};
 }
 function openAct(id){
-  closeModal();closeAdd();
+  backToProfile=keepBack();closeModal();closeAdd();
   const a=findAct(id);if(!a)return;
   const fs=formState(a);
   const list=(isAmeen()?STUDENTS:myStudents()).filter(s=>!a.form||s.sex==='m');
@@ -1928,7 +1930,7 @@ function toggleFormOpen(aid){
 }
 function openNewAct(cat){
   if(!isAmeen())return;
-  closeModal();closeAdd();
+  backToProfile=keepBack();closeModal();closeAdd();
   $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button><h3>إضافة نشاط</h3><div class="c">خدمة / خلوة / مؤتمر جديد</div></div>'+
     '<div class="mbody add-form">'+
     '<label>الاسم</label><input id="na-name" placeholder="مثال: خلوة الصيف">'+
@@ -1967,7 +1969,7 @@ function renderServants(){
   }).join('')||'<p class="empty">مفيش خادم بالاسم ده</p>';
 }
 function openServant(id){
-  closeModal();closeAdd();
+  backToProfile=keepBack();closeModal();closeAdd();
   const s=SERVANTS.find(x=>x.id===id),st=servantStats(id);
   const rows=st.list.map(x=>{
     const c=studentCommit(x);
