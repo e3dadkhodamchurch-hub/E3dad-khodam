@@ -774,14 +774,16 @@ const GWORDS={mass:{'أ':'منتظم','ب':'مقبول','ج':'محتاج متا�
               pray:{'أ':'منتظم','ب':'كويس','ج':'غير منتظم','د':'محتاج متابعة'}};
 function gLbl(k,l){return (GWORDS[k]||{})[l]||l}
 const GNUM={'أ':5,'ب':4,'ج':3,'د':2};
+const MASS_SCORE={weekly:5,biweekly:4,triweekly:3,monthly:2,rare:1,random:0};
+function massScore(s){const v=(evalOf(s)||{}).mass;return MASS_SCORE[v]!=null?MASS_SCORE[v]:0}
 function gScore(kind,s){
+  if(kind==='mass')return massScore(s);
   if(kind==='conf'&&!s.lastConf)return 1;
   if(kind==='pray'&&(!s.prayerMode||s.prayerMode==='none'))return 1;
-  if(kind==='mass'&&massCount(s)===0)return 1;
-  const g=kind==='mass'?gMass(s):kind==='conf'?gConf(s):gPrayer(s);
+  const g=kind==='conf'?gConf(s):gPrayer(s);
   return GNUM[g[0]]||1;
 }
-function gMass(s){const c=massCount(s);return c>=7?['أ','g-a']:c>=5?['ب','g-b']:c>=3?['ج','g-c']:['د','g-d']}
+function gMass(s){const n=massScore(s);return n>=5?['أ','g-a']:n>=4?['ب','g-b']:n>=3?['ج','g-c']:['د','g-d']}
 function gConf(s){const d=daysSince(s.lastConf);return d<=30?['أ','g-a']:d<=45?['ب','g-b']:d<=60?['ج','g-c']:['د','g-d']}
 function gPrayer(s){const m=s.prayerMode||'none';return m==='daily'||m==='agpeya'?['أ','g-a']:m==='free'?['ب','g-b']:m==='regular'?['ج','g-c']:['د','g-d']}
 function avatarHTML(s,extra){return '<div class="avatar" style="'+(extra||('background:'+avColor(s)))+'">'+(s.photo?'<img src="'+s.photo+'" alt="">':initials(s))+'</div>'}
@@ -1470,7 +1472,7 @@ function renderEval(){
         '</div>';
     })()+
     '<b style="font-size:14px;display:block;margin:0 0 8px">ملخص التقييم</b>'+
-    row('⛪','القداس','<span class="grade '+gMass(s)[1]+'">'+gScore('mass',s)+' من 5</span> <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>','',"openSpiritFromEval('"+s.id+"','mass')")+
+    row('⛪','القداس','<span class="grade '+gMass(s)[1]+'">'+gScore('mass',s)+' من 5</span>','الذهاب للقداس: '+EVAL_LBL('mass',ev.mass))+
     row('🕯️','قداس الخدام',EVAL_LBL('servMass',ev.servMass))+
     row('📖','درس الكتاب',EVAL_LBL('bible',ev.bible))+
     row('📕','القراءة الشخصية',EVAL_LBL('read',ev.read),
@@ -1480,7 +1482,7 @@ function renderEval(){
     row('🙏','الصلاة','<span class="grade '+gPrayer(s)[1]+'">'+gScore('pray',s)+' من 5</span> <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>','',"openSpiritFromEval('"+s.id+"','pray')")+
     row('🕊️','الاعتراف','<span class="grade '+gConf(s)[1]+'">'+gScore('conf',s)+' من 5</span> <span style="color:var(--maroon);font-size:11.5px">· تفاصيل ›</span>',(ev.confLast?('آخر اعتراف: '+fmtDate(ev.confLast)):'آخر اعتراف: مش متسجل'),"openSpiritFromEval('"+s.id+"','conf')")+
     row('🎓','امتحان الترم الأول',(s.g1!=null?'<span dir="ltr">'+examTotal(s,1)+' / 100</span>':'لم يُعقد بعد')+' <span style="color:var(--maroon);font-size:12px">· تفصيل المواد ›</span>','',"openFromEval();openExamSheet('"+s.id+"',1)")+
-    '<p style="font-size:11px;color:var(--muted);line-height:1.7;margin:10px 0 0">الدرجة من 5 لكل بند: <b>5</b> ممتاز · <b>4</b> كويس · <b>3</b> محتاج متابعة · <b>2</b> ضعيف · <b>1</b> مش متسجل. التفاصيل بالكلام جوه كل بند.</p>'+
+    '<p style="font-size:11px;color:var(--muted);line-height:1.7;margin:10px 0 0">الدرجة من 5 لكل بند. القداس بيتحدد من معدل ذهابه: <b>5</b> كل أسبوع · <b>4</b> كل أسبوعين · <b>3</b> كل 3 أسابيع · <b>2</b> كل شهر · <b>1</b> نادرًا · <b>0</b> مش منتظم. الاعتراف والصلاة من 1 لـ 5 و<b>1</b> معناها مش متسجل.</p>'+
     '<div class="pchips" style="margin:18px 0 6px">'+periodChips(evalPeriod,'setEvalPeriod','toggleEvalRange')+'</div>'+
     (evalRangeOpen?rangePanel(evalPeriod,'eval','applyEvalRange'):'')+
     '<p style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:6px">الفترة بتفلتر سجل المتابعة اللي تحت، ونفسها اللي بتحدد سجل الحضور في الـ PDF. آخر متابعة وملخص التقييم فوق بيوضحوا الحالة الحالية دايمًا.</p>'+
@@ -1852,7 +1854,8 @@ function openSpirit(id,kind){
   const s=STUDENTS.find(x=>x.id===id);if(!s)return;
   const ro=!canEdit(s);
   let h='';
-  if(kind==='mass'){
+  if(kind==='mass'){return}
+  if(false){
     s.massLog=s.massLog||[0,0,0,0,0,0,0,0];
     const base=new Date();base.setDate(base.getDate()-((base.getDay()-5+7)%7));
     const rows=s.massLog.map((v,i)=>{
@@ -2370,7 +2373,7 @@ function closeInfo(){
   if(bk&&$('profile-modal').classList.contains('hidden')){openProfile(bk);return}
 }
 /* ---------- servants ---------- */
-function studentCommit(s){return Math.round((GSCORE[gMass(s)[0]]+GSCORE[gConf(s)[0]]+GSCORE[gPrayer(s)[0]])/3)}
+function studentCommit(s){return Math.round((massScore(s)+gScore('conf',s)+gScore('pray',s))/15*100)}
 function servantStats(id){
   const list=STUDENTS.filter(s=>s.serv===id);
   if(!list.length)return {n:0,att:0,commit:0,strong:0,list:list};
