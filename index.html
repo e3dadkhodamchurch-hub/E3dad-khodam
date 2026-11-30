@@ -408,6 +408,10 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
   <div class="modal" id="profile-content"></div>
 </div>
 
+<div id="adv-modal" class="modal-wrap hidden" onclick="if(event.target===this)closeAdvance()">
+  <div class="modal" id="adv-content"></div>
+</div>
+
 <div id="photo-modal" class="modal-wrap hidden" onclick="if(event.target===this)closePhotoSheet()">
   <div class="modal" id="photo-content"></div>
 </div>
@@ -430,7 +434,7 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
         <button type="button" class="segbtn" data-stage="uni" onclick="setStage('uni')">جامعة</button>
         <button type="button" class="segbtn" data-stage="grad" onclick="setStage('grad')">خريج</button>
       </div>
-      <div id="f-w-cls"><label>الصف / الفصل <span class="reqtag" id="rt-cls">بموافقة الأمين</span></label><select id="f-cls"><option>الصف الأول الإعدادي</option><option>الصف الثاني الإعدادي</option><option>الصف الثالث الإعدادي</option><option>الصف الأول الثانوي</option></select></div>
+      <div id="f-w-cls"><label>الصف / الفصل <span class="reqtag" id="rt-cls">بموافقة الأمين</span></label><select id="f-cls"><option>الصف الأول الإعدادي</option><option>الصف الثاني الإعدادي</option><option>الصف الثالث الإعدادي</option><option>الصف الأول الثانوي</option><option>الصف الثاني الثانوي</option><option>الصف الثالث الثانوي</option></select></div>
       <div id="f-w-uni"><label>الجامعة <span class="reqtag" id="rt-uni">بموافقة الأمين</span></label><input id="f-uni" placeholder="مثال: جامعة عين شمس"></div>
       <div id="f-w-major"><label>الكلية / التخصص <span class="reqtag" id="rt-major">بموافقة الأمين</span></label><input id="f-major" placeholder="مثال: هندسة — اتصالات"></div>
       <div id="f-w-uniyear"><label>السنة الدراسية <span class="reqtag" id="rt-uniyear">بموافقة الأمين</span></label><select id="f-uniyear"></select></div>
@@ -525,7 +529,7 @@ function confRead(id){
   if(sel.value==='__other'){const o=$(id+'-other');return (o&&o.value.trim())||'—'}
   return sel.value||'—';
 }
-const CLS=['الصف الأول الإعدادي','الصف الثاني الإعدادي','الصف الثالث الإعدادي','الصف الأول الثانوي','جامعي'];
+const CLS=['الصف الأول الإعدادي','الصف الثاني الإعدادي','الصف الثالث الإعدادي','الصف الأول الثانوي','الصف الثاني الثانوي','الصف الثالث الثانوي'];
 const AV_C=['#7b1e2b','#9c5b13','#2e5e4e','#4a3a75','#8a4a12','#27536e'];
 const dAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 let STUDENTS=[
@@ -553,7 +557,9 @@ const PRAYER={daily:'كل يوم',agpeya:'بالأجبية',free:'صلاة حر�
 {const uy={m01:'3',m04:'2',m08:'4'};
  Object.keys(uy).forEach(id=>{const s=STUDENTS.find(x=>x.id===id);if(s){s.stage='uni';s.uniYear=uy[id]}});
  const g=STUDENTS.find(x=>x.id==='m06');if(g){g.stage='grad';g.work='شركة اتصالات — الدعم الفني'}
- STUDENTS.forEach(s=>{if(!s.stage)s.stage=(s.cls>=4?'uni':'school')});}
+ STUDENTS.forEach(s=>{if(!s.stage)s.stage=(s.cls>=6?'uni':'school')});
+ STUDENTS.forEach(s=>{if(!s.advYear)s.advYear=String(acadYear())});
+ {const y=STUDENTS.find(x=>x.id==='m05');if(y&&y.stage==='school')y.cls=5;}}
 STUDENTS.forEach(s=>{if(!s.sex)s.sex='m'});
 const TERMS={
  1:{subjects:[
@@ -892,6 +898,103 @@ function attMaybeAsk(){
 function askYes(){$('ask-modal').classList.add('hidden');pickLec(2)}
 function askNo(){$('ask-modal').classList.add('hidden');toast('ماشي — سجلنا محاضرة ١')}
 function goStudents(){goTab('stu',document.querySelector('[data-tab=stu]'))}
+/* ---------- ترقية السنة الدراسية ---------- */
+function acadYear(d){
+  d=d||new Date();const y=d.getFullYear(),m=d.getMonth();
+  if(m>8)return y;if(m===8&&d.getDate()>=15)return y;return y-1;
+}
+function advDueList(){const y=String(acadYear());return STUDENTS.filter(s=>String(s.advYear||'')!==y)}
+function advLabel(s){
+  const st=stageOf(s);
+  if(st==='school')return CLS[s.cls]||'';
+  if(st==='grad')return 'خريج'+(s.work?(' — '+s.work):'');
+  return (s.uniYear?(UNI_YEAR_LBL(s.uniYear)+' — '):'')+(s.uni||'جامعي');
+}
+let advRows=[],advDemo=false;
+function openAdvance(demo){
+  advDemo=!!demo;
+  const base=demo?STUDENTS.slice():advDueList();
+  advRows=base.map(s=>({id:s.id,hold:false,toGrad:false}));
+  renderAdvance();
+  $('adv-modal').classList.remove('hidden');emoji();
+}
+function closeAdvance(){$('adv-modal').classList.add('hidden')}
+function advNextLabel(r){
+  const s=STUDENTS.find(x=>x.id===r.id);if(!s)return '';
+  const st=stageOf(s);
+  if(r.hold)return '<span style="color:var(--muted)">يعيد السنة — '+advLabel(s)+'</span>';
+  if(st==='school'){
+    if(s.cls<5)return '<b>'+CLS[s.cls+1]+'</b>';
+    return '<b>جامعة — سنة أولى</b>';
+  }
+  if(st==='uni'){
+    if(r.toGrad)return '<b>خريج</b>';
+    const n=Math.min(7,(parseInt(s.uniYear,10)||1)+1);
+    return '<b>'+UNI_YEAR_LBL(n)+'</b>'+(n>=5?' <span style="font-size:10.5px;color:var(--muted)">(لو لسه بيخلص)</span>':'');
+  }
+  return '<b>خريج</b>';
+}
+function renderAdvance(){
+  const rows=advRows.map(r=>{
+    const s=STUDENTS.find(x=>x.id===r.id);if(!s)return '';
+    const st=stageOf(s);
+    const needUni=(!r.hold&&st==='school'&&s.cls>=5);
+    const needWork=(!r.hold&&((st==='uni'&&r.toGrad)||st==='grad'));
+    const canHold=(st!=='grad');
+    return '<div class="card" style="padding:11px;margin-bottom:9px">'+
+      '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:13px">'+s.name+'</b>'+
+      '<span style="font-size:11px;color:var(--muted);font-weight:800">'+advLabel(s)+'</span></div>'+
+      '<div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px"><span style="color:var(--muted);font-weight:800">هيبقى</span>'+advNextLabel(r)+'</div>'+
+      (st==='uni'&&!r.hold?'<div style="display:flex;gap:6px;margin-top:8px"><button class="segbtn'+(r.toGrad?'':' on')+'" onclick="setAdvFlag(\''+r.id+'\',\'toGrad\',false)">لسه في الجامعة</button><button class="segbtn'+(r.toGrad?' on':'')+'" onclick="setAdvFlag(\''+r.id+'\',\'toGrad\',true)">اتخرج</button></div>':'')+
+      (needUni?'<div style="display:flex;gap:6px;margin-top:8px"><input id="adv-uni-'+r.id+'" placeholder="الجامعة" style="flex:1;padding:8px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:12px"><input id="adv-major-'+r.id+'" placeholder="الكلية / التخصص" style="flex:1;padding:8px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:12px"></div>':'')+
+      (needWork?'<div style="margin-top:8px"><input id="adv-work-'+r.id+'" value="'+(s.work||'')+'" placeholder="مكان الشغل" style="width:100%;padding:8px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:12px"></div>':'')+
+      (canHold?'<label style="display:flex;align-items:center;gap:7px;margin-top:8px;font-size:11.5px;color:var(--muted);font-weight:800"><input type="checkbox" '+(r.hold?'checked':'')+' style="width:auto" onchange="setAdvFlag(\''+r.id+'\',\'hold\',this.checked)"> يعيد السنة (مش هيتنقل)</label>':'')+
+      '</div>';
+  }).join('');
+  $('adv-content').innerHTML=
+    '<div class="mhead"><button class="mclose" onclick="closeAdvance()">✕</button><h3>ترقية السنة الدراسية</h3><div class="c">'+(advDemo?'معاينة — من غير تنفيذ':('سنة '+acadYear()+' / '+(acadYear()+1)))+'</div></div>'+
+    '<div class="mbody">'+
+    '<p style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-bottom:12px">الترقية بتحصل كل سنة في <b>15 سبتمبر</b>. راجع كل مخدوم: اللي خلص ثانوية عامة بندخل جامعته وتخصصه، واللي خلص الجامعة بنسجّل مكان شغله، واللي بيعيد السنة علّم عليه.</p>'+
+    (rows||'<p class="empty">مفيش حد محتاج ترقية دلوقتي</p>')+
+    (rows?'<button class="btn gold big" style="width:100%;margin-top:8px" onclick="applyAdvance()">'+(advDemo?'طبّق المعاينة':'اعتمد الترقية')+'</button>':'')+
+    '</div>';
+  emoji();
+}
+function setAdvFlag(id,k,v){const r=advRows.find(x=>x.id===id);if(r){r[k]=v;renderAdvance()}}
+function applyAdvance(){
+  const y=String(acadYear());
+  advRows.forEach(r=>{
+    const s=STUDENTS.find(x=>x.id===r.id);if(!s)return;
+    const st=stageOf(s);
+    if(r.hold){s.advYear=y;return}
+    if(st==='school'){
+      if(s.cls<5){s.cls=s.cls+1}
+      else{
+        s.stage='uni';s.uniYear='1';
+        const u=$('adv-uni-'+r.id),m=$('adv-major-'+r.id);
+        if(u&&u.value.trim())s.uni=u.value.trim();
+        if(m&&m.value.trim())s.major=m.value.trim();
+      }
+    }else if(st==='uni'){
+      if(r.toGrad){s.stage='grad';const w=$('adv-work-'+r.id);if(w&&w.value.trim())s.work=w.value.trim()}
+      else{s.uniYear=String(Math.min(7,(parseInt(s.uniYear,10)||1)+1))}
+    }else{
+      const w=$('adv-work-'+r.id);if(w&&w.value.trim())s.work=w.value.trim();
+    }
+    s.advYear=y;
+  });
+  closeAdvance();renderHome();renderStudents();renderAtt();
+  toast('اتعملت ترقية السنة ✅');
+}
+function advBannerHTML(){
+  const n=advDueList().length;
+  if(!n)return '';
+  if(!isAmeen())return '<div class="card" style="margin-top:14px"><b style="font-size:14px">📅 بداية سنة دراسية جديدة</b>'+
+    '<p style="font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.7">فيه '+n+' مخدوم محتاج تحديث الصف أو السنة — أمين الخدمة هو اللي يعملها.</p></div>';
+  return '<div class="card" style="margin-top:14px;border-color:#e4d3a8;background:#fffdf5"><b style="font-size:14px">📅 بداية سنة دراسية جديدة</b>'+
+    '<p style="font-size:12px;color:var(--muted);margin:6px 0 10px;line-height:1.7">'+n+' مخدوم محتاجين تحديث الصف أو السنة الجامعية.</p>'+
+    '<button class="btn gold" style="width:100%" onclick="openAdvance(false)">راجع الترقية</button></div>';
+}
 function renderHome(){
   const list=myStudents();
   const avg=list.length?Math.round(list.reduce((a,s)=>a+s.att,0)/list.length):0;
@@ -900,11 +1003,12 @@ function renderHome(){
    '<div class="stat tap" onclick="goStudents()"><span class="go">اعرض ›</span><div class="n">'+list.length+'</div><div class="l">'+(isAmeen()?'كل المخدومين':'مخدوم')+'</div></div>'+
    (isAmeen()?'<div class="stat"><div class="n">'+SERVANTS.filter(s=>s.role==='servant').length+' + '+SERVANTS.filter(s=>s.role==='ameen').length+'</div><div class="l">خدام + أمناء خدمة</div></div>':'')+
    '<div class="stat"><div class="n">'+avg+'٪</div><div class="l">'+(isAmeen()?'متوسط الحضور العام':('متوسط حضور '+mineLabel()))+'</div></div>';
-  const hd=$('home-evaldue');if(hd)hd.innerHTML=dueCardHTML();
+  const hd=$('home-evaldue');if(hd)hd.innerHTML=advBannerHTML()+dueCardHTML();
   if(isAmeen()){
     $('ameen-card').innerHTML='<b style="font-size:15px">صلاحيات أمين الخدمة</b>'+
      '<p style="font-size:13px;color:var(--muted);margin:6px 0 12px">إضافة مخدومين وتعديل كل البيانات، اعتماد طلبات الخدام، وإدارة مواد الدراسة.</p>'+
      '<button class="btn ghost" onclick="openAdd()">＋ إضافة مخدوم</button>'+
+     '<button class="btn ghost" style="margin-top:8px" onclick="openAdvance(true)">🔄 ترقية السنة الدراسية (معاينة)</button>'+
      '<div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 9px"><b style="font-size:14.5px">📨 طلبات من الخدام</b><span class="pill warn" id="req-count"></span></div>'+
      '<div id="req-list"></div>';
     renderRequests();
@@ -1791,7 +1895,7 @@ function pendEdit(stu){return REQUESTS.find(r=>r.type==='edit'&&r.stu===stu&&r.s
 const UNI_YEARS=[['1','سنة أولى'],['2','سنة تانية'],['3','سنة تالتة'],['4','سنة رابعة'],['5','سنة خامسة'],['6','سنة سادسة'],['7','سنة سابعة']];
 const UNI_YEAR_LBL=v=>{const o=UNI_YEARS.find(x=>x[0]===String(v));return o?o[1]:''};
 const STAGE_LBL={school:'مدرسة',uni:'جامعة',grad:'خريج'};
-function stageOf(s){return s.stage||((s.cls>=4)?'uni':'school')}
+function stageOf(s){return s.stage||((s.cls>=6)?'uni':'school')}
 function stageLine(s){
   const st=stageOf(s);
   if(st==='school')return CLS[s.cls]||'';
@@ -2830,7 +2934,7 @@ function openEdit(id){
   if(!s||!canEdit(s)){toast('مالكش صلاحية تعديل المخدوم ده');return}
   editId=id;pendingPhoto=s.photo||null;pendingPhotoFile=null;
   $('form-title').textContent='تعديل بيانات '+s.name.split(' ')[0];
-  $('f-name').value=s.name;$('f-cls').selectedIndex=Math.min(s.cls,3);
+  $('f-name').value=s.name;$('f-cls').selectedIndex=Math.min(s.cls,5);
   $('f-uni').value=s.uni||'';$('f-major').value=s.major||'';
   $('f-uniyear').innerHTML=UNI_YEARS.map(y=>'<option value="'+y[0]+'">'+y[1]+'</option>').join('');
   $('f-uniyear').value=String(s.uniYear||'1');$('f-work').value=s.work||'';
@@ -2847,7 +2951,7 @@ function saveStudent(){
   if(!name){toast('اكتب اسم المخدوم الأول');return}
   if(($('f-phone').value||'').replace(/\D/g,'')&&!phOk($('f-phone').value)){toast('رقم الموبايل لازم 10 أرقام بعد 0 — مثال 1012345678');return}
   const st=formStage;
-  const data={name:name,cls:(st==='school'?$('f-cls').selectedIndex:4),stage:st,
+  const data={name:name,cls:(st==='school'?$('f-cls').selectedIndex:6),stage:st,
     uni:(st==='school'?'':$('f-uni').value.trim()),major:(st==='school'?'':$('f-major').value.trim()),
     uniYear:(st==='uni'?$('f-uniyear').value:''),work:(st==='grad'?$('f-work').value.trim():''),
     phone:phStore($('f-phone').value)||'—',conf:confRead('f-conf'),addr:$('f-addr').value.trim()||'—',
