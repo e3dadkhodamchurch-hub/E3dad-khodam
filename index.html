@@ -357,6 +357,7 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
         <span class="att-date" id="stu-count"></span>
         <button class="btn gold" id="btn-add-stu" onclick="openAdd()" style="padding:9px 15px;font-size:13px">＋ إضافة مخدوم</button>
       </div>
+      <div id="stu-admin-actions" style="display:none"></div>
       <button class="btn gold" id="zip-btn" style="width:100%;margin:0 0 10px" onclick="downloadAllQR()">⬇️ تحميل أكواد المخدومين (ZIP)</button>
       <div class="pchips" id="stu-tabs" style="margin:0 0 10px"></div>
       <input class="search" id="stu-search" placeholder="🔍 دوّر باسم المخدوم…" oninput="renderStudents()">
@@ -983,7 +984,7 @@ function openResults(){
   if(!isAmeen()){toast('نتائج آخر السنة لأمين الخدمة');return}
   resRows=activeStudents().map(s=>{
     const o=s.resOverride||{};
-    return {id:s.id,ov:s.yearVerdict||'',svc:s.gradService||'',
+    return {id:s.id,ov:s.verdictManual||'',svc:s.gradService||'',
       t1:o.t1!=null?o.t1:termPct(s,1),t2:o.t2!=null?o.t2:termPct(s,2),
       f1:o.f1!=null?o.f1:followTermPct(s,1),f2:o.f2!=null?o.f2:followTermPct(s,2)};
   });
@@ -1051,12 +1052,43 @@ function cycleVerdict(id){
   r.ov=cur==='pending'?'pass':(cur==='pass'?'repeat':'');
   renderResults();
 }
+function hasApproved(){return STUDENTS.some(s=>s.yearVerdict)}
+function openApproved(){
+  const list=STUDENTS.filter(s=>s.yearVerdict);
+  if(!list.length){toast('لسه مفيش نتائج معتمدة');return}
+  const stat=(lbl,val)=>'<div style="flex:1"><div style="padding:9px 3px;text-align:center;border:1.5px solid var(--line);border-radius:11px;font-size:14px;font-weight:900;background:#fff">'+(val==null?'—':val+'%')+'</div>'+miniBar(val)+
+    '<div style="font-size:9.5px;color:var(--muted);font-weight:800;margin-top:4px;line-height:1.3">'+lbl+'</div></div>';
+  const rows=list.map(s=>{
+    const o=s.resOverride||{};
+    const t1=o.t1!=null?o.t1:termPct(s,1),t2=o.t2!=null?o.t2:termPct(s,2);
+    const f1=o.f1!=null?o.f1:followTermPct(s,1),f2=o.f2!=null?o.f2:followTermPct(s,2);
+    const c=(t1==null||t2==null)?null:Math.round((t1+t2)/2);
+    const fc=(f1==null||f2==null)?null:Math.round((f1+f2)/2);
+    return '<div class="card" style="padding:14px;margin-bottom:10px">'+
+      '<div style="display:flex;align-items:center;gap:8px">'+
+        '<div style="flex:1"><div style="font-size:14.5px;font-weight:900;line-height:1.35">'+s.name+'</div>'+
+        '<div style="font-size:11px;color:var(--muted);font-weight:800;margin-top:2px">سنة '+progYearOf(s)+(isGrad(s)?' — متخرج':'')+'</div></div>'+
+        badgeHTML(s.yearVerdict,s)+'</div>'+
+      '<div style="font-size:10.5px;font-weight:900;color:var(--maroon);margin-top:13px">الامتحانات</div>'+
+      '<div style="display:flex;gap:8px;margin-top:6px">'+stat('الترم 1',t1)+stat('الترم 2',t2)+stat('تراكمي',c)+'</div>'+
+      '<div style="font-size:10.5px;font-weight:900;color:var(--maroon);margin-top:13px">المتابعة الروحية</div>'+
+      '<div style="display:flex;gap:8px;margin-top:6px">'+stat('متابعة الترم 1',f1)+stat('متابعة الترم 2',f2)+stat('متابعة تراكمي',fc)+'</div>'+
+      (s.gradService?'<div style="margin-top:12px;font-size:11.5px;font-weight:800;color:var(--muted)">الخدمة اللي نزلها: <b style="color:#4a3b33">'+s.gradService+'</b></div>':'')+
+      '</div>';
+  }).join('');
+  $('res-content').innerHTML=
+    '<div class="mhead"><button class="mclose" onclick="closeResults()">✕</button><h3>النتائج المعتمدة</h3><div class="c">'+list.length+' مخدوم — للعرض بس</div></div>'+
+    '<div class="mbody" style="padding-bottom:20px">'+rows+'</div>';
+  $('res-modal').classList.remove('hidden');emoji();
+}
 function applyResults(){
   let up=0,grad=0;
   resRows.forEach(r=>{
     const s=STUDENTS.find(x=>x.id===r.id);if(!s)return;
     const v=verdictOf(r,s);
-    s.yearVerdict=r.ov||null;
+    s.yearVerdict=v;
+    s.verdictManual=r.ov||null;
+    s.yearVerdictAt=todayISO();
     s.resOverride={t1:r.t1,t2:r.t2,f1:r.f1,f2:r.f2};
     if(v==='pass'){
       if(progYearOf(s)===1){s.progYear=2;up++}
@@ -1175,9 +1207,7 @@ function renderHome(){
   if(isAmeen()){
     $('ameen-card').innerHTML='<b style="font-size:15px">صلاحيات أمين الخدمة</b>'+
      '<p style="font-size:13px;color:var(--muted);margin:6px 0 12px">إضافة مخدومين وتعديل كل البيانات، اعتماد طلبات الخدام، وإدارة مواد الدراسة.</p>'+
-     '<button class="btn ghost" onclick="openAdd()">＋ إضافة مخدوم</button>'+
-     '<button class="btn ghost" style="margin-top:8px" onclick="openAdvance(true)">🔄 ترقية السنة الدراسية (معاينة)</button>'+
-     '<button class="btn ghost" style="margin-top:8px" onclick="openResults()">📋 نتائج آخر السنة</button>'+
+     '<button class="btn ghost" onclick="openResults()">📋 نتائج آخر السنة</button>'+
      '<div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 9px"><b style="font-size:14.5px">📨 طلبات من الخدام</b><span class="pill warn" id="req-count"></span></div>'+
      '<div id="req-list"></div>';
     renderRequests();
@@ -1304,6 +1334,15 @@ function renderStudents(){
   const all=STUDENTS.filter(s=>(isAmeen()||s.serv===me)&&(!sf||s.serv===sf)&&inYear(s));
   const list=sortedStudents(all.filter(s=>!q||s.name.includes(q)));
   $('stu-count').textContent=(isAmeen()?'مخدومين — ':'مخدوم — ')+all.length;
+  const aa=$('stu-admin-actions');
+  if(aa){
+    if(isAmeen()){
+      aa.style.display='block';
+      aa.innerHTML='<button class="btn ghost" style="width:100%;margin:0 0 8px" onclick="openResults()">📋 نتائج آخر السنة</button>'+
+        '<button class="btn ghost" style="width:100%;margin:0 0 8px" onclick="openAdvance(true)">🔄 ترقية السنة الدراسية (معاينة)</button>'+
+        (hasApproved()?'<button class="btn ghost" style="width:100%;margin:0 0 10px" onclick="openApproved()">👁️ عرض النتائج المعتمدة</button>':'');
+    } else {aa.style.display='none';aa.innerHTML=''}
+  }
   const b=$('btn-add-stu');
   b.textContent=isAmeen()?'＋ إضافة مخدوم':'＋ طلب مسؤولية مخدوم';
   b.className='btn '+(isAmeen()?'gold':'ghost');
