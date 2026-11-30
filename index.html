@@ -391,6 +391,10 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
   <div class="modal" id="profile-content"></div>
 </div>
 
+<div id="photo-modal" class="modal-wrap hidden" onclick="if(event.target===this)closePhotoSheet()">
+  <div class="modal" id="photo-content"></div>
+</div>
+
 <div id="add-modal" class="modal-wrap hidden" onclick="if(event.target===this)closeAdd()">
   <div class="modal">
     <div class="mhead" style="padding:20px">
@@ -627,7 +631,7 @@ STUDENTS.forEach(s=>{if(!QRT.tok[s.id])QRT.tok[s.id]=qrRand()});
 try{localStorage.setItem('ek-qrt',JSON.stringify(QRT))}catch(e){}
 const qrPayload=s=>'EK1|'+QRT.tok[s.id];
 const stuByTok=t=>{const e=Object.keys(QRT.tok).find(k=>QRT.tok[k]===t);return e||null};
-let role=null, me=null, curTerm=1, scanStream=null, scanTimer=null, editId=null, reqCtx=null, pendingPhoto=null;
+let role=null, me=null, curTerm=1, scanStream=null, scanTimer=null, editId=null, reqCtx=null, pendingPhoto=null, pendingPhotoFile=null;
 const SETTINGS={day:'الجمعة',demoOpen:true,lec2From:'15:00',lec:{
   1:{start:'14:15',A:'14:20',B:'14:45',started:true},
   2:{start:'',A:'',B:'',started:false}}};
@@ -1732,6 +1736,123 @@ function pendTag(p,k){
   return '<span class="pend">⏳ في انتظار موافقة الأمين</span><span class="newv">المقترح: '+chgVal(k,p.changes[k])+'</span>';
 }
 function keepBack(){return (!$('profile-modal').classList.contains('hidden'))?profId:null}
+/* ---------- photo storage adapter ----------
+   الصورة بتتحفظ بحجمها الأصلي (HD) من غير تصغير ولا ضغط.
+   دلوقتي التخزين في الذاكرة (بيتمسح مع إعادة تحميل الصفحة).
+   لما Supabase يتوصل: املا SUPABASE_CFG تحت، وكل رفع هيحول لوحده على الـ bucket. */
+const SUPABASE_CFG={url:'',anonKey:'',bucket:'kid-photos'};
+const PHOTO_FILES={};   /* kidId -> {file,name,type,size,path} */
+const PhotoStore={
+  get configured(){return !!(SUPABASE_CFG.url&&SUPABASE_CFG.anonKey)},
+  async save(id,file){
+    if(this.configured)return this.saveSupabase(id,file);
+    PHOTO_FILES[id]={file:file,name:file.name,type:file.type,size:file.size,path:null};
+    return URL.createObjectURL(file);
+  },
+  async saveSupabase(id,file){
+    const base=SUPABASE_CFG.url.replace(/\/+$/,'');
+    const ext=((file.name||'').split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+    const path=id+'/'+Date.now()+'.'+ext;
+    const r=await fetch(base+'/storage/v1/object/'+SUPABASE_CFG.bucket+'/'+path,{
+      method:'POST',
+      headers:{apikey:SUPABASE_CFG.anonKey,Authorization:'Bearer '+SUPABASE_CFG.anonKey,'Content-Type':file.type||'image/jpeg','x-upsert':'true','cache-control':'3600'},
+      body:file
+    });
+    if(!r.ok)throw new Error('فشل رفع الصورة ('+r.status+')');
+    PHOTO_FILES[id]={file:file,name:file.name,type:file.type,size:file.size,path:path};
+    return base+'/storage/v1/object/public/'+SUPABASE_CFG.bucket+'/'+path;
+  },
+  async remove(id){
+    const rec=PHOTO_FILES[id];
+    if(this.configured&&rec&&rec.path){
+      const base=SUPABASE_CFG.url.replace(/\/+$/,'');
+      await fetch(base+'/storage/v1/object/'+SUPABASE_CFG.bucket+'/'+rec.path,{method:'DELETE',headers:{apikey:SUPABASE_CFG.anonKey,Authorization:'Bearer '+SUPABASE_CFG.anonKey}});
+    }
+    delete PHOTO_FILES[id];
+  }
+};
+let photoStu=null,photoPending=null,photoDel=false;
+function mbLabel(b){return (b/1048576).toFixed(1)}
+function openPhotoSheet(id){
+  const s=STUDENTS.find(x=>x.id===id);if(!s)return;
+  if(!canEdit(s)){toast('الصورة بيغيرها الخادم المسؤول أو أمين الخدمة');return}
+  photoStu=id;photoDel=false;
+  if(photoPending&&photoPending.url)URL.revokeObjectURL(photoPending.url);
+  photoPending=null;
+  closeModal();
+  renderPhotoSheet();
+  $('photo-modal').classList.remove('hidden');emoji();
+}
+function renderPhotoSheet(){
+  const s=STUDENTS.find(x=>x.id===photoStu);if(!s)return;
+  const src=photoPending?photoPending.url:(s.photo||'');
+  const meta=photoPending
+    ? '<div style="font-size:11.5px;color:var(--muted);font-weight:800;margin-top:8px;line-height:1.7">'+
+      '<span dir="ltr" style="display:block;word-break:break-all">'+photoPending.name+'</span>'+
+      (photoPending.w?('العرض '+photoPending.w+' · الطول '+photoPending.h+' بكسل · '):'')+mbLabel(photoPending.size)+' ميجا · الجودة الأصلية'+
+      (photoPending.size>5*1024*1024?'<div style="color:#8d2020;margin-top:4px">الصورة كبيرة — بتتحفظ زي ما هي، فخد بالك من مساحة التخزين</div>':'')+
+      '</div>'
+    : (s.photo?'<div style="font-size:11.5px;color:var(--muted);font-weight:800;margin-top:8px">في صورة محفوظة للمخدوم ده</div>'
+      :'<div style="font-size:11.5px;color:var(--muted);font-weight:800;margin-top:8px">مفيش صورة لسه</div>');
+  const btns=
+    (photoPending?'<button class="btn gold" id="ph-save" style="width:100%;margin-top:12px" onclick="savePhoto()">💾 حفظ الصورة</button>':'')+
+    (photoDel
+      ? '<div style="margin-top:12px"><div style="font-size:12.5px;font-weight:800;margin-bottom:8px">متأكد إنك تشيل صورة '+s.name+'؟</div>'+
+        '<div class="mrow" style="gap:8px"><button class="btn" style="background:#8d2020;color:#fff;flex:1" onclick="doRemovePhoto()">أيوه، شيلها</button>'+
+        '<button class="btn ghost" style="flex:1" onclick="photoDel=false;renderPhotoSheet()">لا</button></div></div>'
+      : (s.photo?'<button class="btn ghost" style="width:100%;margin-top:8px;color:#8d2020" onclick="photoDel=true;renderPhotoSheet()">🗑️ إزالة الصورة</button>':''));
+  $('photo-content').innerHTML=
+    '<div class="mhead"><button class="mclose" onclick="closePhotoSheet()">✕</button><h3>'+s.name+'</h3><div class="c">الصورة الشخصية</div></div>'+
+    '<div class="mbody">'+
+    '<div style="width:100%;height:230px;border-radius:16px;border:1px solid var(--line);background:#f3ede2;display:flex;align-items:center;justify-content:center;overflow:hidden">'+
+      (src?'<img src="'+src+'" alt="" style="max-width:100%;max-height:100%;object-fit:contain;display:block">':'<div style="font-size:44px;opacity:.45">📷</div>')+
+    '</div>'+meta+
+    '<label for="ph-file" class="btn '+(src?'ghost':'gold')+'" style="width:100%;margin-top:12px;display:block;text-align:center">📷 '+(src?'تغيير الصورة':'اختار صورة')+'</label>'+
+    '<input type="file" id="ph-file" accept="image/*" style="display:none" onchange="pickPhotoSheet(this)">'+
+    btns+
+    '<p style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:14px">الصورة بتتحفظ بحجمها الأصلي (HD) من غير تصغير ولا ضغط، عشان تفضل واضحة في التقارير والـ PDF. التخزين الحالي مؤقت جوه التطبيق وبيتمسح مع إعادة تحميل الصفحة؛ التخزين الدائم على Supabase Storage (bucket: '+SUPABASE_CFG.bucket+') بعد التوصيل.</p>'+
+    '</div>';
+  emoji();
+}
+function pickPhotoSheet(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  if(!/^image\//.test(f.type)){toast('اختار صورة بس');return}
+  if(f.size>50*1024*1024){toast('الصورة أكبر من 50 ميجا');return}
+  if(photoPending&&photoPending.url)URL.revokeObjectURL(photoPending.url);
+  const url=URL.createObjectURL(f);
+  const img=new Image();
+  const set=w=>{photoPending={file:f,url:url,name:f.name,size:f.size,type:f.type,w:w,h:0};renderPhotoSheet()};
+  img.onload=()=>{photoPending={file:f,url:url,name:f.name,size:f.size,type:f.type,w:img.naturalWidth,h:img.naturalHeight};renderPhotoSheet()};
+  img.onerror=()=>set(0);
+  img.src=url;
+}
+async function savePhoto(){
+  const s=STUDENTS.find(x=>x.id===photoStu);if(!s||!photoPending)return;
+  const btn=$('ph-save');
+  if(btn){btn.disabled=true;btn.textContent='بيتحفظ…'}
+  try{
+    const url=await PhotoStore.save(s.id,photoPending.file);
+    s.photo=url;photoPending=null;
+    closePhotoSheet();openProfile(s.id);
+    toast(PhotoStore.configured?'اترفعت الصورة على Supabase بالجودة الأصلية ✅':'اتحفظت الصورة بالجودة الأصلية ✅');
+  }catch(e){
+    toast(e.message||'مش عرفت أحفظ الصورة');
+    if(btn){btn.disabled=false;btn.textContent='💾 حفظ الصورة'}
+  }
+}
+async function doRemovePhoto(){
+  const s=STUDENTS.find(x=>x.id===photoStu);if(!s)return;
+  try{await PhotoStore.remove(s.id)}catch(e){}
+  s.photo=null;photoDel=false;
+  renderPhotoSheet();openProfile(s.id);
+  toast('اتشالت الصورة');
+}
+function closePhotoSheet(){
+  $('photo-modal').classList.add('hidden');
+  if(photoPending&&photoPending.url)URL.revokeObjectURL(photoPending.url);
+  photoPending=null;photoDel=false;
+  if(photoStu&&!$('profile-modal').classList.contains('hidden'))openProfile(photoStu);
+}
 function openProfile(id){
   profId=id;
   closeInfo();closeAdd();
@@ -1743,7 +1864,10 @@ function openProfile(id){
   const pe=pendEdit(s.id);
   $('profile-content').innerHTML=
    '<div class="mhead"><button class="mclose" onclick="closeModal()">✕</button>'+
-   avatarHTML(s,'background:'+avColor(s)+';border:3px solid var(--gold);width:84px;height:84px;font-size:30px;margin:0 auto 10px')+
+   '<div style="position:relative;width:84px;margin:0 auto 10px">'+
+     avatarHTML(s,'background:'+avColor(s)+';border:3px solid var(--gold);width:84px;height:84px;font-size:30px;margin:0')+
+     (canEdit(s)?'<button onclick="openPhotoSheet(\''+s.id+'\')" title="تغيير الصورة" style="position:absolute;bottom:-4px;left:-4px;width:30px;height:30px;border-radius:50%;background:var(--gold);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;padding:0">📷</button>':'')+
+   '</div>'+
    '<h3>'+s.name+'</h3><div class="c">'+CLS[s.cls]+pendTag(pe,'cls')+'</div></div>'+
    '<div class="mbody">'+
    (pe&&isAmeen()?'<div class="pendbar">⏳ فيه طلب تعديل من '+servName(pe.by)+' مستني موافقتك — من الإشعارات أو من «طلبات من الخدام» في الرئيسية.</div>':'')+
@@ -2582,13 +2706,16 @@ function lockFields(lock){
 function setPhotoPreview(){$('f-pv').innerHTML=pendingPhoto?'<img src="'+pendingPhoto+'" alt="">':'📷'}
 function pickPhoto(inp){
   const f=inp.files&&inp.files[0];if(!f)return;
-  const r=new FileReader();
-  r.onload=e=>{pendingPhoto=e.target.result;setPhotoPreview()};
-  r.readAsDataURL(f);
+  if(!/^image\//.test(f.type)){toast('اختار صورة بس');return}
+  if(f.size>50*1024*1024){toast('الصورة أكبر من 50 ميجا');return}
+  if(pendingPhoto&&pendingPhoto.indexOf('blob:')===0)URL.revokeObjectURL(pendingPhoto);
+  pendingPhotoFile=f;
+  pendingPhoto=URL.createObjectURL(f);   /* الصورة الأصلية زي ما هي — من غير تصغير ولا ضغط */
+  setPhotoPreview();
 }
 function openAdd(){
   if(!isAmeen()){openTakeReq();return}
-  editId=null;pendingPhoto=null;
+  editId=null;pendingPhoto=null;pendingPhotoFile=null;
   $('form-title').textContent='إضافة مخدوم جديد';
   $('f-name').value='';$('f-cls').selectedIndex=0;$('f-uni').value='';$('f-major').value='';
   $('f-phone').value='';$('f-conf-wrap').innerHTML=confSelectHTML('f-conf','');$('f-addr').value='';
@@ -2600,7 +2727,7 @@ function openAdd(){
 function openEdit(id){
   const s=STUDENTS.find(x=>x.id===id);
   if(!s||!canEdit(s)){toast('مالكش صلاحية تعديل المخدوم ده');return}
-  editId=id;pendingPhoto=s.photo||null;
+  editId=id;pendingPhoto=s.photo||null;pendingPhotoFile=null;
   $('form-title').textContent='تعديل بيانات '+s.name.split(' ')[0];
   $('f-name').value=s.name;$('f-cls').selectedIndex=s.cls;
   $('f-uni').value=s.uni||'';$('f-major').value=s.major||'';
@@ -2626,7 +2753,10 @@ function saveStudent(){
     });
     const phoneChanged=data.phone!==s.phone;
     if(phoneChanged)s.phone=data.phone;
-    if((pendingPhoto||null)!==(s.photo||null))s.photo=pendingPhoto;
+    if((pendingPhoto||null)!==(s.photo||null)){
+      s.photo=pendingPhoto;
+      if(pendingPhotoFile){PHOTO_FILES[s.id]={file:pendingPhotoFile,name:pendingPhotoFile.name,type:pendingPhotoFile.type,size:pendingPhotoFile.size,path:null};pendingPhotoFile=null}
+    }
     if(Object.keys(ch).length){
       REQUESTS.unshift({id:'r'+Date.now().toString(36),type:'edit',stu:s.id,by:me,changes:ch,old:old,status:'pending',
         at:'النهاردة '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})});
