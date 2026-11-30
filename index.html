@@ -816,7 +816,12 @@ function isoOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'
 function todayISO(){const t=new Date();t.setHours(0,0,0,0);return isoOf(t)}
 function monthsAgoISO(m){const d=new Date();d.setHours(0,0,0,0);d.setMonth(d.getMonth()-m);return isoOf(d)}
 function selRange(sel){
-  if(typeof sel==='number')return {from:monthsAgoISO(sel),to:todayISO()};
+  if(typeof sel==='number'){
+    if(sel>=12)return {from:'2000-01-01',to:todayISO()};   // السنة = كل السجل
+    const d=new Date();d.setHours(0,0,0,0);
+    d.setDate(1);d.setMonth(d.getMonth()-(sel-1));         // أول الشهر (تقويم مش أيام)
+    return {from:isoOf(d),to:todayISO()};
+  }
   return {from:sel.from,to:sel.to};
 }
 function pastSessions(m){
