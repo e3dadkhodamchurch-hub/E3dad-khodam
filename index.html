@@ -782,8 +782,7 @@ function renderHome(){
   $('home-stats').innerHTML=
    '<div class="stat tap" onclick="goStudents()"><span class="go">اعرض ›</span><div class="n">'+list.length+'</div><div class="l">'+(isAmeen()?'كل المخدومين':'مخدوم')+'</div></div>'+
    (isAmeen()?'<div class="stat"><div class="n">'+SERVANTS.filter(s=>s.role==='servant').length+' + '+SERVANTS.filter(s=>s.role==='ameen').length+'</div><div class="l">خدام + أمناء خدمة</div></div>':'')+
-   '<div class="stat"><div class="n">'+avg+'٪</div><div class="l">'+(isAmeen()?'متوسط الحضور العام':'متوسط حضور مخدومي')+'</div></div>'+
-   '<div class="stat"><div class="n">'+subjN+'</div><div class="l">مادة دراسية في السنة</div></div>';
+   '<div class="stat"><div class="n">'+avg+'٪</div><div class="l">'+(isAmeen()?'متوسط الحضور العام':('متوسط حضور '+mineLabel()))+'</div></div>';
   const hd=$('home-evaldue');if(hd)hd.innerHTML=dueCardHTML();
   if(isAmeen()){
     $('ameen-card').innerHTML='<b style="font-size:15px">صلاحيات أمين الخدمة</b>'+
