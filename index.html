@@ -1750,8 +1750,8 @@ function openProfile(id){
    '<div class="qr-box">'+qr.createImgTag(4,8)+'<div class="cap" style="font-size:11px">هذا الكود خاص بالمخدوم: '+s.name+'</div>'+
    (waNum(s)?
      '<div class="mrow" style="margin-top:10px;gap:8px;flex-wrap:nowrap">'+
-       '<button class="btn wa" onclick="waSendQR(\''+s.id+'\')">'+WA_SVG+'<span>إرسال الكود</span></button>'+
        '<button class="btn wa" onclick="waChat(\''+s.id+'\')">'+WA_SVG+'<span>محادثة واتساب</span></button>'+
+       '<button class="btn wa" onclick="waSendQR(\''+s.id+'\')">'+WA_SVG+'<span>إرسال الكود</span></button>'+
      '</div>'
      :'<div style="font-size:11px;color:var(--muted);font-weight:700;margin-top:8px">مفيش رقم تليفون مسجل — ضيفه من تعديل البيانات عشان تفتح واتساب</div>')+
    '</div>'+
