@@ -280,17 +280,10 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
   <img class="cross" src="icon-192.png" alt="إعداد خدام">
   <h1>إعداد خدام</h1>
   <p class="sub">مدرسة إعداد خدام الكنيسة — حضور، متابعة روحية، ودراسة</p>
-  <div class="role-pick">
-    <button class="role-card" id="rc-servant" onclick="pickRole('servant')">
-      <div class="ic">🙋‍♂️</div><div class="t">خادم</div><div class="d">تسجيل الحضور ومتابعة مخدوميك</div>
-    </button>
-    <button class="role-card" id="rc-ameen" onclick="pickRole('ameen')">
-      <div class="ic">🗂️</div><div class="t">أمين خدمة</div><div class="d">كل الصلاحيات + إضافة مخدومين وتقارير</div>
-    </button>
-  </div>
-  <div class="who-lbl">اختار مين اللي داخل</div>
-  <select id="who" class="who-pick"></select>
-  <button id="btn-enter" disabled onclick="enterApp()">دخول</button>
+  <input id="lg-id" class="who-pick" dir="ltr" style="text-align:center" placeholder="الإيميل أو رقم الموبايل" autocomplete="username" inputmode="email" autocapitalize="off">
+  <input id="lg-pw" class="who-pick" type="password" dir="ltr" style="text-align:center;margin-top:10px" placeholder="كلمة السر" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+  <div id="lg-err" style="color:#ffb4b4;font-size:13px;margin-top:12px;min-height:18px;text-align:center"></div>
+  <button id="btn-enter" onclick="doLogin()">دخول</button>
   <div class="demo-note">نسخة تجريبية أولى — البيانات المعروضة للتجربة فقط</div>
 </div>
 
@@ -298,6 +291,7 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
   <header class="top">
     <img class="lg" src="icon-192.png" alt="إعداد خدام">
     <div><h1>إعداد خدام</h1><div class="sub" id="hdr-sub">أهلاً بيك يا خادم</div></div>
+    <button class="bell" id="hdr-out" onclick="doLogout()" title="خروج" style="margin-inline-start:6px">🚪</button>
     <button class="bell" id="hdr-bell" onclick="openNotices()">🔔<span class="cnt hidden" id="bell-cnt">0</span></button>
   </header>
   <nav class="tabs">
@@ -503,6 +497,7 @@ footer.made{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 6
 </div>
 <canvas id="scan-canvas" class="hidden"></canvas>
 
+<script src="supabase.js"></script>
 <script src="qrcode.min.js"></script>
 <script src="jsQR.js"></script>
 <script src="twemoji.min.js"></script>
@@ -1003,7 +998,8 @@ const $=id=>document.getElementById(id);
 const servName=id=>(SERVANTS.find(s=>s.id===id)||{}).name||'—';
 const avColor=s=>AV_C[(s.name.charCodeAt(0)+s.name.length)%AV_C.length];
 const initials=s=>s.name.trim().charAt(0);
-const isAmeen=()=>role==='ameen';
+const isAmeen=()=>role==='ameen'||role==='data';
+const ROLE_LBL={ameen:'أمين خدمة',data:'خادم داتا انتري',servant:'خادم'};
 function myGroup(){const s=SERVANTS.find(x=>x.id===me);return (s&&s.group)||1}
 function groupLabel(g){return g===1?'سنة أولى':'سنة تانية'}
 function groupStudents(g){return STUDENTS.filter(s=>!isGrad(s)&&progYearOf(s)===g)}
@@ -1065,10 +1061,9 @@ function pickRole(r){
   $('btn-enter').disabled=false;
 }
 function enterApp(){
-  me=$('who').value;
-  $('screen-login').classList.add('hidden');
+    $('screen-login').classList.add('hidden');
   $('app').classList.remove('hidden');
-  const hr=$('hdr-role');if(hr)hr.textContent=isAmeen()?'أمين خدمة':'خادم';
+  const hr=$('hdr-role');if(hr)hr.textContent=ROLE_LBL[role]||'خادم';
   const zb=$('zip-btn');
   if(zb){zb.textContent=isAmeen()?'⬇️ تحميل كل أكواد المخدومين (ZIP)':'⬇️ تحميل أكواد مخدوميّ (ZIP)';zb.classList.remove('hidden')}
   const sb=$('btn-add-srv');if(sb)sb.classList.toggle('hidden',!isAmeen());
@@ -3318,6 +3313,8 @@ function openAddServant(){
     '<input id="srv-new-name" placeholder="مثال: بيشوي رامي فؤاد" oninput="onlyArabic(this)">'+
     '<label>التليفون</label>'+
     '<div class="phone-row"><span class="cc-fixed">🇪🇬 +20</span><input id="srv-new-phone" placeholder="10xxxxxxxx" inputmode="numeric" maxlength="10" oninput="onlyDigits(this)"></div>'+
+    '<label>الإيميل (اختياري)</label><input id="srv-new-email" dir="ltr" placeholder="name@example.com" autocapitalize="off">'+
+    '<label>كلمة السر (٦ حروف/أرقام على الأقل)</label><input id="srv-new-pw" dir="ltr" placeholder="كلمة سر مؤقتة يغيّرها الخادم" autocapitalize="off">'+
     '<label>النوع</label>'+
     '<div class="seg2">'+
       '<button type="button" class="segbtn on" id="svx-m" onclick="svPick(\'sex\',\'m\')">خادم (ولد)</button>'+
@@ -3325,7 +3322,8 @@ function openAddServant(){
     '<label>الدور</label>'+
     '<div class="seg2">'+
       '<button type="button" class="segbtn on" id="svr-servant" onclick="svPick(\'role\',\'servant\')">خادم</button>'+
-      '<button type="button" class="segbtn" id="svr-ameen" onclick="svPick(\'role\',\'ameen\')">أمين خدمة</button></div>'+
+      '<button type="button" class="segbtn" id="svr-ameen" onclick="svPick(\'role\',\'ameen\')">أمين خدمة</button>'+
+      '<button type="button" class="segbtn" id="svr-data" onclick="svPick(\'role\',\'data\')">داتا انتري</button></div>'+
     '<label>المجموعة</label>'+
     '<div class="seg2" style="margin-bottom:12px">'+
       '<button type="button" class="segbtn on" id="svg-1" onclick="svPick(\'group\',\'1\')">سنة أولى</button>'+
@@ -3338,20 +3336,23 @@ function openAddServant(){
 function svPick(k,v){
   if(k==='sex'){srvNewSex=v;const a=$('svx-m'),b=$('svx-f');if(a)a.classList.toggle('on',v==='m');if(b)b.classList.toggle('on',v==='f');}
   else if(k==='group'){srvNewGroup=Number(v)===2?2:1;const a=$('svg-1'),b=$('svg-2');if(a)a.classList.toggle('on',srvNewGroup===1);if(b)b.classList.toggle('on',srvNewGroup===2);}
-  else{srvNewRole=v;const a=$('svr-servant'),b=$('svr-ameen');if(a)a.classList.toggle('on',v==='servant');if(b)b.classList.toggle('on',v==='ameen');}
+  else{srvNewRole=v;const a=$('svr-servant'),b=$('svr-ameen'),c=$('svr-data');if(a)a.classList.toggle('on',v==='servant');if(b)b.classList.toggle('on',v==='ameen');if(c)c.classList.toggle('on',v==='data');}
 }
-function saveServant(){
+async function saveServant(){
   if(!isAmeen())return;
   const name=(($('srv-new-name')||{}).value||'').trim();
   const raw=(($('srv-new-phone')||{}).value||'');
   const phone=phStore(raw);
-  const sex=srvNewSex;
-  const role=srvNewRole;
+  const em=(($('srv-new-email')||{}).value||'').trim();
+  const pw=(($('srv-new-pw')||{}).value||'');
   if(!arNameOk(name)){toast('الاسم بالحروف العربية بس، وثلاثي');return}
   if(!phOk(raw)){toast('رقم الموبايل لازم 10 أرقام بعد 0 — مثال 1012345678');return}
-  const id='s'+(SERVANTS.reduce((m,x)=>Math.max(m,parseInt(String(x.id).replace(/\D/g,''))||0),0)+1);
-  SERVANTS.push({id:id,name:name,role:role,sex:sex,phone:phone,photo:null,since:'خادم جديد',group:srvNewGroup});
-  renderServants();fillServFilter();renderStudents();renderHome();toast('اتضاف '+name+' ✅');
+  if(pw.length<6){toast('كلمة السر ٦ حروف/أرقام على الأقل');return}
+  const r=await sb.rpc('create_servant',{p_name:name,p_phone:phone,p_email:em||null,p_password:pw,p_sex:srvNewSex,p_role:ROLE_TO_DB[srvNewRole],p_grp:srvNewGroup});
+  if(r.error){toast((r.error.message||'').indexOf('already')>=0?'الإيميل ده مستخدم قبل كده':'تعذر إضافة الخادم');return}
+  const sv={id:r.data,name:name,role:srvNewRole,sex:srvNewSex,phone:phone,photo:null,since:'خادم جديد',group:srvNewGroup,email:em||null};
+  SERVANTS.push(sv);SNAP.srv[sv.id]=JSON.stringify(srvToRow(sv));
+  renderServants();fillServFilter();renderStudents();renderHome();toast('اتضاف '+name+' ✅ — يدخل بالموبايل أو الإيميل وكلمة السر');
 }
 function setServGroup(id,g){
   if(!isAmeen()){toast('تغيير المجموعة لأمين الخدمة');return}
@@ -3415,10 +3416,10 @@ function moveStu(stuId,newSid){
 function renderServants(){
   const q=(($('srv-search')||{}).value||'').trim();
   const list=SERVANTS.filter(s=>!q||s.name.includes(q));
-  $('srv-list').innerHTML=list.map(s=>{
+  $('srv-list').innerHTML=(isAmeen()?'<div class="card" style="margin-bottom:10px"><div style="font-weight:900;margin-bottom:8px">🧪 بيانات تجريبية</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" style="flex:1" onclick="loadDemo()">تحميل مخدومين تجريبيين</button><button class="btn ghost" style="flex:1" onclick="wipeTest()">مسح كل التجريبي</button></div></div>':'')+list.map(s=>{
     const st=servantStats(s.id);
     return '<button class="stu-card" onclick="openServant(\''+s.id+'\')">'+avatarHTML(s)+
-      '<div style="text-align:right"><div class="nm">'+s.name+(s.role==='ameen'?' <span class="pill ok" style="font-size:10px">أمين خدمة</span>':'')+'</div>'+
+      '<div style="text-align:right"><div class="nm">'+s.name+(s.role!=='servant'?' <span class="pill ok" style="font-size:10px">'+ROLE_LBL[s.role]+'</span>':'')+'</div>'+
       '<div class="mt">'+st.n+' مخدوم — التزام '+st.commit+'٪'+(s.role==='servant'?' · '+groupLabel(s.group||1):'')+'</div>'+
       (s.groupConfirm?'<span class="pill warn" style="margin-top:5px;font-size:10px">محتاج تأكيد المجموعة</span>':'')+'</div><span class="arr">‹</span></button>';
   }).join('')||'<p class="empty">مفيش خادم بالاسم ده</p>';
@@ -3440,7 +3441,7 @@ function openServant(id){
   }).join('')||'<p class="empty">مفيش مخدومين مسؤول عنهم</p>';
   $('info-content').innerHTML='<div class="mhead"><button class="mclose" onclick="closeInfo()">✕</button>'+
     avatarHTML(s,'background:'+avColor(s)+';border:3px solid var(--gold);width:84px;height:84px;font-size:30px;margin:0 auto 10px')+
-    '<h3>'+s.name+'</h3><div class="c">'+(s.role==='ameen'?'أمين خدمة':'خادم')+' — '+s.since+'</div></div>'+
+    '<h3>'+s.name+'</h3><div class="c">'+(ROLE_LBL[s.role]||'خادم')+' — '+s.since+'</div></div>'+
     '<div class="mbody"><div class="grid" style="grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px">'+
     '<div class="stat" style="padding:12px 6px"><div class="n" style="font-size:20px">'+st.n+'</div><div class="l">مخدومين</div></div>'+
     '<div class="stat" style="padding:12px 6px"><div class="n" style="font-size:20px">'+st.att+'٪</div><div class="l">متوسط الحضور</div></div>'+
@@ -3532,7 +3533,7 @@ function closeScanner(){
 }
 /* ---------- add / edit student ---------- */
 function fillServSelect(v){
-  $('f-serv').innerHTML=SERVANTS.map(s=>'<option value="'+s.id+'">'+s.name+(s.role==='ameen'?' (أمين خدمة)':'')+'</option>').join('');
+  $('f-serv').innerHTML=SERVANTS.map(s=>'<option value="'+s.id+'">'+s.name+(s.role!=='servant'?' ('+ROLE_LBL[s.role]+')':'')+'</option>').join('');
   $('f-serv').value=v;
 }
 function lockFields(lock){
@@ -3620,7 +3621,7 @@ function saveStudent(){
     if(!$('profile-modal').classList.contains('hidden'))openProfile(editId);
     toast('اتحفظت بيانات '+name.split(' ')[0]+' ✅');
   }else{
-    STUDENTS.push(Object.assign({id:'m'+Date.now().toString(36),att:0,photo:pendingPhoto,sex:'m',massLog:[0,0,0,0,0,0,0,0],prayerMode:'none',lastConf:dAgo(30),g1:null},data));
+    STUDENTS.push(Object.assign({id:uuid(),att:0,photo:pendingPhoto,sex:'m',massLog:[0,0,0,0,0,0,0,0],prayerMode:'none',lastConf:dAgo(30),g1:null},data));
     closeAdd();renderHome();renderAtt();renderStudents();
     toast('اتضاف '+name.split(' ')[0]+' ✅');
   }
@@ -3764,7 +3765,7 @@ function applyReq(id){
     r.status='approved';renderHome();renderStudy();toast('اتعتمد الموضوع ✅');return;
   }
   if(r.type==='add'){
-    STUDENTS.push(Object.assign({id:'m'+Date.now().toString(36),att:0,photo:null,sex:'m',massLog:[0,0,0,0,0,0,0,0],prayerMode:'none',lastConf:dAgo(30),g1:null},r.changes));
+    STUDENTS.push(Object.assign({id:uuid(),att:0,photo:null,sex:'m',massLog:[0,0,0,0,0,0,0,0],prayerMode:'none',lastConf:dAgo(30),g1:null},r.changes));
   }else{
     const s=STUDENTS.find(x=>x.id===r.stu);if(s)Object.assign(s,r.changes);
   }
@@ -3779,7 +3780,116 @@ function rejectReq(id){
 }
 function notifApprove(id){applyReq(id);renderRequests();openNotices();}
 function notifReject(id){rejectReq(id);openNotices();}
-if(!route()){emoji()}
+
+/* ================= Supabase: login + data ================= */
+const SB_URL='https://aekknuwssdtluyixusvc.supabase.co',SB_KEY='sb_publishable_Rx-vCscO5l6UOO8ZqkHcLQ_7FpR1S9z';
+const sb=window.supabase.createClient(SB_URL,SB_KEY);
+const uuid=()=>(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));
+const ROLE_FROM_DB={ameen:'ameen',data_entry:'data',servant:'servant'},ROLE_TO_DB={ameen:'ameen',data:'data_entry',servant:'servant'};
+const DEMO_STU=JSON.parse(JSON.stringify(STUDENTS)),DEMO_SRV=JSON.parse(JSON.stringify(SERVANTS));
+let SNAP={stu:{},srv:{},att:{},ph:{}},PERSIST_ON=false,persistBusy=false,persistTimer=null,pollTimer=null,MY_AUTH=null;
+const STU_CORE=['id','name','phone','addr','sex','serv','progYear','pstatus','photo','test','_path','_x'];
+function meetISO(){return isoOf(nextMeet())}
+function srvFromRow(r){return {id:r.id,name:r.name,role:ROLE_FROM_DB[r.role]||'servant',sex:r.sex||'m',phone:r.phone||'',photo:null,since:r.since||'',group:r.grp||1,groupConfirm:!!r.group_confirm,email:r.email||null,test:!!r.is_test}}
+function srvToRow(s){return {name:s.name,role:ROLE_TO_DB[s.role]||'servant',sex:s.sex||'m',phone:s.phone||null,grp:s.group||1,group_confirm:!!s.groupConfirm,since:s.since||null}}
+function stuFromRow(r){const x=Object.assign({},r.extra||{});return Object.assign(x,{id:r.id,name:r.name,phone:r.phone||'—',addr:r.address||'—',sex:r.sex||'m',serv:r.servant_id,progYear:r.prog_year||1,pstatus:r.graduated?'graduated':'active',photo:null,test:!!r.is_test,_path:r.photo_path||null})}
+function stuToRow(s){const ex={};Object.keys(s).forEach(k=>{if(STU_CORE.indexOf(k)<0&&typeof s[k]!=='function')ex[k]=s[k]});
+  return {name:s.name,phone:s.phone||null,address:s.addr||null,sex:s.sex||'m',servant_id:s.serv||null,prog_year:s.progYear||1,graduated:s.pstatus==='graduated',is_test:!!s.test,photo_path:s._path||null,extra:ex}}
+async function loadAll(uid){
+  const [a,b,c]=await Promise.all([sb.from('servants').select('*').eq('active',true).order('created_at'),sb.from('students').select('*').order('created_at'),sb.from('attendance').select('*').eq('date',meetISO())]);
+  if(a.error||b.error||c.error)throw new Error('load');
+  const mine=a.data.find(r=>r.auth_user_id===uid);
+  if(!mine)throw new Error('nolink');
+  SERVANTS.length=0;a.data.forEach(r=>SERVANTS.push(srvFromRow(r)));
+  STUDENTS.length=0;b.data.forEach(r=>STUDENTS.push(stuFromRow(r)));
+  const paths=STUDENTS.filter(x=>x._path);
+  if(paths.length){const sg=await sb.storage.from('student-photos').createSignedUrls(paths.map(x=>x._path),604800);
+    (sg.data||[]).forEach((o,i)=>{if(o&&o.signedUrl)paths[i].photo=o.signedUrl})}
+  ATT[1]={};ATT[2]={};c.data.forEach(r=>{if(ATT[r.lecture])ATT[r.lecture][r.student_id]=r.status});
+  me=mine.id;role=ROLE_FROM_DB[mine.role]||'servant';MY_AUTH=uid;
+  PAY_CFG.collector=(SERVANTS.find(x=>x.role==='servant')||SERVANTS[0]||{}).id||null;
+  PAY_CFG.wa=(SERVANTS.find(x=>x.role==='ameen')||{}).phone||'';
+}
+function takeSnap(){
+  SNAP={stu:{},srv:{},att:{},ph:{}};
+  STUDENTS.forEach(x=>{SNAP.stu[x.id]=JSON.stringify(stuToRow(x));SNAP.ph[x.id]=x.photo||null});
+  SERVANTS.forEach(x=>{SNAP.srv[x.id]=JSON.stringify(srvToRow(x))});
+  [1,2].forEach(l=>Object.keys(ATT[l]).forEach(k=>{SNAP.att[l+'|'+k]=ATT[l][k]}));
+}
+async function persist(){
+  if(!PERSIST_ON||persistBusy)return;persistBusy=true;
+  try{
+    for(const x of SERVANTS){const j=JSON.stringify(srvToRow(x));
+      if(SNAP.srv[x.id]===undefined){SNAP.srv[x.id]=j;continue}
+      if(SNAP.srv[x.id]!==j){const r=await sb.from('servants').update(srvToRow(x)).eq('id',x.id);if(r.error)throw r.error;SNAP.srv[x.id]=j}}
+    for(const x of STUDENTS){
+      if(x.photo&&String(x.photo).indexOf('data:')===0&&SNAP.ph[x.id]!==x.photo){
+        const blob=await (await fetch(x.photo)).blob();const path=x.id+'.jpg';
+        const up=await sb.storage.from('student-photos').upload(path,blob,{upsert:true,contentType:blob.type||'image/jpeg'});if(up.error)throw up.error;
+        x._path=path;SNAP.ph[x.id]=x.photo}
+      const row=stuToRow(x),j=JSON.stringify(row);
+      if(SNAP.stu[x.id]===undefined){const r=await sb.from('students').insert(Object.assign({id:x.id},row));if(r.error)throw r.error;SNAP.stu[x.id]=j}
+      else if(SNAP.stu[x.id]!==j){const r=await sb.from('students').update(row).eq('id',x.id);if(r.error)throw r.error;SNAP.stu[x.id]=j}}
+    const d=meetISO(),cur={};[1,2].forEach(l=>Object.keys(ATT[l]).forEach(k=>{cur[l+'|'+k]=ATT[l][k]}));
+    for(const k of Object.keys(cur)){if(SNAP.att[k]!==cur[k]){const [l,sid]=k.split('|');
+      const r=await sb.from('attendance').upsert({student_id:sid,date:d,lecture:Number(l),status:cur[k],recorded_by:me,at:new Date().toISOString()});if(r.error)throw r.error;SNAP.att[k]=cur[k]}}
+    for(const k of Object.keys(SNAP.att)){if(cur[k]===undefined){const [l,sid]=k.split('|');
+      const r=await sb.from('attendance').delete().eq('student_id',sid).eq('date',d).eq('lecture',Number(l));if(r.error)throw r.error;delete SNAP.att[k]}}
+  }catch(e){console.warn('persist',e);if(!persist.warned){persist.warned=1;toast('تعذر الحفظ على السيرفر — هنحاول تاني')}setTimeout(()=>{persist.warned=0},30000)}
+  persistBusy=false;
+}
+async function pollAtt(){
+  if(!PERSIST_ON||persistBusy)return;
+  const r=await sb.from('attendance').select('*').eq('date',meetISO());if(r.error)return;
+  let ch=false;
+  r.data.forEach(x=>{const k=x.lecture+'|'+x.student_id;if(SNAP.att[k]!==x.status&&ATT[x.lecture]&&ATT[x.lecture][x.student_id]===SNAP.att[k]){ATT[x.lecture][x.student_id]=x.status;SNAP.att[k]=x.status;ch=true}});
+  if(ch)try{renderAtt();renderHome()}catch(e){}
+}
+async function startSession(uid){
+  await loadAll(uid);
+  $('lg-pw').value='';
+  enterApp();takeSnap();PERSIST_ON=true;
+  clearInterval(persistTimer);clearInterval(pollTimer);persistTimer=setInterval(persist,2000);pollTimer=setInterval(pollAtt,15000);
+}
+async function doLogin(){
+  const id=($('lg-id').value||'').trim(),pw=$('lg-pw').value||'',err=$('lg-err');err.textContent='';
+  if(!id||!pw){err.textContent='اكتب الإيميل أو الموبايل وكلمة السر';return}
+  const btn=$('btn-enter');btn.disabled=true;btn.textContent='...';
+  try{
+    const e=await sb.rpc('login_email',{ident:id});if(e.error||!e.data)throw new Error('bad');
+    const r=await sb.auth.signInWithPassword({email:e.data,password:pw});if(r.error)throw new Error('bad');
+    await startSession(r.data.user.id);
+  }catch(x){err.textContent=(x&&x.message==='nolink')?'الحساب ده مش مربوط بخادم':(x&&x.message==='load'?'تعذر تحميل البيانات':'البيانات مش صح، جرّب تاني');try{await sb.auth.signOut()}catch(_){}}
+  btn.disabled=false;btn.textContent='دخول';
+}
+async function doLogout(){
+  try{await persist()}catch(e){}
+  PERSIST_ON=false;clearInterval(persistTimer);clearInterval(pollTimer);
+  try{await sb.auth.signOut()}catch(e){}
+  location.reload();
+}
+async function autoLogin(){
+  try{const r=await sb.auth.getSession();if(r.data&&r.data.session)await startSession(r.data.session.user.id)}catch(e){console.warn('auto',e)}
+}
+function loadDemo(){
+  if(!isAmeen())return;
+  const byName={};SERVANTS.forEach(x=>{byName[x.name]=x.id});
+  const dmap={};DEMO_SRV.forEach(d=>{if(byName[d.name])dmap[d.id]=byName[d.name]});
+  let n=0;
+  DEMO_STU.forEach(d=>{if(STUDENTS.some(x=>x.name===d.name))return;
+    const c=JSON.parse(JSON.stringify(d));c.id=uuid();c.serv=dmap[d.serv]||me;c.test=true;c.photo=null;STUDENTS.push(c);n++});
+  renderStudents();renderAtt();renderHome();renderServants();toast(n?('اتحمّل '+n+' مخدوم تجريبي ✅'):'التجريبي متحمّل قبل كده');
+}
+async function wipeTest(){
+  if(!isAmeen())return;
+  if(!confirm('مسح كل المخدومين التجريبيين وحضورهم؟ (الخدام التجريبيين مش هيتمسحوا)'))return;
+  await persist();
+  const r=await sb.from('students').delete().eq('is_test',true);
+  if(r.error){toast('تعذر المسح');return}
+  for(let i=STUDENTS.length-1;i>=0;i--){if(STUDENTS[i].test){const id=STUDENTS[i].id;delete SNAP.stu[id];[1,2].forEach(l=>{delete ATT[l][id];delete SNAP.att[l+'|'+id]});STUDENTS.splice(i,1)}}
+  renderStudents();renderAtt();renderHome();renderServants();toast('اتمسح التجريبي 🧹');
+}
+if(!route()){emoji();autoLogin()}
 </script>
 </body>
 </html>
