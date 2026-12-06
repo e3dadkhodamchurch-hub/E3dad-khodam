@@ -3143,7 +3143,7 @@ function openAct(id){
   backToProfile=keepBack();closeModal();closeAdd();
   const a=findAct(id);if(!a)return;
   const fs=formState(a);
-  const list=(isAmeen()?STUDENTS:myStudents()).filter(s=>!a.form||s.sex==='m');
+  const pool=(isAmeen()?STUDENTS:myStudents()),list=pool.filter(s=>!a.form||s.sex==='m');
   const booked=a.bookings.length,paid=a.bookings.filter(b=>b.paid).length;
   let fcard='';
   if(a.form){
@@ -3161,7 +3161,7 @@ function openAct(id){
   }
   const isFee=!!a.fee;
   const GRN='background:#1d7a3d;border-color:#1d7a3d;color:#fff';
-  const shown=isFee?list.filter(s=>a.bookings.some(x=>x.stu===s.id)):list;
+  const shown=isFee?pool.filter(s=>a.bookings.some(x=>x.stu===s.id)):list;
   const rows=shown.map(s=>{
     const b=a.bookings.find(x=>x.stu===s.id);
     const meta=isFee?(b&&b.paid?('دفع ✓ — '+methodLbl(b.method||'cash')+(b.by?' · '+srvName(b.by):'')):'لسه ما دفعش'):(b&&b.att?'حضر':'');
@@ -3197,7 +3197,7 @@ function openAct(id){
     '<div class="stat" style="flex:1;padding:10px 6px"><div class="n" style="font-size:18px">'+(booked-paid)+'</div><div class="l">لسه ما دفعوش</div></div></div>'):'')+
     walletBlock(a)+
     '<p style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px">'+(a.fee?'💰 ✓ أخضر = اتدفع. «تحصيل» = لسه ما دفعش.':'🕊️ أخضر = حضر الخدمة.')+' '+(a.fee?'الخادم بيسجّل تحصيل مخدوميه.':'الخادم بيسجّل حضور مخدوميه.')+'</p>'+
-    '<b style="font-size:14px;display:block;margin:0 0 8px">التسجيل — '+list.length+' مخدوم</b>'+
+    '<b style="font-size:14px;display:block;margin:0 0 8px">التسجيل — '+(isFee?shown.length:list.length)+' مخدوم</b>'+
     '<div style="position:relative;margin-bottom:10px"><input id="act-q" oninput="filterActRows(this.value)" placeholder="دور باسم المخدوم…" style="width:100%;padding:11px 40px 11px 14px;border:1px solid var(--line);border-radius:14px;font-family:inherit;font-size:13.5px;background:#fff">'+
     '<span style="position:absolute;inset-inline-end:14px;top:11px;color:var(--muted);font-size:15px">🔍</span></div>'+
     '<div id="act-list">'+rows+'</div>'+addBox+
@@ -3795,6 +3795,17 @@ function srvToRow(s){return {name:s.name,role:ROLE_TO_DB[s.role]||'servant',sex:
 function stuFromRow(r){const x=Object.assign({},r.extra||{});return Object.assign(x,{id:r.id,name:r.name,phone:r.phone||'—',addr:r.address||'—',sex:r.sex||'m',serv:r.servant_id,progYear:r.prog_year||1,pstatus:r.graduated?'graduated':'active',photo:null,test:!!r.is_test,_path:r.photo_path||null})}
 function stuToRow(s){const ex={};Object.keys(s).forEach(k=>{if(STU_CORE.indexOf(k)<0&&typeof s[k]!=='function')ex[k]=s[k]});
   return {name:s.name,phone:s.phone||null,address:s.addr||null,sex:s.sex||'m',servant_id:s.serv||null,prog_year:s.progYear||1,graduated:s.pstatus==='graduated',is_test:!!s.test,photo_path:s._path||null,extra:ex}}
+/* demo bookings/notes point at demo ids (m01.., s1..); after DB load every kid/servant has a new id, so remap by name */
+function remapDemoIds(){
+  const sm={},tm={};
+  DEMO_SRV.forEach(d=>{const x=SERVANTS.find(y=>y.name===d.name);if(x)sm[d.id]=x.id});
+  DEMO_STU.forEach(d=>{const x=STUDENTS.find(y=>y.name===d.name);if(x)tm[d.id]=x.id});
+  allActs().forEach(a=>{a.bookings.forEach(b=>{
+    if(b.stu&&tm[b.stu])b.stu=tm[b.stu];
+    if(b.by&&sm[b.by])b.by=sm[b.by];
+    if(b.collector&&sm[b.collector])b.collector=sm[b.collector]})});
+  Object.keys(PRIV).forEach(k=>{if(tm[k]){PRIV[tm[k]]=PRIV[k];delete PRIV[k]}});
+}
 async function loadAll(uid){
   const [a,b,c]=await Promise.all([sb.from('servants').select('*').eq('active',true).order('created_at'),sb.from('students').select('*').order('created_at'),sb.from('attendance').select('*').eq('date',meetISO())]);
   if(a.error||b.error||c.error)throw new Error('load');
@@ -3809,6 +3820,7 @@ async function loadAll(uid){
   me=mine.id;role=ROLE_FROM_DB[mine.role]||'servant';MY_AUTH=uid;
   PAY_CFG.collector=(SERVANTS.find(x=>x.role==='servant')||SERVANTS[0]||{}).id||null;
   PAY_CFG.wa=(SERVANTS.find(x=>x.role==='ameen')||{}).phone||'';
+  remapDemoIds();
 }
 function takeSnap(){
   SNAP={stu:{},srv:{},att:{},ph:{}};
@@ -3878,6 +3890,7 @@ function loadDemo(){
   let n=0;
   DEMO_STU.forEach(d=>{if(STUDENTS.some(x=>x.name===d.name))return;
     const c=JSON.parse(JSON.stringify(d));c.id=uuid();c.serv=dmap[d.serv]||me;c.test=true;c.photo=null;STUDENTS.push(c);n++});
+  remapDemoIds();
   renderStudents();renderAtt();renderHome();renderServants();toast(n?('اتحمّل '+n+' مخدوم تجريبي ✅'):'التجريبي متحمّل قبل كده');
 }
 async function wipeTest(){
